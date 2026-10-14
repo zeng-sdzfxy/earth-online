@@ -32,7 +32,7 @@ const assessment = {
   },
 };
 
-test("assessment validates all eleven dimensions; awakening is 85/15 and drawn once", async () => {
+test("assessment validates all eleven dimensions; awakening records analysis and draws once with no-talent probability", async () => {
   const store = createStore(":memory:");
   const user = store.createUser({
     nickname: "宿主",

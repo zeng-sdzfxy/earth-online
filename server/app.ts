@@ -81,11 +81,17 @@ export function createApp(
     publicOrigin?: string;
     setupToken?: string;
     aiProvider?: AIProvider;
+    systemOptions?: { draw?: () => number; clock?: () => Date };
   } = {},
 ) {
   const app = express();
   const provider = options.aiProvider ?? new BailianClient();
-  const system = new SystemService(store, provider);
+  const system = new SystemService(
+    store,
+    provider,
+    options.systemOptions?.draw,
+    options.systemOptions?.clock,
+  );
   app.locals.runDaily = () => system.runDaily();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -117,7 +123,7 @@ export function createApp(
     }
     next();
   });
-  app.use(express.json({ limit: "32kb" }));
+  app.use(express.json({ limit: "128kb" }));
   const attempts = new Map<string, { count: number; expires: number }>();
   app.use(["/api/auth/login", "/api/auth/setup"], (req, _res, next) => {
     const now = Date.now(),
@@ -237,9 +243,36 @@ export function createApp(
       await system.assess(res.locals.userId, interviewSchema.parse(req.body)),
     ),
   );
+  app.post("/api/system/interview/reassess", async (req, res) =>
+    res.json(
+      await system.assess(
+        res.locals.userId,
+        interviewSchema.parse(req.body),
+        true,
+      ),
+    ),
+  );
   app.post("/api/system/awaken", (_req, res) =>
     res.json(system.awaken(res.locals.userId)),
   );
+  app.post("/api/system/talent/challenge", (_req, res) =>
+    res.json(system.startTalentChallenge(res.locals.userId)),
+  );
+  app.post("/api/system/talent/challenge/record", (req, res) => {
+    const input = z
+      .object({
+        challengeId: z.string().uuid(),
+        proof: z.string().trim().min(20).max(1500),
+      })
+      .parse(req.body);
+    res.json(
+      system.recordTalentStep(
+        res.locals.userId,
+        input.challengeId,
+        input.proof,
+      ),
+    );
+  });
   app.post("/api/system/route/approve", (req, res) => {
     const input = z
       .object({ proposalId: z.string().max(80).default("initial") })

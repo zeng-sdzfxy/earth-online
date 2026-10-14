@@ -4,7 +4,7 @@
 
 ## 1. 通用协议
 
-请求/响应 JSON，UTF-8。写操作必须 `Content-Type: application/json`，body≤32KB。Cookie `earth_session`，HttpOnly、SameSite=Strict、Path=/、7 天；生产 Secure。前端与 API 同源。
+请求/响应 JSON，UTF-8。写操作必须 `Content-Type: application/json`，body≤128KB。Cookie `earth_session`，HttpOnly、SameSite=Strict、Path=/、7 天；生产 Secure。前端与 API 同源。
 
 客户端不传 user_id；服务端从会话定位用户。除 health、auth/status、auth/setup、auth/login、auth/logout 外均需登录。跨站 Origin 或 Sec-Fetch-Site=cross-site 写请求拒绝；服务端脚本可无 Origin，但必须正常身份验证。
 
@@ -195,3 +195,13 @@ type suggestion/bug；content 去空白 3–2000。201 ok。状态 recorded；�
 在已登录同源会话中，POST /api/system/route/review 的 JSON 为 {"reason":"根据近期表现调整主线"}；从 GET /api/system/state 读取 profile.routeProposalId，再向 /api/system/route/approve 或 /api/system/route/reject 发送 {"proposalId":"返回的实际 ID"}。过期 ID 返回 409；重复批准当前已批准 ID 返回已有 goal id。候选存在时原 goal 保持 active，批准后旧 goal 设 paused，记录保留。
 
 POST /api/system/quests 使用 {}；POST /api/system/quests/adjust 使用 {"reason":"今天时间减少"}；POST /api/system/command 使用 {"text":"系统，发布今日任务"}。请求需要 JSON Content-Type 与有效登录 Cookie。R006 未修改接口结构。
+
+## R007 混合问卷与天赋成长契约
+
+- 问卷与草稿新增 questionnaireVersion=2、choices（33 个稳定题 ID→0–4 选项序号）、written（11 个方向 key→经历文本）。提交需全部题目，每项经历 20–1500 字；草稿可不完整。旧 scales 保留兼容；v2 可不提交 scales，旧版仍校验 11 项。新版模型输入不使用该兼容量表评分，而使用完整题干、选项和回答。题库在 src/system/questionnaire.ts。
+- POST /api/system/interview/reassess：完整新版问卷，需登录与同源；追加 assessment_revisions 和 observations（source=ai_followup_v2），重复相同问卷不重复保存；原始评估、回答、抽签与主线保留。草稿使用独立 interview_drafts。无连接或模型失败保存答案但不造分。
+- POST /api/system/awaken：body={}，首次固定概率、一次持久化；profile.talent.rank 为 NONE/D/C/B/A/S，ruleVersion=2；旧品质字段兼容保留。
+- POST /api/system/talent/challenge：body={}；返回当前/新建 TalentGrowth。重复开始返回已有 active 挑战；未首次觉醒返回 400，S 级返回 400。
+- POST /api/system/talent/challenge/record：{"challengeId":"实际返回的 UUID","proof":"至少二十字的具体行动过程、结果与反思记录"}。按登录用户校验所属，外部挑战 404，字数/状态不合法 400；同用户同当地日同挑战重复返回现有进度。
+- profile.talentGrowth：id、fromRank、targetRank、requiredSteps、completedSteps、status、recordedToday、nextAction。升阶只影响之后发布任务的奖励，不直接发 EXP。
+- 抽签、时钟控制仅依赖注入；/__test/advance-day 只存在 tests/system_browser_server.ts 的模拟隔离服务，正式服务器没有该入口。

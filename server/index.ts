@@ -34,10 +34,10 @@ if (existsSync(databasePath)) {
     if (
       hasVersions &&
       !previous
-        .prepare("SELECT version FROM schema_versions WHERE version=4")
+        .prepare("SELECT version FROM schema_versions WHERE version=5")
         .get()
     ) {
-      const target = `${databasePath}.before-v4-${Date.now()}.sqlite`;
+      const target = `${databasePath}.before-v5-${Date.now()}.sqlite`;
       await backup(previous, target);
       console.log("Saved pre-migration database backup.");
     }

@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import express from "express";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createStore } from "../server/store.ts";
@@ -7,7 +8,8 @@ import { ATTRIBUTES } from "../src/shared.ts";
 import type { AIProvider } from "../server/system/bailian.ts";
 mkdirSync(".data", { recursive: true });
 const databasePath = `.data/system-acceptance-${randomUUID()}.sqlite`;
-const store = createStore(databasePath);
+let now = new Date();
+const store = createStore(databasePath, () => now);
 console.log(`Isolated database: ${databasePath}`);
 let sequence = 0;
 const provider: AIProvider = {
@@ -69,7 +71,21 @@ const provider: AIProvider = {
           },
   chat: async () => "宿主，系统已收到你的情况。任务调整需要你的明确请求。",
 };
-const app = createApp(store, { aiProvider: provider });
+const roll = Number(process.env.TEST_TALENT_ROLL ?? 99.5);
+if (!Number.isFinite(roll) || roll < 0 || roll >= 100)
+  throw new Error("Invalid isolated test roll");
+const app = express();
+// This clock control exists only in the isolated mock harness, never in the real server.
+app.post("/__test/advance-day", (_req, res) => {
+  now = new Date(now.getTime() + 86400000);
+  res.json({ ok: true });
+});
+app.use(
+  createApp(store, {
+    aiProvider: provider,
+    systemOptions: { draw: () => roll, clock: () => now },
+  }),
+);
 const http = createServer(app);
 const { createServer: createVite } = await import("vite");
 const vite = await createVite({

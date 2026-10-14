@@ -23,6 +23,9 @@ export function featureAccess(level: number) {
 }
 
 export interface InterviewAnswers {
+  questionnaireVersion?: number;
+  choices?: Record<string, number>;
+  written?: Record<string, string>;
   scales: Record<string, number>;
   direction: string;
   background: string;
@@ -48,6 +51,7 @@ export interface InitialAssessment {
   };
 }
 export interface Awakening {
+  ruleVersion?: number;
   name: string;
   description: string;
   attribute: string;
@@ -64,6 +68,7 @@ export interface SystemProfile {
   talent: Awakening | null;
   routeStatus: string;
   goalId: string | null;
+  talentGrowth?: TalentGrowth | null;
 }
 export interface QuestDraft {
   title: string;
@@ -76,4 +81,15 @@ export interface SystemState {
   profile: SystemProfile;
   ai: { configured: boolean; region: string; model: string; source: string };
   messages: { id: string; role: string; content: string; created_at: string }[];
+}
+
+export interface TalentGrowth {
+  id: string;
+  fromRank: string;
+  targetRank: string;
+  requiredSteps: number;
+  completedSteps: number;
+  status: string;
+  recordedToday: boolean;
+  nextAction: string;
 }

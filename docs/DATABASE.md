@@ -143,3 +143,11 @@ R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初�
 ### R006 正式迁移核验
 
 2026-10-14 升级前使用 SQLite backup 额外保存 .r006-before-1791988086167258800.sqlite 副本，启动程序另存 before-v4 副本。v3→v4 成功，16 张原业务表逐表有序行哈希完全一致，完整性检查 ok，新 route_proposals 表为空。用户、会话、问答、自评、经验与历史保留；没有插入测试数据。证据 artifacts/r006-migration.json（不提交 Git）。没有新增 schema 变更；不等于完整恢复演练。
+
+## R007 / v5 数据模型与升级证据
+
+追加五张表：interview_drafts(user_id 主键、answers_json、updated_at)；assessment_revisions(id、user_id、answers_json、assessment_json、request_hash、created_at)，唯一(user_id,request_hash)；talent_growth(user_id 主键、rank、updated_at)；talent_challenges(id、user_id、from_rank、target_rank、required_steps、status、created_at)，每用户最多一个 active；talent_challenge_steps(id、user_id、challenge_id、local_date、proof、created_at)，唯一(user_id,local_date)。全部带用户外键且加入私人导出。
+
+挑战记录与升阶在 BEGIN IMMEDIATE 同一事务内执行。原 system_profiles 的初始 answers/assessment/talent JSON 不因补充评估或成长而覆盖；新评估追加 observations，旧记录保留。读取时合并最新评估与成长等级，当前主线由既有确认机制管理。
+
+正式 v4→v5 前已保存 earth-online.sqlite.r007-before-1791990084674458500.sqlite，启动另存 before-v5 副本。迁移后 17 张旧业务表有序行哈希完全一致，integrity_check=ok，5 张新表为空，没有写入测试账号或记录。证据 artifacts/r007-migration.json。定期备份与完整恢复演练仍未实现。

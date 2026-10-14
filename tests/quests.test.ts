@@ -67,7 +67,7 @@ async function fixture() {
   const service = new SystemService(
     store,
     provider,
-    () => 20,
+    () => 80,
     () => now,
   );
   await service.assess(user.id, answers);

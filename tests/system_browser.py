@@ -34,9 +34,12 @@ with sync_playwright() as p:
         page.get_by_label('你希望靠近的方向').fill('完成一个软件项目')
         page.get_by_label('兴趣与愿意探索的领域').fill('编程和人工智能')
         page.get_by_role('button',name='保存并继续问答').click()
-        for label in ['学习能力','专业能力','数理能力','语言能力','执行力','身体素质','社交能力','情绪管理','决策能力','财务素养','心性与韧性']:
-            page.get_by_label(label+'问答',exact=True).select_option('2')
-        page.get_by_role('button',name='提交问答，开始系统分析').click()
+        for stage in [['learning','math','language'],['professional','execution','decision'],['fitness','social','emotional','finance','mindset']]:
+            for key in stage:
+                for index in range(1,4): page.get_by_label(f'{key}_{index}',exact=True).select_option('2')
+                page.get_by_label(f'{key}_evidence',exact=True).fill('我最近完成了一次具体练习，先拆分步骤，再保存作品并核对结果，遇到困难后记录原因与改进。')
+            if stage[-1]!='mindset': page.get_by_role('button',name='保存并继续问答',exact=True).click()
+            else: page.get_by_role('button',name='提交问答，开始系统分析',exact=True).click()
     expect(page.get_by_role('heading',name='进入天赋觉醒阶段')).to_be_visible(timeout=15000)
     expect(page.get_by_role('heading',name='初始成长数值')).to_be_visible(timeout=15000)
     page.wait_for_load_state('networkidle')
@@ -49,7 +52,9 @@ with sync_playwright() as p:
     page.get_by_role('button',name='暂停自转').click()
     if page.get_by_role('button',name='开启天赋觉醒').count():
         page.get_by_role('button',name='开启天赋觉醒').click()
-    expect(page.get_by_role('heading',name='循序探索者')).to_be_visible()
+    expect(page.get_by_role('dialog')).to_be_visible()
+    page.get_by_role('button',name='收下结果，继续成长').click(timeout=15000)
+    expect(page.locator('.talent-panel h2')).to_be_visible()
     talent=context.request.get(BASE+'/api/system/state').json()['profile']['talent']
     context.request.post(BASE+'/api/system/awaken',data={})
     assert context.request.get(BASE+'/api/system/state').json()['profile']['talent']==talent
@@ -113,13 +118,13 @@ with sync_playwright() as p:
     page.screenshot(path=str(out/'host-mobile.png'),full_page=True)
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),'mobile overflow'
     page.reload();page.wait_for_load_state('networkidle')
-    expect(page.get_by_role('heading',name='循序探索者')).to_be_visible()
+    expect(page.locator('.talent-panel h2')).to_be_visible()
     assert context.request.get(BASE+'/api/system/state').json()['profile']['goalId']==approved['goalId']
     assert context.request.post(BASE+'/api/auth/logout',data={}).ok
     page.reload();page.wait_for_load_state('networkidle')
     page.get_by_label('访问密码').fill('System-test-password-2026')
     page.get_by_role('button',name='进入指挥中心').click()
-    expect(page.get_by_role('heading',name='循序探索者')).to_be_visible()
+    expect(page.locator('.talent-panel h2')).to_be_visible()
     assert page.get_by_role('heading',name='进入天赋觉醒阶段').count()==0
     assert context.request.get(BASE+'/api/system/state').json()['profile']['talent']==talent
     fallback=context.new_page()

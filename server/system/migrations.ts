@@ -43,9 +43,32 @@ function migrateSchedule(db: DatabaseSync) {
   migrateRoutes(db);
 }
 function migrateRoutes(db: DatabaseSync) {
-  if (db.prepare("SELECT version FROM schema_versions WHERE version=4").get())
+  if (db.prepare("SELECT version FROM schema_versions WHERE version=4").get()) {
+    migrateTalent(db);
     return;
+  }
   db.exec(
     "BEGIN IMMEDIATE; CREATE TABLE route_proposals(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),route_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL); INSERT INTO schema_versions VALUES(4,datetime('now')); COMMIT;",
   );
+  migrateTalent(db);
+}
+
+function migrateTalent(db: DatabaseSync) {
+  if (db.prepare("SELECT version FROM schema_versions WHERE version=5").get())
+    return;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.exec(`
+ CREATE TABLE interview_drafts(user_id TEXT PRIMARY KEY REFERENCES users(id),answers_json TEXT NOT NULL,updated_at TEXT NOT NULL);
+ CREATE TABLE assessment_revisions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),answers_json TEXT NOT NULL,assessment_json TEXT NOT NULL,request_hash TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_hash));
+ CREATE TABLE talent_growth(user_id TEXT PRIMARY KEY REFERENCES users(id),rank TEXT NOT NULL,updated_at TEXT NOT NULL);
+ CREATE TABLE talent_challenges(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),from_rank TEXT NOT NULL,target_rank TEXT NOT NULL,required_steps INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL);
+ CREATE UNIQUE INDEX talent_one_active ON talent_challenges(user_id) WHERE status='active';
+ CREATE TABLE talent_challenge_steps(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),challenge_id TEXT NOT NULL REFERENCES talent_challenges(id),local_date TEXT NOT NULL,proof TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,local_date));
+ INSERT INTO schema_versions VALUES(5,datetime('now'));`);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
 }

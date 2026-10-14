@@ -86,3 +86,15 @@ R006 已完成自动回归与本地预览交付，状态为待人工验收。16/
 证据在 artifacts/system-browser/result.json 和同目录桌面/手机/阶段/降级截图，已人工查看截图。正式数据对账 artifacts/r006-migration.json：16 张原表无变化、versions=[1,2,3,4]、integrity=ok。5 秒周期依据本地 OrbitControls 的 60/speed 算法设置 speed=12；浏览器验证开始/暂停，未作低性能设备帧率基准。
 
 限制：全息延迟块 549.75 kB（gzip 138.43 kB）体积警告仍在；未验证真实模型评估质量、完整键盘无障碍、生产或备份恢复演练。浏览器仅使用模拟传输，无真实 API 消费。
+
+## R007 当前交付（2026-10-14，优先于历史记录）
+
+R007 已实现混合问卷、连续曲面人体、全屏觉醒、S/A/B/C/D 天赋与后天成长，状态待人工验收。23/23 业务测试、NONE/D/S 三组新浏览器场景及原 21 类系统流程通过，页面异常 0。正式预览已加载 v5，17 张原业务表哈希一致。
+
+实际命令：`npm run check`、`npm test`、`npm run build`、`npm run format:check` 全部通过。23 项业务测试覆盖精确万分单位枚举概率、无天赋持久化与主线、不同日进度、请求重复与越权、D→S 全部阈值、原抽签与旧任务奖励、补充评估保留原始问答和天赋。
+
+`python tests/awakening_browser.py NONE` / `D` / `S` 三次通过，分别验证无天赋→D、D→C、S 最高边界，均覆盖 44 混合题、刷新恢复、动画、故障不造结果、重看不重抽、手机问卷和演出、补充评估保留主线。测试推进日期仅通过隔离模拟服务的测试时钟，正式环境没有该入口。`python tests/system_browser.py` 完整 21 类原流程也通过，包含主线拒绝/批准、奖励、手机、WebGL 降级与减少动画。
+
+证据：artifacts/awakening-browser/{NONE,D,S}/result.json 与同目录截图，已查看人体、能量阶段、结果、手机截图；原完整流程 artifacts/system-browser/result.json。迁移 artifacts/r007-migration.json 显示 v1–v5、17 张原表无变化、完整性 ok、新表空。
+
+限制：模拟传输不验证真实问卷生成质量；尚未做标准化测量效度、完整无障碍、低端设备性能和生产验证。Three.js 延迟块约 567.29 kB（gzip 143.36 kB），构建仍有体积提示；并非构建失败。

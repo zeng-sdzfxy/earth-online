@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createAnatomy } from "./anatomy.ts";
 import { Pause, Play, RotateCcw } from "lucide-react";
 
 export default function Hologram() {
@@ -43,116 +44,40 @@ export default function Hologram() {
     controls.minPolarAngle = 0.9;
     controls.maxPolarAngle = 2.1;
     controls.target.set(0, 0, 0);
-    const body = new THREE.Group();
+    const uniforms = { time: { value: 0 }, scanY: { value: 0 } };
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: true,
+      side: THREE.FrontSide,
+      vertexShader: `varying vec3 vNormal;varying vec3 vPosition;varying vec3 vView;void main(){vNormal=normalize(normalMatrix*normal);vPosition=(modelMatrix*vec4(position,1.0)).xyz;vec4 mv=modelViewMatrix*vec4(position,1.0);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `uniform float time;uniform float scanY;varying vec3 vNormal;varying vec3 vPosition;varying vec3 vView;void main(){float rim=pow(1.0-abs(dot(normalize(vNormal),normalize(vView))),2.4);float light=max(dot(normalize(vNormal),normalize(vec3(-.7,1.0,1.0))),0.0);float lines=smoothstep(.76,.95,sin(vPosition.y*155.0-time*1.2));float scan=exp(-pow((vPosition.y-scanY)*15.0,2.0));vec3 color=vec3(.07,.28,.39)+light*vec3(.08,.32,.40)+rim*vec3(.38,.78,.95)+scan*vec3(.45,.65,.70)+lines*.08;gl_FragColor=vec4(color,.88+rim*.12);}`,
+    });
+    const body = createAnatomy(material);
     scene.add(body);
-    const material = new THREE.MeshBasicMaterial({
-      color: 0x64dcca,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
-    });
-    const lineMaterial = new THREE.LineBasicMaterial({
-      color: 0x94f1e7,
-      transparent: true,
-      opacity: 0.62,
-    });
-    function mesh(
-      geometry: THREE.BufferGeometry,
-      position: THREE.Vector3,
-      scale?: THREE.Vector3,
-    ) {
-      const part = new THREE.Mesh(geometry, material);
-      part.position.copy(position);
-      if (scale) part.scale.copy(scale);
-      body.add(part);
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(geometry, 25),
-        lineMaterial,
-      );
-      part.add(edges);
-      return part;
+    // Sparse orbiting motes keep the outline clear, instead of covering it with wireframe edges.
+    const particleGeometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(90 * 3);
+    for (let i = 0; i < 90; i++) {
+      const angle = i * 2.39996;
+      positions[i * 3] = Math.cos(angle) * (0.65 + (i % 7) * 0.055);
+      positions[i * 3 + 1] = (i / 89) * 3.25 - 1.55;
+      positions[i * 3 + 2] = Math.sin(angle) * (0.65 + (i % 7) * 0.055);
     }
-    function joint(x: number, y: number, z: number, r = 0.08) {
-      return mesh(
-        new THREE.SphereGeometry(r, 18, 12),
-        new THREE.Vector3(x, y, z),
-      );
-    }
-    function limb(a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number) {
-      const part = mesh(
-        new THREE.CylinderGeometry(r1, r2, a.distanceTo(b), 12),
-        a.clone().add(b).multiplyScalar(0.5),
-      );
-      part.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        b.clone().sub(a).normalize(),
-      );
-      return part;
-    }
-    mesh(
-      new THREE.LatheGeometry(
-        [
-          new THREE.Vector2(0.18, -0.24),
-          new THREE.Vector2(0.29, -0.05),
-          new THREE.Vector2(0.27, 0.2),
-          new THREE.Vector2(0.22, 0.4),
-          new THREE.Vector2(0.34, 0.67),
-          new THREE.Vector2(0.37, 0.86),
-          new THREE.Vector2(0.25, 0.99),
-        ],
-        24,
-      ),
-      new THREE.Vector3(),
+    particleGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(positions, 3),
     );
-    mesh(
-      new THREE.CylinderGeometry(0.1, 0.12, 0.19, 12),
-      new THREE.Vector3(0, 1.08, 0),
+    const motes = new THREE.Points(
+      particleGeometry,
+      new THREE.PointsMaterial({
+        color: 0x8be7ff,
+        size: 0.012,
+        transparent: true,
+        opacity: 0.6,
+      }),
     );
-    mesh(
-      new THREE.SphereGeometry(0.235, 24, 20),
-      new THREE.Vector3(0, 1.36, 0),
-      new THREE.Vector3(0.87, 1.15, 0.88),
-    );
-    for (const sign of [-1, 1]) {
-      const shoulder = new THREE.Vector3(sign * 0.38, 0.86, 0),
-        elbow = new THREE.Vector3(sign * 0.53, 0.3, 0.02),
-        hand = new THREE.Vector3(sign * 0.58, -0.2, 0.04);
-      joint(shoulder.x, shoulder.y, 0, 0.12);
-      limb(shoulder, elbow, 0.09, 0.12);
-      joint(elbow.x, elbow.y, elbow.z, 0.075);
-      limb(elbow, hand, 0.06, 0.09);
-      mesh(
-        new THREE.SphereGeometry(0.07, 16, 12),
-        hand,
-        new THREE.Vector3(0.75, 1.45, 0.7),
-      );
-      const hip = new THREE.Vector3(sign * 0.16, -0.18, 0),
-        knee = new THREE.Vector3(sign * 0.17, -0.83, 0.02),
-        ankle = new THREE.Vector3(sign * 0.18, -1.4, 0);
-      limb(hip, knee, 0.105, 0.155);
-      joint(knee.x, knee.y, knee.z, 0.095);
-      limb(knee, ankle, 0.065, 0.1);
-      mesh(
-        new THREE.SphereGeometry(0.09, 16, 12),
-        new THREE.Vector3(sign * 0.18, -1.47, 0.09),
-        new THREE.Vector3(1, 0.6, 1.8),
-      );
-      const eye = new THREE.Mesh(
-        new THREE.SphereGeometry(0.018, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xd0fff7 }),
-      );
-      eye.position.set(sign * 0.074, 1.38, 0.196);
-      body.add(eye);
-    }
-    const spine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, -0.15, 0.245),
-        new THREE.Vector3(0, 0.65, 0.25),
-        new THREE.Vector3(0, 0.92, 0.18),
-      ]),
-      new THREE.LineBasicMaterial({ color: 0xc0fff1 }),
-    );
-    body.add(spine);
+    scene.add(motes);
     for (const radius of [0.62, 0.87, 1.08]) {
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(radius, 0.006, 6, 80),
@@ -191,6 +116,14 @@ export default function Hologram() {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.1);
       controls.update(delta);
+      uniforms.time.value = clock.elapsedTime;
+      uniforms.scanY.value = matchMedia("(prefers-reduced-motion: reduce)")
+        .matches
+        ? 0.2
+        : Math.sin(clock.elapsedTime * 0.8) * 1.5;
+      motes.rotation.y = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : clock.elapsedTime * 0.09;
       scan.position.y = matchMedia("(prefers-reduced-motion: reduce)").matches
         ? 0.2
         : Math.sin(clock.elapsedTime * 0.55) * 1.15;
@@ -206,7 +139,8 @@ export default function Hologram() {
         if (
           object instanceof THREE.Mesh ||
           object instanceof THREE.LineSegments ||
-          object instanceof THREE.Line
+          object instanceof THREE.Line ||
+          object instanceof THREE.Points
         ) {
           object.geometry.dispose();
           const mats = Array.isArray(object.material)

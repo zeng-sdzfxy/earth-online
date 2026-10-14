@@ -685,6 +685,11 @@ export function createStore(
         "quest_batches",
         "system_publish_jobs",
         "route_proposals",
+        "interview_drafts",
+        "assessment_revisions",
+        "talent_growth",
+        "talent_challenges",
+        "talent_challenge_steps",
       ];
       return {
         format: "earth-online-export",

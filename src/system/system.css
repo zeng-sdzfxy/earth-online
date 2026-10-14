@@ -546,3 +546,467 @@
 .system-notice p {
   margin: 0;
 }
+
+/* R007: continuous anatomy, mixed interview, and a theatrical awakening chamber. */
+.question-domain {
+  border: 1px solid #284354;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 0 0 22px;
+  background: #0c1b2a;
+  min-width: 0;
+}
+.question-domain legend {
+  padding: 0 10px;
+  color: #9ee6e1;
+  font-size: 15px;
+}
+.question-domain label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+.question-domain label > span {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.question-domain small {
+  color: #87a6bd;
+  line-height: 1.9;
+}
+.question-domain textarea {
+  resize: vertical;
+}
+.talent-panel {
+  flex-wrap: wrap;
+  border-color: var(--talent-color);
+  background: radial-gradient(
+    ellipse at 0 50%,
+    color-mix(in srgb, var(--talent-color) 10%, transparent),
+    transparent 60%
+  );
+}
+.talent-orb span {
+  font:
+    36px Georgia,
+    serif;
+  color: var(--talent-color);
+}
+.talent-effect {
+  line-height: 1.8;
+  color: #cbd9e7 !important;
+}
+.talent-probabilities {
+  flex-basis: 100%;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 15px;
+  border-top: 1px solid #304250;
+  font:
+    11px Consolas,
+    monospace;
+  color: #94aabc;
+}
+.challenge-content {
+  padding: 0 25px 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.challenge-content p {
+  line-height: 1.9;
+}
+.challenge-content small {
+  color: #8da6bb;
+  line-height: 1.8;
+}
+.challenge-content label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.challenge-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+.challenge-content progress {
+  width: 100%;
+  accent-color: #85d9d0;
+}
+.challenge-content button {
+  align-self: flex-start;
+}
+.awakening-scene {
+  --grade-color: #94dff3;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #040a17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 65px 25px;
+  color: #eef8ff;
+  isolation: isolate;
+  outline: none;
+}
+.awakening-top,
+.awakening-bottom {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  color: #748da9;
+  font:
+    10px Consolas,
+    monospace;
+  letter-spacing: 2px;
+}
+.awakening-top {
+  top: 25px;
+}
+.awakening-bottom {
+  bottom: 25px;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+.awakening-nebula {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at 50% 38%,
+      color-mix(in srgb, var(--grade-color) 22%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(ellipse at 15% 75%, #25305c66, transparent 55%);
+  transition: background 1s;
+}
+.awakening-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#5e9bb509 1px, transparent 1px),
+    linear-gradient(90deg, #5e9bb509 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse, black, transparent 80%);
+}
+.awakening-core {
+  position: relative;
+  width: min(40vh, 330px);
+  height: min(40vh, 330px);
+  display: grid;
+  place-items: center;
+  margin: 5px 0 24px;
+  flex-shrink: 0;
+}
+.sigil-ring {
+  position: absolute;
+  border: 1px solid var(--grade-color);
+  border-radius: 50%;
+  box-shadow:
+    0 0 25px color-mix(in srgb, var(--grade-color) 15%, transparent),
+    inset 0 0 25px color-mix(in srgb, var(--grade-color) 10%, transparent);
+}
+.ring-outer {
+  inset: 0;
+  border-style: dashed;
+  animation: sigil-orbit 24s linear infinite;
+}
+.ring-middle {
+  inset: 24px;
+  border: 3px double var(--grade-color);
+  animation: sigil-orbit 17s linear infinite reverse;
+}
+.ring-inner {
+  inset: 55px;
+  border-width: 1px;
+  opacity: 0.5;
+}
+.sigil-star {
+  position: absolute;
+  inset: 35px;
+  background: var(--grade-color);
+  clip-path: polygon(
+    50% 0,
+    62% 30%,
+    94% 24%,
+    77% 51%,
+    95% 79%,
+    63% 72%,
+    50% 100%,
+    37% 72%,
+    5% 79%,
+    23% 51%,
+    6% 24%,
+    38% 30%
+  );
+  opacity: 0.11;
+  animation: sigil-orbit 30s linear infinite;
+}
+.awakening-beam {
+  position: absolute;
+  top: -80%;
+  bottom: -90%;
+  width: 1px;
+  background: linear-gradient(transparent, var(--grade-color), transparent);
+  box-shadow: 0 0 40px 10px
+    color-mix(in srgb, var(--grade-color) 16%, transparent);
+  transform: scaleY(0.4);
+  transition:
+    transform 2s,
+    opacity 1s;
+}
+.phase-2 .awakening-beam {
+  transform: scaleY(1);
+}
+.awakening-grade {
+  font:
+    clamp(70px, 13vh, 130px) Georgia,
+    serif;
+  color: var(--grade-color);
+  text-shadow: 0 0 45px color-mix(in srgb, var(--grade-color) 45%, transparent);
+  transition: transform 1s;
+}
+.is-revealed .awakening-grade {
+  animation: grade-arrive 1s ease-out both;
+}
+.is-revealed .awakening-beam {
+  opacity: 0.35;
+}
+.awakening-copy {
+  position: relative;
+  text-align: center;
+  max-width: 650px;
+  width: 100%;
+}
+.awakening-copy .eyebrow {
+  color: var(--grade-color);
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+.awakening-copy h2 {
+  font-size: clamp(23px, 4vw, 38px);
+  margin: 15px 0;
+  letter-spacing: 2px;
+}
+.awakening-copy > p {
+  color: #9db5cb;
+  font-size: 13px;
+  line-height: 2;
+}
+.awakening-result {
+  margin: 20px auto;
+  padding: 20px;
+  background: #15233699;
+  border: 1px solid color-mix(in srgb, var(--grade-color) 40%, transparent);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.awakening-result strong {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.9;
+}
+.awakening-result span {
+  font-size: 11px;
+  line-height: 1.9;
+  color: #91abc1;
+}
+.awakening-controls {
+  margin-top: 24px;
+}
+.awakening-controls .primary {
+  background: var(--grade-color);
+  color: #0b1725;
+}
+.awakening-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.awakening-particles i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 2px;
+  height: 2px;
+  background: var(--grade-color);
+  box-shadow: 0 0 8px var(--grade-color);
+  animation: mote-rise var(--duration) var(--delay) ease-in-out infinite;
+}
+@keyframes sigil-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes grade-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: blur(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes mote-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+}
+@media (max-width: 600px) {
+  .awakening-scene {
+    justify-content: flex-start;
+    padding-top: 95px;
+  }
+  .awakening-top {
+    left: 18px;
+    right: 18px;
+    flex-direction: column;
+    font-size: 8px;
+  }
+  .awakening-bottom {
+    position: relative;
+    inset: auto;
+    flex-direction: column;
+    text-align: center;
+    margin-top: 30px;
+    line-height: 1.8;
+  }
+  .awakening-core {
+    width: 240px;
+    height: 240px;
+  }
+  .awakening-grade {
+    font-size: 90px;
+  }
+  .question-domain {
+    padding: 14px;
+  }
+  .talent-probabilities {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .awakening-scene *,
+  .awakening-scene *::before,
+  .awakening-scene *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .awakening-beam {
+    opacity: 0.25;
+  }
+}
+
+.awakening-core::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--grade-color) 25%, transparent),
+    transparent 62%
+  );
+  opacity: 0.35;
+  transform: scale(0.55);
+  transition:
+    opacity 2s,
+    transform 2s;
+}
+.phase-2 .awakening-core::before {
+  opacity: 1;
+  transform: scale(1.2);
+}
+.awakening-core::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 25%,
+    var(--grade-color) 26% 27%,
+    transparent 28% 65%,
+    var(--grade-color) 66% 68%,
+    transparent 69%
+  );
+  mask-image: radial-gradient(
+    circle,
+    transparent 63%,
+    black 64% 66%,
+    transparent 67%
+  );
+  filter: drop-shadow(0 0 8px var(--grade-color));
+  animation: sigil-orbit 3s linear infinite;
+}
+.phase-2 .ring-middle {
+  animation-duration: 3s;
+}
+.phase-2 .ring-outer {
+  animation-duration: 7s;
+}
+.is-revealed .ring-middle {
+  animation-duration: 18s;
+}
+.is-revealed .ring-outer {
+  animation:
+    awakening-wave 1.4s ease-out,
+    sigil-orbit 25s 1.4s linear infinite;
+}
+.is-revealed .awakening-core::before {
+  opacity: 0.55;
+}
+.sigil-ring {
+  border-color: color-mix(in srgb, var(--grade-color) 80%, white 20%);
+}
+.awakening-scene:not(.is-revealed) .awakening-grade {
+  animation: energy-breathe 1.8s ease-in-out infinite;
+}
+@keyframes awakening-wave {
+  0% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.65);
+    opacity: 0.15;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes energy-breathe {
+  50% {
+    transform: scale(1.12);
+    text-shadow: 0 0 55px var(--grade-color);
+  }
+}
