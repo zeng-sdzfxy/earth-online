@@ -39,6 +39,15 @@ test("HTTP authentication, validation, CSRF, export privacy and logout", async (
     assert.match(setup.headers.get("set-cookie")!, /HttpOnly/);
     cookie = setup.headers.get("set-cookie")!.split(";")[0];
     assert.equal((await request("/dashboard")).status, 200);
+    assert.equal(
+      (await request("/rewards", { title: "封印奖励", cost: 1 })).status,
+      403,
+    );
+    assert.equal((await request("/skills/computer", { level: 1 })).status, 403);
+    const sealed = await (await request("/dashboard")).json();
+    assert.equal(sealed.features.rewards.requiredLevel, 5);
+    assert.equal(sealed.features.rewards.unlocked, false);
+    assert.deepEqual(sealed.rewards, []);
     assert.equal((await request("/tasks", { title: "x" })).status, 400);
     assert.equal(
       (

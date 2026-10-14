@@ -95,6 +95,7 @@ export interface DayActivity {
   exp: number;
 }
 export interface Dashboard {
+  features: ReturnType<typeof import("./system/contracts.ts").featureAccess>;
   user: User;
   today: string;
   stats: {

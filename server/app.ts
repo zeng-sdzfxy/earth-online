@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { ATTRIBUTES } from "./domain/rules.ts";
 import { DomainError, type Store } from "./store.ts";
+import type { FeatureKey } from "../src/system/contracts.ts";
 
 const text = z
   .string()
@@ -174,23 +175,47 @@ export function createApp(
     res.locals.userId = user.id;
     next();
   });
-  app.get("/api/dashboard", (_req, res) =>
-    res.json(store.dashboard(res.locals.userId)),
-  );
-  app.post("/api/goals", (req, res) =>
-    res
-      .status(201)
-      .json(store.createGoal(res.locals.userId, goal.parse(req.body))),
-  );
+  const requireFeature =
+    (feature: FeatureKey): express.RequestHandler =>
+    (_req, res, next) => {
+      const access = store.dashboard(res.locals.userId).features[feature];
+      if (!access.unlocked)
+        return next(
+          new DomainError(`功能封印中，需要 LV.${access.requiredLevel}`, 403),
+        );
+      next();
+    };
+  app.use("/api/rewards", requireFeature("rewards"));
+  app.use("/api/skills", requireFeature("skills"));
+  app.use("/api/attributes", requireFeature("growth"));
+  app.get("/api/dashboard", (_req, res) => {
+    const result = store.dashboard(res.locals.userId);
+    if (!result.features.rewards.unlocked) {
+      result.rewards = [];
+      result.redemptions = [];
+    }
+    if (!result.features.skills.unlocked) result.skills = [];
+    if (!result.features.achievements.unlocked) result.achievements = [];
+    if (!result.features.growth.unlocked)
+      result.attributes = result.attributes.map((a) => ({
+        ...a,
+        previous: null,
+      }));
+    if (!result.features.reports.unlocked) result.activity = [];
+    res.json(result);
+  });
+  app.post("/api/goals", (req, _res) => {
+    goal.parse(req.body);
+    throw new DomainError("主线由系统提出，等待宿主确认", 403);
+  });
   app.post("/api/goals/:id/finish", (req, res) => {
     store.finishGoal(res.locals.userId, String(req.params.id));
     res.json({ ok: true });
   });
-  app.post("/api/tasks", (req, res) =>
-    res
-      .status(201)
-      .json(store.createTask(res.locals.userId, task.parse(req.body))),
-  );
+  app.post("/api/tasks", (req, _res) => {
+    task.parse(req.body);
+    throw new DomainError("任务由系统发布，请向系统请求今日任务", 403);
+  });
   app.post("/api/tasks/:id/complete", (req, res) => {
     store.completeTask(res.locals.userId, String(req.params.id));
     res.json({ ok: true });

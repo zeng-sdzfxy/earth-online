@@ -124,6 +124,10 @@ SQLite WAL 模式不能在写入时只复制主文件作为完整备份。后续
 
 ## 7. 迁移与删除
 
+### v2 金手指迁移
+
+版本号 2，BEGIN IMMEDIATE 原子执行，只执行一次。tasks 新增 origin（legacy/system）、scheduled_date、rationale、minutes；原有任务归档，完成和 ledger 保留。新增 system_profiles（问答、评估、天赋、路线确认）、quest_batches（每日版本）、system_messages（对话）。当前身份和余额不变。文件数据库首次升级前通过 SQLite backup API 保存 before-v2 副本，副本与数据库不入 Git；这不等同于完整定期备份/恢复体系。
+
 迁移每次有唯一版本、前置版本、步骤、验证与失败恢复；测试从旧数据升级而非只测试空库。不可逆迁移需备份和恢复，不盲目执行 down。
 
 归档任务与撤销业务记录不等于删除用户个人数据。正式个人数据删除需覆盖 AI 记忆、索引、附件和派生数据，并说明备份保留周期。日志最小化，避免为审计无限保留隐私。

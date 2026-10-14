@@ -15,6 +15,38 @@
   --sidebar: 230px;
   color-scheme: dark;
 }
+.nav-seal {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #617b99;
+  font-size: 8px;
+}
+.sealed-feature {
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  padding: 35px;
+}
+.sealed-feature > svg {
+  color: #759bb1;
+}
+.sealed-feature h1 {
+  font-size: 30px;
+}
+.sealed-feature p,
+.sealed-feature > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sealed-feature strong {
+  color: var(--mint);
+}
 * {
   box-sizing: border-box;
 }

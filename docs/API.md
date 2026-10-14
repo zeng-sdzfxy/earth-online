@@ -26,6 +26,10 @@
 
 ## 2. 现有接口
 
+### R002 契约修订
+
+dashboard 新增 features，字段含 requiredLevel/unlocked。LV1 不返回商店、兑换、技能、成就或高级报告内容；初始基础属性可读。rewards 需要 LV5、skills 需要 LV10、attributes 写需要 LV3；不足返回 403 功能封印提示。手动 POST /tasks 和 /goals 保留输入校验后拒绝（403），等待 R003/R005 的系统发布/主线确认接口替代。旧 H02 浏览器脚本只适用于旧版，不再作为当前金手指交互测试。
+
 ### GET /health
 
 公开。响应 `{ "status": "ok", "version": "0.1.0" }`。仅进程存活，不代表数据库完整备份、模型服务或全部依赖已健康。

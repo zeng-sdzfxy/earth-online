@@ -7,6 +7,8 @@ import {
   createHash,
 } from "node:crypto";
 import { schema } from "./db/schema.ts";
+import { migrateSystem } from "./system/migrations.ts";
+import { featureAccess } from "../src/system/contracts.ts";
 import {
   ATTRIBUTES,
   REWARDS,
@@ -40,6 +42,7 @@ export function createStore(
 ) {
   const db = new DatabaseSync(path);
   db.exec(schema);
+  migrateSystem(db);
   const stamp = () => clock().toISOString();
   type Params = (string | number | null)[];
   function all<T>(sql: string, ...params: Params): T[] {
@@ -542,6 +545,7 @@ export function createStore(
         userId,
       );
       return {
+        features: featureAccess(levelFor(totals.exp).level),
         user,
         today: day,
         stats: {

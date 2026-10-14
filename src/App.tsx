@@ -614,6 +614,9 @@ export default function App() {
       </div>
     );
   const { stats, user } = data;
+  const lockedFeature = !data.features[page].unlocked
+    ? data.features[page]
+    : null;
   const dateLabel = new Intl.DateTimeFormat("zh-CN", {
     timeZone: user.timezone,
     month: "long",
@@ -738,6 +741,12 @@ export default function App() {
             >
               <item.icon size={18} />
               <span>{item.label}</span>
+              {!data.features[item.key].unlocked && (
+                <small className="nav-seal">
+                  <LockKeyhole size={11} /> LV.
+                  {data.features[item.key].requiredLevel}
+                </small>
+              )}
               {item.key === "tasks" && pendingTasks.length > 0 && (
                 <b>{pendingTasks.length}</b>
               )}
@@ -801,6 +810,24 @@ export default function App() {
           </div>
         </header>
         <main>
+          {lockedFeature && (
+            <section className="panel sealed-feature">
+              <LockKeyhole size={48} />
+              <div className="eyebrow">SYSTEM CAPABILITY / SEALED</div>
+              <h1>功能封印中</h1>
+              <p>
+                完成系统任务，提升至{" "}
+                <strong>LV.{lockedFeature.requiredLevel}</strong> 后解锁。
+              </p>
+              <span>
+                当前 LV.{stats.level} · {stats.levelExp}/{stats.nextLevelExp}{" "}
+                EXP
+              </span>
+              <button className="primary" onClick={() => navigate("tasks")}>
+                <Zap size={17} /> 查看系统任务
+              </button>
+            </section>
+          )}
           {page === "dashboard" && (
             <>
               <div className="welcome-heading">
@@ -1175,7 +1202,7 @@ export default function App() {
               )}
             </>
           )}
-          {page === "growth" && (
+          {page === "growth" && !lockedFeature && (
             <>
               {sectionTitle(
                 "成长，有迹可循。",
@@ -1228,7 +1255,7 @@ export default function App() {
               </div>
             </>
           )}
-          {page === "skills" && (
+          {page === "skills" && !lockedFeature && (
             <>
               {sectionTitle(
                 "把能力，连成路径。",
@@ -1302,7 +1329,7 @@ export default function App() {
               </div>
             </>
           )}
-          {page === "achievements" && (
+          {page === "achievements" && !lockedFeature && (
             <>
               {sectionTitle(
                 "每个突破，都值得被铭记。",
@@ -1335,7 +1362,7 @@ export default function App() {
               </div>
             </>
           )}
-          {page === "rewards" && (
+          {page === "rewards" && !lockedFeature && (
             <>
               {sectionTitle(
                 "认真成长，也好好奖励自己。",
@@ -1416,7 +1443,7 @@ export default function App() {
               </section>
             </>
           )}
-          {page === "reports" && (
+          {page === "reports" && !lockedFeature && (
             <>
               {sectionTitle(
                 "停下来，看看走过的路。",
