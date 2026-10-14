@@ -19,7 +19,9 @@ export class BailianClient implements AIProvider {
   private key = process.env.DASHSCOPE_API_KEY ?? "";
   private region = process.env.BAILIAN_REGION ?? "beijing";
   private model = process.env.BAILIAN_MODEL ?? "deepseek-v4.1-flash";
-  private source = this.key ? "environment" : "none";
+  private source = this.key
+    ? (process.env.BAILIAN_KEY_SOURCE ?? "environment")
+    : "none";
   constructor(private transport: typeof fetch = fetch) {}
   status() {
     return {

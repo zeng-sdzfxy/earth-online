@@ -43,6 +43,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { api, ApiError } from "./api.ts";
+import SystemConsole from "./system/SystemConsole.tsx";
 import {
   ATTRIBUTES,
   TASK_LABELS,
@@ -53,6 +54,7 @@ import {
 } from "./shared.ts";
 
 const NAV = [
+  { key: "system", label: "系统核心", icon: Sparkles },
   { key: "dashboard", label: "指挥中心", icon: LayoutDashboard },
   { key: "tasks", label: "任务日志", icon: ListChecks },
   { key: "goals", label: "人生主线", icon: Compass },
@@ -350,8 +352,8 @@ function Auth({
           {awakening ? (
             <div className="awakening">
               <Sparkles size={42} />
-              <h2>宿主初始化完成</h2>
-              <p>你的成长档案已建立。旅程，从这里开始。</p>
+              <h2>宿主档案已建立</h2>
+              <p>接下来完成宿主问答，开启天赋觉醒。</p>
               <Progress value={100} />
               <span className="muted">正在进入指挥中心…</span>
             </div>
@@ -614,9 +616,10 @@ export default function App() {
       </div>
     );
   const { stats, user } = data;
-  const lockedFeature = !data.features[page].unlocked
-    ? data.features[page]
-    : null;
+  const lockedFeature =
+    data.features[page] && !data.features[page].unlocked
+      ? data.features[page]
+      : null;
   const dateLabel = new Intl.DateTimeFormat("zh-CN", {
     timeZone: user.timezone,
     month: "long",
@@ -741,7 +744,7 @@ export default function App() {
             >
               <item.icon size={18} />
               <span>{item.label}</span>
-              {!data.features[item.key].unlocked && (
+              {data.features[item.key] && !data.features[item.key].unlocked && (
                 <small className="nav-seal">
                   <LockKeyhole size={11} /> LV.
                   {data.features[item.key].requiredLevel}
@@ -828,379 +831,11 @@ export default function App() {
               </button>
             </section>
           )}
-          {page === "dashboard" && (
-            <>
-              <div className="welcome-heading">
-                <div className="eyebrow">
-                  <span className="live-dot" /> SYSTEM ONLINE ·
-                  新的一天，新的可能
-                </div>
-                <h1>
-                  欢迎回来，{user.nickname}
-                  <span>。</span>
-                </h1>
-                <p>不必一次改变人生。今天，向前走一步就好。</p>
-              </div>
-              <section className="hero">
-                <div className="hero-content">
-                  <span className="chapter-label">
-                    <Compass size={14} /> 你的主线，由你定义
-                  </span>
-                  <h2>{activeGoals[0]?.title ?? "下一站，更好的自己。"}</h2>
-                  <p>
-                    {activeGoals[0]?.description ||
-                      "把想做的事变成清晰的目标，把成长藏进每一天。"}
-                  </p>
-                  <button
-                    className="hero-button"
-                    onClick={() =>
-                      activeGoals.length ? navigate("goals") : setModal("goal")
-                    }
-                  >
-                    {activeGoals.length ? "查看人生主线" : "建立第一个目标"}
-                    <ArrowRight size={17} />
-                  </button>
-                  <div className="hero-footer">
-                    <span>CHAPTER {String(stats.level).padStart(2, "0")}</span>
-                    <i />
-                    {stats.totalCompleted
-                      ? `已经走过 ${stats.totalCompleted} 个行动`
-                      : "你的故事，刚刚开始"}
-                  </div>
-                </div>
-                <Planet />
-              </section>
-              <div className="stat-grid">
-                <div className="stat-card">
-                  <span className="stat-icon blue">
-                    <Zap />
-                  </span>
-                  <div>
-                    <span className="stat-label">当前等级</span>
-                    <strong>
-                      <small>LV.</small>
-                      {stats.level}
-                      <em>探索者</em>
-                    </strong>
-                    <Progress
-                      value={(stats.levelExp / stats.nextLevelExp) * 100}
-                    />
-                    <span className="stat-detail">
-                      {stats.levelExp} / {stats.nextLevelExp} EXP
-                    </span>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <span className="stat-icon mint">
-                    <CheckCircle2 />
-                  </span>
-                  <div>
-                    <span className="stat-label">今日完成</span>
-                    <strong>
-                      {stats.todayCompleted}
-                      <small> 项任务</small>
-                    </strong>
-                    <span className="stat-detail">每一次行动，都值得记录</span>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <span className="stat-icon amber">
-                    <Flame />
-                  </span>
-                  <div>
-                    <span className="stat-label">连续行动</span>
-                    <strong>
-                      {stats.streak}
-                      <small> 天</small>
-                    </strong>
-                    <span className="stat-detail">
-                      休息之后，也可以重新出发
-                    </span>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <span className="stat-icon purple">
-                    <Award />
-                  </span>
-                  <div>
-                    <span className="stat-label">已获成就</span>
-                    <strong>
-                      {data.achievements.filter((a) => a.unlocked).length}
-                      <small> / {data.achievements.length}</small>
-                    </strong>
-                    <span className="stat-detail">见证那些不平凡的小事</span>
-                  </div>
-                </div>
-              </div>
-              <div className="dashboard-columns">
-                <div className="dashboard-left">
-                  <section className="panel tasks-panel">
-                    <div className="panel-heading">
-                      <h2>
-                        <ListChecks size={19} /> 今日行动
-                        <span className="count-badge">
-                          {pendingTasks.length}
-                        </span>
-                      </h2>
-                      <button
-                        className="text-button"
-                        onClick={() => setModal("task")}
-                      >
-                        <Plus size={15} /> 添加任务
-                      </button>
-                    </div>
-                    {data.tasks.length ? (
-                      <>
-                        <div className="task-summary">
-                          <span>当前任务完成度</span>
-                          <strong>{completionRate}%</strong>
-                        </div>
-                        <Progress value={completionRate} />
-                        {[
-                          ...pendingTasks,
-                          ...data.tasks.filter((t) => t.completed),
-                        ]
-                          .slice(0, 5)
-                          .map(taskRow)}
-                        <button
-                          className="panel-footer"
-                          onClick={() => navigate("tasks")}
-                        >
-                          查看全部任务 <ArrowRight size={14} />
-                        </button>
-                      </>
-                    ) : (
-                      <Empty icon={<ListChecks />} title="从一件小事开始">
-                        添加今天想完成的任务，完成后获得经验与系统币。
-                        <br />
-                        <button
-                          className="secondary"
-                          onClick={() => setModal("task")}
-                        >
-                          <Plus size={15} /> 创建第一个任务
-                        </button>
-                      </Empty>
-                    )}
-                  </section>
-                  <section className="panel activity-panel">
-                    <div className="panel-heading">
-                      <h2>
-                        <Activity size={18} /> 行动足迹
-                      </h2>
-                      <span className="muted small-text">最近 30 天</span>
-                    </div>
-                    <div className="activity-grid">
-                      {data.activity.map((d) => (
-                        <div
-                          key={d.date}
-                          className={`activity-cell intensity-${Math.min(d.count, 3)}`}
-                          title={`${d.date}：完成 ${d.count} 项任务`}
-                          aria-label={`${d.date}，完成 ${d.count} 项任务`}
-                        />
-                      ))}
-                    </div>
-                    <div className="activity-footer">
-                      <span>积累，看得见。</span>
-                      <div>
-                        少{" "}
-                        {[0, 1, 2, 3].map((n) => (
-                          <i key={n} className={`intensity-${n}`} />
-                        ))}{" "}
-                        多
-                      </div>
-                    </div>
-                  </section>
-                </div>
-                <div className="dashboard-right">
-                  <section className="panel radar-panel">
-                    <div className="panel-heading">
-                      <h2>
-                        <RadarIcon size={18} /> 成长雷达
-                      </h2>
-                      <button
-                        className="text-button"
-                        onClick={() => navigate("growth")}
-                      >
-                        档案 <ChevronRight size={14} />
-                      </button>
-                    </div>
-                    <Radar data={data.attributes} />
-                    <div className="radar-note">
-                      <i /> 能力自评 <span>— 表示尚未评估</span>
-                    </div>
-                    <button
-                      className="subtle-button wide"
-                      onClick={openAssessment}
-                    >
-                      更新我的自评 <ArrowRight size={14} />
-                    </button>
-                  </section>
-                  <section className="next-achievement">
-                    <div className="achievement-symbol">
-                      <Award size={27} />
-                    </div>
-                    <div>
-                      <span className="eyebrow">下一个里程碑</span>
-                      <h3>
-                        {data.achievements.find((a) => !a.unlocked)?.name ??
-                          "你的坚持，已被看见"}
-                      </h3>
-                      <p>
-                        {data.achievements.find((a) => !a.unlocked)
-                          ?.description ?? "所有基础成就已解锁"}
-                      </p>
-                    </div>
-                    <ChevronRight size={17} />
-                  </section>
-                </div>
-              </div>
-            </>
-          )}
-          {page === "tasks" && (
-            <>
-              {sectionTitle(
-                "把想法，变成行动。",
-                "主线指引方向，日常积累力量。任务奖励按创建时的规则固定。",
-                <button className="primary" onClick={() => setModal("task")}>
-                  <Plus size={17} /> 新建任务
-                </button>,
-              )}
-              <div className="tabs">
-                {[
-                  ["all", "全部任务"],
-                  ["main", "主线"],
-                  ["side", "支线"],
-                  ["daily", "日常"],
-                  ["done", "已完成"],
-                ].map(([key, label]) => (
-                  <button
-                    className={taskFilter === key ? "active" : ""}
-                    key={key}
-                    onClick={() => setTaskFilter(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <section className="panel">
-                {data.tasks
-                  .filter(
-                    (t) =>
-                      taskFilter === "all" ||
-                      (taskFilter === "done"
-                        ? t.completed
-                        : t.type === taskFilter),
-                  )
-                  .map(taskRow)}
-                {!data.tasks.some(
-                  (t) =>
-                    taskFilter === "all" ||
-                    (taskFilter === "done"
-                      ? t.completed
-                      : t.type === taskFilter),
-                ) && (
-                  <Empty icon={<ListChecks />} title="这里还没有任务">
-                    给今天一个明确的小目标。
-                    <br />
-                    <button
-                      className="secondary"
-                      onClick={() => setModal("task")}
-                    >
-                      添加任务
-                    </button>
-                  </Empty>
-                )}
-              </section>
-              <div className="info-note">
-                <CircleHelp size={17} />
-                <span>
-                  日常任务按 {user.timezone}{" "}
-                  每日重置。主线、支线完成后保持完成。撤销会退回经验与系统币；奖励币已消费且余额不足时不能撤销。
-                </span>
-              </div>
-            </>
-          )}
-          {page === "goals" && (
-            <>
-              {sectionTitle(
-                "每段旅程，都有方向。",
-                "写下你真正想实现的事情，再用任务一步步靠近。",
-                <button className="primary" onClick={() => setModal("goal")}>
-                  <Plus size={17} /> 新建目标
-                </button>,
-              )}
-              <div className="goal-grid">
-                {data.goals.map((g, i) => (
-                  <article
-                    className={`panel goal-card ${g.status === "completed" ? "goal-done" : ""}`}
-                    key={g.id}
-                  >
-                    <div className="goal-top">
-                      <span className="chapter-label">
-                        <Compass size={14} /> 主线{" "}
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <span className="tag">
-                        {g.status === "completed" ? "已达成" : "进行中"}
-                      </span>
-                    </div>
-                    <h2>{g.title}</h2>
-                    <p>
-                      {g.description ||
-                        "为这个目标安排一个行动，让改变开始发生。"}
-                    </p>
-                    <div className="goal-progress">
-                      <span>关联任务（每日任务按今日状态）</span>
-                      <strong>
-                        {g.done} / {g.total}
-                      </strong>
-                    </div>
-                    <Progress value={g.total ? (g.done / g.total) * 100 : 0} />
-                    <div className="goal-footer">
-                      <span>
-                        {g.target_date
-                          ? `目标日期 ${g.target_date}`
-                          : "按自己的节奏前进"}
-                      </span>
-                      {g.status === "active" && (
-                        <button
-                          disabled={busy}
-                          className="text-button"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                "确认这个人生目标已经达成？关联任务和历史将保留。",
-                              )
-                            )
-                              void mutate(
-                                `/goals/${g.id}/finish`,
-                                {},
-                                "恭喜，你完成了一条人生主线！",
-                              );
-                          }}
-                        >
-                          标记达成 <Check size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-              {!data.goals.length && (
-                <section className="panel">
-                  <Empty title="你想去哪里？">
-                    从一个可描述、可验证的目标开始。
-                    <br />
-                    <button
-                      className="secondary"
-                      onClick={() => setModal("goal")}
-                    >
-                      建立人生主线
-                    </button>
-                  </Empty>
-                </section>
-              )}
-            </>
+          {(page === "dashboard" ||
+            page === "system" ||
+            page === "tasks" ||
+            page === "goals") && (
+            <SystemConsole data={data} mode={page} onRefresh={refresh} />
           )}
           {page === "growth" && !lockedFeature && (
             <>
@@ -1467,7 +1102,7 @@ export default function App() {
               <Report
                 data={data}
                 period={period}
-                onCreate={() => setModal("task")}
+                onCreate={() => navigate("system")}
               />
             </>
           )}
@@ -1575,10 +1210,11 @@ export default function App() {
                   <div>
                     <h3>AI 与桌宠</h3>
                     <p>
-                      计划在后续阶段接入。当前不会向任何模型服务发送个人数据。
+                      AI
+                      接入阿里云百炼，评估与任务请求会发送必要的宿主数据；桌宠仍在后续阶段。
                     </p>
                   </div>
-                  <span className="tag">尚未接入</span>
+                  <span className="tag">桌宠待开发</span>
                 </div>
                 <div className="setting-row">
                   <div>

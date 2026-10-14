@@ -127,11 +127,70 @@ export function createStore(
     );
   }
   const store = {
+    issueQuests(
+      userId: string,
+      drafts: import("../src/system/contracts.ts").QuestDraft[],
+      day: string,
+      reason: string,
+    ) {
+      return transaction(() => {
+        if (today(userId) !== day)
+          throw new DomainError("已进入新的任务日期，请重新请求");
+        if (!reason && store.system.hasBatch(userId, day)) return;
+        const profile = store.system.profile(userId);
+        if (profile.routeStatus !== "approved" || !profile.goalId)
+          throw new DomainError("请先确认主线");
+        if (reason)
+          run(
+            "UPDATE tasks SET archived=1 WHERE user_id=? AND origin='system' AND scheduled_date=? AND id NOT IN (SELECT task_id FROM completions WHERE user_id=? AND reversed=0)",
+            userId,
+            day,
+            userId,
+          );
+        const revision = store.system.batchCount(userId, day) + 1;
+        run(
+          "INSERT INTO quest_batches VALUES(?,?,?,?,?,?)",
+          randomUUID(),
+          userId,
+          day,
+          revision,
+          reason || "daily_publish",
+          stamp(),
+        );
+        for (const draft of drafts) {
+          const reward = REWARDS[draft.difficulty],
+            bonus =
+              profile.talent?.attribute === draft.attribute
+                ? profile.talent.bonusPercent
+                : 0;
+          run(
+            "INSERT INTO tasks(id,user_id,goal_id,title,type,difficulty,attribute,exp,coins,created_at,origin,scheduled_date,rationale,minutes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            randomUUID(),
+            userId,
+            profile.goalId,
+            draft.title,
+            "daily",
+            draft.difficulty,
+            draft.attribute,
+            Math.round(reward.exp * (1 + bonus / 100)),
+            reward.coins,
+            stamp(),
+            "system",
+            day,
+            draft.rationale,
+            draft.minutes,
+          );
+        }
+      });
+    },
     system: systemRepository(db, clock),
-    approveSystemRoute(userId: string) {
+    approveSystemRoute(userId: string, proposalId?: string) {
       return transaction(() => {
         const profile = store.system.profile(userId);
-        if (profile.goalId) return { id: profile.goalId };
+        if (proposalId && proposalId !== profile.routeProposalId)
+          throw new DomainError("请查看最新路线方案后再确认", 409);
+        if (profile.goalId && profile.routeStatus === "approved")
+          return { id: profile.goalId };
         if (!profile.assessment || !profile.talent)
           throw new DomainError("请先完成问答与天赋觉醒");
         const route = profile.assessment.route;
@@ -140,7 +199,13 @@ export function createStore(
           description: `${route.description}\n周期：${route.horizon}\n${route.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
           targetDate: "",
         });
-        store.system.approve(userId, goal.id);
+        if (profile.goalId)
+          run(
+            "UPDATE goals SET status='paused' WHERE id=? AND user_id=?",
+            profile.goalId,
+            userId,
+          );
+        store.system.approve(userId, goal.id, profile.routeProposalId);
         return goal;
       });
     },
@@ -310,6 +375,8 @@ export function createStore(
         if (task.archived) throw new DomainError("任务已归档");
         const day = today(userId),
           key = occurrence(task, day);
+        if (task.origin === "system" && task.scheduled_date !== day)
+          throw new DomainError("该任务不是今日日期，无法领取奖励");
         const existing = one<{
           id: string;
           reversed: number;
@@ -493,8 +560,9 @@ export function createStore(
         userId,
       );
       const tasks = all<Task>(
-        "SELECT id,title,type,difficulty,attribute,goal_id,created_at,exp,coins FROM tasks WHERE user_id=? AND archived=0 ORDER BY created_at DESC,rowid DESC",
+        "SELECT id,title,type,difficulty,attribute,goal_id,created_at,exp,coins,origin,scheduled_date,rationale,minutes FROM tasks WHERE user_id=? AND archived=0 AND (origin='legacy' OR scheduled_date=?) ORDER BY created_at DESC,rowid DESC",
         userId,
+        day,
       ).map((t) => ({
         ...t,
         completed: completions.some(
@@ -612,6 +680,11 @@ export function createStore(
         "redemptions",
         "skill_progress",
         "feedback",
+        "system_profiles",
+        "system_messages",
+        "quest_batches",
+        "system_publish_jobs",
+        "route_proposals",
       ];
       return {
         format: "earth-online-export",

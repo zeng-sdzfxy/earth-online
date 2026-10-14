@@ -124,6 +124,12 @@ SQLite WAL 模式不能在写入时只复制主文件作为完整备份。后续
 
 ## 7. 迁移与删除
 
+### 最新迁移状态（2026-10-14）
+
+v3 增加 system_publish_jobs：user_id/local_date 联合主键、attempts、next_at、error，记录调度尝试，最多 3 次/日，失败间隔 15 分钟。v4 增加 route_proposals：id、user_id、route_json、status、created_at，保存 pending/approved/rejected/superseded 状态；不覆盖初始评估。批准新路线才暂停旧 goal，保留原记录。两版代码已落盘，正式运行服务尚需重启以加载 v4；启动程序检查 v4 并在升级前创建一致性备份。
+
+JSON 导出新增 system_profiles、system_messages、quest_batches、system_publish_jobs、route_proposals；仍排除密钥、会话、密码。已有升级前备份不等于恢复体系已验收。详见 [HANDOFF.md](HANDOFF.md)。
+
 ### v2 金手指迁移
 
 R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初始分数追加 observations，source=ai_initial_v1，旧自评保留。路线批准与创建 goal 同事务，goal_id 作为重复确认去重。system_messages 保存业务提示和后续对话；API Key 不保存到任何表。

@@ -34,10 +34,10 @@ if (existsSync(databasePath)) {
     if (
       hasVersions &&
       !previous
-        .prepare("SELECT version FROM schema_versions WHERE version=2")
+        .prepare("SELECT version FROM schema_versions WHERE version=4")
         .get()
     ) {
-      const target = `${databasePath}.before-v2-${Date.now()}.sqlite`;
+      const target = `${databasePath}.before-v4-${Date.now()}.sqlite`;
       await backup(previous, target);
       console.log("Saved pre-migration database backup.");
     }
@@ -78,7 +78,16 @@ if (production) {
 const server = httpServer.listen(port, host, () =>
   console.log(`Earth Online running at http://${host}:${port}`),
 );
+const dailyTimer = setInterval(
+  () =>
+    void app.locals
+      .runDaily()
+      .catch(() => console.error("Daily quest scheduler failed.")),
+  30_000,
+);
+dailyTimer.unref();
 function shutdown() {
+  clearInterval(dailyTimer);
   server.close(() => {
     store.close();
     process.exit(0);

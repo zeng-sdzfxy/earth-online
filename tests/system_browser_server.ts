@@ -1,0 +1,72 @@
+import { createServer } from "node:http";
+import { mkdirSync } from "node:fs";
+import { createStore } from "../server/store.ts";
+import { createApp } from "../server/app.ts";
+import { ATTRIBUTES } from "../src/shared.ts";
+import type { AIProvider } from "../server/system/bailian.ts";
+mkdirSync(".data", { recursive: true });
+const store = createStore(".data/system-acceptance-20261014.sqlite");
+let sequence = 0;
+const provider: AIProvider = {
+  status: () => ({
+    configured: true,
+    region: "beijing",
+    model: "isolated-test-transport",
+    source: "test",
+  }),
+  json: async (instruction) =>
+    instruction.includes("初始画像")
+      ? {
+          summary: "测试传输生成的画像，用于验证流程，非真实模型评估",
+          attributes: Object.fromEntries(
+            ATTRIBUTES.map((a, i) => [
+              a.key,
+              { score: 50 + i, reason: "测试答案映射，仅验收数据" },
+            ]),
+          ),
+          talent: {
+            name: "循序探索者",
+            description: "通过小行动建立专业基础",
+            attribute: "professional",
+            strength: 80,
+          },
+          route: {
+            title: "建立第一个程序项目",
+            description: "按每日时间稳步学习",
+            horizon: "三个月",
+            steps: ["掌握基础", "完成小练习", "交付项目"],
+          },
+        }
+      : {
+          tasks: [
+            {
+              title: `学习基础概念 ${++sequence}`,
+              attribute: "professional",
+              difficulty: "normal",
+              minutes: 10,
+              rationale: "匹配已确认主线",
+            },
+            {
+              title: `完成一个小练习 ${sequence}`,
+              attribute: "execution",
+              difficulty: "easy",
+              minutes: 10,
+              rationale: "培养稳定行动",
+            },
+          ],
+        },
+  chat: async () => "宿主，系统已收到你的情况。任务调整需要你的明确请求。",
+};
+const app = createApp(store, { aiProvider: provider });
+const http = createServer(app);
+const { createServer: createVite } = await import("vite");
+const vite = await createVite({
+  server: { middlewareMode: true, hmr: { server: http } },
+  appType: "spa",
+});
+app.use(vite.middlewares);
+http.listen(3101, "127.0.0.1", () =>
+  console.log(
+    "Isolated system acceptance: http://127.0.0.1:3101 (test transport, no real API Key)",
+  ),
+);

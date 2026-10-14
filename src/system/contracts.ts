@@ -58,6 +58,7 @@ export interface Awakening {
   bonusPercent: number;
 }
 export interface SystemProfile {
+  routeProposalId: string;
   answers: InterviewAnswers | null;
   assessment: InitialAssessment | null;
   talent: Awakening | null;

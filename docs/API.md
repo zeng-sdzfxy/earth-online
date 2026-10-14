@@ -168,4 +168,24 @@ type suggestion/bug；content 去空白 3–2000。201 ok。状态 recorded；�
 
 ## 4. 契约演进要求
 
+### 最新系统接口实现与交付边界
+
+以下接口代码已存在，均需登录，POST 遵循同源校验；正式运行后端需重启到最新代码后才能使用全部新增接口：
+
+| 方法与路径 | 用途 |
+| --- | --- |
+| GET /api/system/state | 画像、路线提议 ID、天赋、脱敏 AI 连接状态与对话 |
+| POST /api/system/connection | 临时配置百炼地域/model/key；不持久化密钥 |
+| POST /api/system/interview/draft | 保存未完成问答 |
+| POST /api/system/interview | 生成并保存 11 维初始评估 |
+| POST /api/system/awaken | 一次性觉醒，重复调用返回已保存结果 |
+| POST /api/system/route/approve | 按 proposalId 确认候选路线；过期确认拒绝 |
+| POST /api/system/route/review | 根据 reason 与当前表现提出新路线，需宿主确认 |
+| POST /api/system/route/reject | 拒绝候选路线，保留既有主线 |
+| POST /api/system/quests | 今日发布去重，必须先确认主线 |
+| POST /api/system/quests/adjust | 根据 reason 调整未完成任务，保留已完成 |
+| POST /api/system/command | 对话及显式今日发布指令 |
+
+奖励由服务端确定，模型不能任意发奖。路线每日限 3 次建议、任务每日最多 5 个版本；失败无伪造结果。详细请求校验以 server/app.ts 和 server/system/service.ts 为准，完整可复制请求示例待 R006 文档整理。当前系统门控与旧手动创建 API 拒绝属于新规则，旧 API 说明需按此解释。
+
 新增字段优先兼容，不能改已有字段含义；重大语义变化采用新版本。关键操作需要稳定请求标识和明确未知结果恢复。分页、错误代码、请求追踪 ID、OpenAPI 自动生成属于 M012/M013 工作，不假装当前已存在。

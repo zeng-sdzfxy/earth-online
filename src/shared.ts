@@ -41,6 +41,10 @@ export interface Goal {
   done: number;
 }
 export interface Task {
+  origin?: string;
+  scheduled_date?: string | null;
+  rationale?: string;
+  minutes?: number;
   id: string;
   title: string;
   type: TaskType;

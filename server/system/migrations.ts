@@ -1,7 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
 export function migrateSystem(db: DatabaseSync) {
-  if (db.prepare("SELECT version FROM schema_versions WHERE version=2").get())
+  if (db.prepare("SELECT version FROM schema_versions WHERE version=2").get()) {
+    migrateSchedule(db);
     return;
+  }
   db.exec("BEGIN IMMEDIATE");
   try {
     db.exec(`
@@ -28,4 +30,22 @@ export function migrateSystem(db: DatabaseSync) {
     db.exec("ROLLBACK");
     throw error;
   }
+  migrateSchedule(db);
+}
+function migrateSchedule(db: DatabaseSync) {
+  if (db.prepare("SELECT version FROM schema_versions WHERE version=3").get()) {
+    migrateRoutes(db);
+    return;
+  }
+  db.exec(
+    "BEGIN IMMEDIATE; CREATE TABLE system_publish_jobs(user_id TEXT NOT NULL REFERENCES users(id),local_date TEXT NOT NULL,attempts INTEGER NOT NULL,next_at TEXT NOT NULL,error TEXT NOT NULL DEFAULT '',PRIMARY KEY(user_id,local_date)); INSERT INTO schema_versions VALUES(3,datetime('now')); COMMIT;",
+  );
+  migrateRoutes(db);
+}
+function migrateRoutes(db: DatabaseSync) {
+  if (db.prepare("SELECT version FROM schema_versions WHERE version=4").get())
+    return;
+  db.exec(
+    "BEGIN IMMEDIATE; CREATE TABLE route_proposals(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),route_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL); INSERT INTO schema_versions VALUES(4,datetime('now')); COMMIT;",
+  );
 }
