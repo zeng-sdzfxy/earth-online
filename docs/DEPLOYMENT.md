@@ -4,7 +4,7 @@
 
 ## 1. 当前限制
 
-CSS 尚缺，当前不能保证完整构建或页面可用。先完成 M003、M014 和 M015，再考虑生产。AI、桌宠和多用户不包含当前运行能力。
+本地界面已可运行，生产构建通过；单元/HTTP 8 项与浏览器 12 类操作通过。M014 全面人工验收、M013 备份恢复及 M015 生产检查尚未完成。AI、桌宠和多用户不包含当前运行能力。
 
 ## 2. 所需环境
 
@@ -24,6 +24,8 @@ npm run dev
 ```
 
 默认地址 http://127.0.0.1:3000；单端口提供页面与 API。GET /api/health 检查服务。开发使用 Vite 中间件、热更新；数据库默认 .data/earth-online.sqlite。
+
+浏览器验收脚本 `python tests/browser_smoke.py` 默认访问 3101；启动测试服务时另设 PORT=3101、DATABASE_PATH=.data/browser-acceptance-20261014.sqlite。脚本拒绝 3000 正式入口。首次生成测试宿主，重复执行复用独立测试库；截图和 result.json 在 artifacts/browser。测试产物和数据库不提交 Git。
 
 首次由用户本人初始化，代理不得替用户创建正式账号。测试和截图使用不同 DATABASE_PATH，测试记录不混入正式成长数据。
 

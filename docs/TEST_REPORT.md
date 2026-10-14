@@ -17,6 +17,9 @@
 | node --experimental-strip-types --test tests/domain.test.ts（实现后） | 通过 7/7 | 领域不变量 |
 | npm run check | 通过 | TypeScript 无错误 |
 | npm test | 通过 8/8，0 失败 | 7 领域 + 1 HTTP 集成 |
+| npm run build（CSS 修正后） | 通过 | 类型检查及 Vite 构建，无 CSS 警告 |
+| python tests/browser_smoke.py | 通过，重启后复跑也通过 | 独立 3101 验收库；12 类操作 |
+| npm run format:check（格式化后） | 通过 | 全部匹配源码符合 Prettier 格式 |
 
 最近 npm test 实际输出：tests 8、suites 0、pass 8、fail 0、cancelled 0、skipped 0、todo 0，耗时约 4.2 秒。运行日期 2026-10-14。不能据此宣称 63 个功能通过。
 
@@ -38,9 +41,9 @@
 
 ## 4. 尚未覆盖
 
-- 完整界面、初始化动画、弹窗、移动布局、键盘和用户人工操作。
+- 用户本人手动验收、完整键盘可访问审计及正式天赋觉醒流程。
 - 生产构建、静态资源、Secure Cookie 与 HTTPS 反向代理。
-- 服务重启文件持久化、备份恢复、旧 schema 升级。
+- 完整备份恢复与旧 schema 升级；独立验收库重启后登录与历史存在已检查，正式恢复演练尚未完成。
 - 等级所有边界、技能前置、归档、无效自评、成就边界完整测试。
 - 真正并发与大数据性能、夏令时、多时区复杂日程。
 - 客户端兑换请求结果未知时原 key 重试。
@@ -55,3 +58,11 @@
 界面任务：type check → unit/API → build → 本地健康检查 → 独立测试数据库浏览器流程 → 桌面/移动截图 → 正式空库入口 → H01–H06 用户验收。
 
 发布任务：使用旧数据迁移、生产模式、HTTPS、权限、持久化与恢复演练；记录硬件和样本数后再比较 P95/RPO/RTO 目标。
+
+## 7. 本轮浏览器实际证据
+
+Chromium headless，桌面 1440×1050、手机 390×844，减少动画开启。脚本测试初始化/登录、目标、任务完成与撤销再完成、自评、技能前置、兑换、三类报告、反馈、凭证排除导出、手机弹窗/Escape、刷新、退出再登录；页面错误数组为空。通过后修正截图发现的手机成就卡宽度，重启两个服务并重跑通过。
+
+独立测试库文件 browser-acceptance-20261014.sqlite；截图：initialization.png、dashboard-empty.png、dashboard-desktop.png、dashboard-mobile.png、growth.png、report.png、mobile-task-form.png；结果 artifacts/browser/result.json。复跑会覆盖截图为最近状态。没有在正式空间初始化测试宿主。
+
+两个预览服务现共享各自 HTTP 端口承载 HMR，启动不再报告 24678 冲突。格式化后再次执行构建、8 项测试和文档检查均通过；最终 Vite 构建约 1.5 秒，JS 279.11kB（gzip 86.04kB）、CSS 35.20kB（gzip 8.66kB），属于产物体积，不是运行性能基准。

@@ -22,11 +22,13 @@ server/
 src/
   main.tsx          # React 入口
   App.tsx           # 当前页面与交互，后续按功能拆分
+  styles.css        # 响应式布局、界面样式与减少动画
   api.ts            # 同源请求与错误处理
   shared.ts         # 类型、属性与任务奖励
 tests/
   domain.test.ts
   api.test.ts
+  browser_smoke.py   # 独立数据库 Chromium 操作与截图
 docs/               # 需求、计划、验证和运维
 ```
 
@@ -70,6 +72,8 @@ flowchart TD
 ```
 
 开发：Express 挂载 Vite 中间件，单端口 3000，同源 Cookie。生产：构建 dist，Node 提供 API 与静态文件，HTTPS 在反向代理终止。数据库本地磁盘，不以浏览器缓存作为权威记录。
+
+Vite HMR 复用当前 HTTP server，独立测试服务 3101 不争用默认 24678。代码使用项目本地 Prettier 格式化，npm run format:check 验证；格式化不改变业务契约。
 
 ## 5. 核心一致性
 
