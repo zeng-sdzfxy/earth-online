@@ -1,0 +1,129 @@
+# 数据库设计、约束与迁移
+
+更新：2026-10-14。现有实现：`server/db/schema.ts` 与 `server/store.ts`。数据库 schema 版本 1。未来表明确标为设计，不能据此假定接口可用。
+
+## 1. 持久化与基本类型
+
+默认 `.data/earth-online.sqlite`，可通过 DATABASE_PATH 指定。SQLite 外键开启、WAL 日志、busy timeout 5000ms。运行目录被 Git 忽略。内存数据库仅用于自动测试。
+
+ID 为 UUID 文本；时间点 ISO UTC 文本；日历日期 YYYY-MM-DD；EXP、币、练习经验整数；未知能力无 observations 记录，API 返回 null。首版所有个人表具有 user_id 外键。
+
+## 2. 当前表字典
+
+### users
+
+`id` 主键；`singleton` 默认 1、唯一且 CHECK=1，确保单用户；`nickname` 文本；`password_hash` 存 scrypt 盐与哈希；`timezone` IANA 时区；`created_at` UTC。
+
+密码不出现在 API 或导出。未来多用户必须显式迁移 singleton，新增身份映射/恢复机制；不能直接复用此限制运行多人。
+
+### sessions
+
+`token_hash` 主键 SHA-256；`user_id` 外键；`expires_at` UTC。原始随机 token 仅通过 HttpOnly Cookie 交给用户，数据库不保存原值。有效期 7 天；退出撤销该会话。过期清理任务尚未实现。
+
+### goals
+
+`id`、`user_id`、`title`、`description`、`target_date`（可为空字符串）、`status`（active/completed）、`created_at`。目标日期在 API 校验。当前只创建和标记达成；编辑、里程碑和归档后续扩展。
+
+### tasks
+
+`id`、`user_id`、可空 `goal_id` 外键；`title`；`type` CHECK main/side/daily；`difficulty` CHECK easy/normal/hard；`attribute` 方向 key；`exp`、`coins` 创建时奖励快照；`rule_version` 默认 1；`archived` 默认 0；`created_at`。
+
+关联目标在应用层检查同一拥有者及 active 状态。现有 goal_id 外键尚未形成复合拥有者约束，M012/M013 需加强。属性 key 目前由 API 校验，不是定义表外键。
+
+### completions
+
+`id`、`user_id`、`task_id`；`occurrence`：daily 为当地日期，其他为 once；`local_date` 完成归属日期；`completed_at`；`reversed` 默认 0；`revision` 默认 1。
+
+唯一 `(task_id, occurrence)`。撤销标记 reversed，重新完成增加 revision。每次奖励/冲正的不可变审计依赖 ledger，completion 是当前发生状态；未来需独立 completion_events 记录每次行为，避免仅最新 completed_at 表示所有历史。
+
+### ledger
+
+`id`、`user_id`、`source` 全局唯一；`exp`、`coins`、`practice` 可正可负；可空 `attribute`；`rule_version`；`local_date`；`created_at`。
+
+来源例：`complete:<completion_id>:<revision>`、`undo:<completion_id>:<revision>`、`redeem:<redemption_id>`。不修改既有流水，纠正追加反向流水。余额和有效经验通过 SUM 聚合；大量数据后可加入事务维护的 balance 投影并定期对账。
+
+### observations
+
+`id`、`user_id`、`attribute`、`score` CHECK 0–100；`source` 默认 self_report；`created_at`。每次自评追加记录。最新及前一次按时间和 rowid 排序。练习经验不会改变该表。
+
+正式检测需补充 method_version、原始数值、单位、证据引用和质量；不能把现有表视为完整检测模型。
+
+### unlocks
+
+联合主键 `(user_id, achievement)`；`unlocked_at`。INSERT OR IGNORE 去重。初版荣誉永久保留，即使相关任务后来撤销；没有附加货币奖励。正式条件应保存规则版本与触发证据。
+
+### reward_items
+
+`id`、`user_id`、`title`、`cost` CHECK>0、`created_at`。API 限定 cost≤100000。初始默认三项个人奖励，不自动生成任务或伪造学习记录。
+
+### redemptions
+
+`id`、`user_id`、`item_id` 外键；`request_key`；`title`、`cost` 快照；`created_at`。唯一 `(user_id, request_key)`。相同 key 不同商品拒绝，标题和价格不依赖当前商品。
+
+初版无退款/兑现状态；后续新增状态、履约时间、退款流水和理由。
+
+### skill_progress
+
+联合主键 `(user_id, skill)`；`level` CHECK 0–5；`updated_at`。当前定义与前置在代码中。应用层校验前置已入门，以及撤掉前置时不存在已发展后续技能。
+
+### feedback
+
+`id`、`user_id`、`type` suggestion/bug（API 校验）、`content`、`status` 默认 recorded、`created_at`。私人文本记录，不代表已发送或处理。后续后台状态必须另有角色与历史。
+
+### schema_versions
+
+`version` 整数主键、`applied_at`。目前只有 v1 建表及插入版本记录，不是完整迁移执行器。改变既有列必须通过 M012 的有序迁移 runner，不能单改 CREATE IF NOT EXISTS。
+
+## 3. 索引
+
+当前：tasks(user_id,archived)、ledger(user_id,local_date)、completions(user_id,local_date)、observations(user_id,attribute,created_at)；唯一键由数据库建立索引。
+
+未来按实际查询增加，不为所有字段盲目建索引。长历史统计应基于时间范围查询和读模型，避免持续取全部记录；以 10,000 条和更大数据分别测量。
+
+## 4. 核心事务
+
+### 完成任务
+
+BEGIN IMMEDIATE → 检查拥有者、归档 → 定位 occurrence → 已完成则成功返回 → 写或更新 completion → 唯一 source 奖励流水 → 成就去重 → COMMIT。任一步失败 ROLLBACK。
+
+### 撤销
+
+读取当前有效 completion → 检查余额能退回奖励币 → 标记 reversed → 追加负 EXP/币/练习经验 → COMMIT。币已消费导致不足时拒绝，原记录保持有效。非货币处罚或自动删成就均不在首版规则内。
+
+### 兑换
+
+查询 request_key → 已有相同商品则返回 → 检查拥有者、价格和余额 → 写快照历史 → 写负币流水 → COMMIT。事务与唯一约束提供重试及并发保护。
+
+## 5. 未来正式模型
+
+| 模块 | 目标表组 | 引入原因 |
+| --- | --- | --- |
+| 多用户 | auth_identities、workspaces、workspace_members | 多身份、个人/协作空间 |
+| 属性 | attribute_definitions、assessment_methods、assessment_runs、assessment_results、evidence_records | 可扩展维度、方法版本、证据 |
+| 任务 | task_definitions、task_instances、completion_events、schedule_versions | 周计划、休息、暂停、历史模板 |
+| 规则 | rule_versions、level_curves、reward_policies | 历史一致与解释 |
+| 钱包 | wallet_accounts、wallet_entries、fulfillment_events | 独立经济边界及兑现 |
+| 技能 | skill_definitions、skill_edges、career_templates、career_requirements | 可配置多前置 DAG |
+| 报告 | report_runs、report_snapshots | 可重复引用的历史报告 |
+| AI | conversations、messages、ai_runs、memory_items、memory_sources、action_proposals、action_approvals | 记忆、成本、授权与追踪 |
+| 异步 | outbox_events、consumer_receipts、scheduled_jobs | 重试与消费去重 |
+| 通知/更新 | notification_preferences、notification_deliveries、release_manifests、update_approvals | 免打扰与授权安装 |
+| 社交 | public_profiles、guilds、guild_members、channel_messages、ranking_periods | 公开投影及治理 |
+| 模拟 | scenarios、scenario_versions、simulation_runs | 真实与情景数据隔离 |
+| 审计 | audit_logs、consent_records | 高影响行为、授权撤回 |
+
+核心关系字段用关系表，JSON 仅用于有 schema 校验的配置和扩展元数据。不提前创建所有未来表。
+
+## 6. 导出、备份和恢复
+
+当前 JSON 导出：format=earth-online-export、version=1、exportedAt、安全 user 字段及十个个人表。排除密码、sessions 和初始化口令。导出无导入器，不能承诺直接恢复。
+
+SQLite WAL 模式不能在写入时只复制主文件作为完整备份。后续采用 SQLite backup API 或受控暂停写入与完整检查点方案；备份需恢复到独立路径、执行完整性检查、对账后再切换。用户文件删除仍需授权。
+
+目标：每日自动备份、独立存储、加密、保留周期和定期恢复演练。RPO/RTO 在实际测试前仅是目标。附件与密钥恢复需要单独方案。
+
+## 7. 迁移与删除
+
+迁移每次有唯一版本、前置版本、步骤、验证与失败恢复；测试从旧数据升级而非只测试空库。不可逆迁移需备份和恢复，不盲目执行 down。
+
+归档任务与撤销业务记录不等于删除用户个人数据。正式个人数据删除需覆盖 AI 记忆、索引、附件和派生数据，并说明备份保留周期。日志最小化，避免为审计无限保留隐私。

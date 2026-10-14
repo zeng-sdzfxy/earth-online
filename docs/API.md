@@ -1,0 +1,161 @@
+# API 契约与未来接口规划
+
+更新：2026-10-14。当前契约取自 server/app.ts；接口前缀 `/api`。当前未使用 `/api/v1`，正式外部客户端接入前建立版本方案。未来接口单独列出，尚不可调用。
+
+## 1. 通用协议
+
+请求/响应 JSON，UTF-8。写操作必须 `Content-Type: application/json`，body≤32KB。Cookie `earth_session`，HttpOnly、SameSite=Strict、Path=/、7 天；生产 Secure。前端与 API 同源。
+
+客户端不传 user_id；服务端从会话定位用户。除 health、auth/status、auth/setup、auth/login、auth/logout 外均需登录。跨站 Origin 或 Sec-Fetch-Site=cross-site 写请求拒绝；服务端脚本可无 Origin，但必须正常身份验证。
+
+成功：创建 201，普通查询和修改 200；动作返回 `{ "ok": true }`；创建目标/任务/商品返回 `{ "id": "uuid" }`。失败统一 `{ "error": "中文说明" }`。
+
+| HTTP | 语义 |
+| --- | --- |
+| 400 | 内容或状态不合法、币不足、前置不满足 |
+| 401 | 未登录、会话过期、密码错误 |
+| 403 | 跨站请求、初始化口令错误 |
+| 404 | 对象不存在或不属于当前用户、接口不存在 |
+| 409 | 已初始化、请求标识与另一个兑换冲突 |
+| 413 | 请求过大 |
+| 415 | 写请求不是 JSON |
+| 429 | 登录/初始化尝试过多 |
+| 500 | 未预期服务器错误；不返回内部凭证 |
+
+登录/初始化按连接来源限制 15 分钟 20 次（当前所有尝试计数）。反向代理下可能共享来源，需生产前改进可信代理和限流规则。
+
+## 2. 现有接口
+
+### GET /health
+
+公开。响应 `{ "status": "ok", "version": "0.1.0" }`。仅进程存活，不代表数据库完整备份、模型服务或全部依赖已健康。
+
+### GET /auth/status
+
+公开。响应 initialized:boolean、user:安全 User 或 null、requiresSetupToken:boolean。User 为 id、nickname、timezone、created_at，不含密码。用于决定初始化、登录或主界面。
+
+### POST /auth/setup
+
+公开但仅首次。字段：nickname 去空白 1–24 字；password 10–128 字；timezone 合法 IANA；attributes 可选，key 必须是已知属性，整数 0–100；setupToken 可选，服务器配置时必填且一致。
+
+示例：
+
+```json
+{"nickname":"探索者","password":"replace-with-your-own-password","timezone":"Asia/Shanghai","attributes":{"learning":40}}
+```
+
+示例密码是文档占位，不作为默认密码。响应 201 `{user}` 并设置 Cookie。初始化创建默认奖励清单，不创建假任务/假成长。重复初始化 409。
+
+### POST /auth/login
+
+字段 password 字符串 1–128。成功 `{user}` 与新 Cookie；失败 401。单用户无用户名字段。密码恢复暂未实现，需 M013。
+
+### POST /auth/logout
+
+body `{}`。撤销当前会话并清 Cookie，返回 ok。用户业务记录保留。
+
+### GET /dashboard
+
+登录必需。返回 Dashboard（完整类型 src/shared.ts）：
+
+| 字段 | 内容 |
+| --- | --- |
+| user | 安全用户字段 |
+| today | 用户时区当地日期 |
+| stats | exp、coins、level、levelExp、nextLevelExp、totalCompleted、todayCompleted、streak |
+| tasks | id、title、type、difficulty、attribute、goal_id、created_at、completed、exp、coins |
+| goals | id、title、description、target_date、status、total、done |
+| attributes | key、name、short、score/null、practice、previous/null、assessedAt/null |
+| achievements | key、name、description、target、progress、unlocked、unlockedAt/null |
+| rewards | id、title、cost |
+| redemptions | id、title、cost、created_at |
+| activity | 最近 30 个当地日期的 date、count、exp |
+| skills | key、name、description、prerequisites、level、available |
+| feedback | id、content、type、status、created_at |
+
+completed：每日仅今日，其他一次性保持完成。goals total/done 基于未归档关联任务，包含每日今日状态，不能称为长期目标客观进度。streak 从今日或昨天向前计算有行动的连续天数。exp 为净有效经验。API 当前无分页，大历史需 M012 优化。
+
+### POST /goals
+
+title 1–160；description≤2000 默认空；targetDate 空或合法 YYYY-MM-DD，默认空。201 `{id}`。所属用户由会话决定。
+
+### POST /goals/:id/finish
+
+body `{}`。设 status=completed。当前由用户自行确认达成，不自动验证专业资格或成果。不存在/外部用户对象 404，历史不删。
+
+### POST /tasks
+
+title 1–160；type main/side/daily；difficulty easy/normal/hard；attribute 已知 key；goalId 可选 UUID，目标必须属于当前用户且 active。
+
+```json
+{"title":"学习 Python 30 分钟","type":"daily","difficulty":"normal","attribute":"professional"}
+```
+
+201 `{id}`。奖励服务端由规则固定：15/5、30/10、60/20。客户端不得自定义 exp 或 coins。初版无编辑接口。
+
+### POST /tasks/:id/complete
+
+body `{}`。事务结算当前 occurrence。重复完成返回 ok，奖励不增加；归档任务拒绝，陌生对象 404。隐式幂等 key 是 task_id+当地日/once。
+
+### POST /tasks/:id/undo
+
+body `{}`。无有效完成时成功无变化；有完成时退回 EXP、练习经验、奖励币。币已花费导致不足返回 400，完成状态保持。初版日常只撤销今日发生，历史编辑尚未实现。
+
+### POST /tasks/:id/archive
+
+body `{}`。当前任务隐藏，记录与流水保留，返回 ok。非文件删除；归档后不能继续完成该任务。暂无取消归档接口。
+
+### POST /attributes
+
+body 为已修改项 map，例如 `{ "language": 55, "fitness": 52 }`。整数 0–100；未知 key 拒绝。追加自评，空对象无变化。不得以 null 表示清除既有历史。返回 ok。
+
+属性 key：learning、professional、math、language、execution、fitness、social、emotional、decision、finance、mindset。它们是初版固定定义，尚无动态定义 API。
+
+### POST /rewards
+
+title 1–160；cost 整数 1–100000。201 `{id}`。奖励由用户自行兑现，接口不执行真实购买。
+
+### POST /rewards/:id/redeem
+
+body `{ "requestKey": "客户端生成的 UUID" }`。相同 key+商品重试返回 ok，不重复扣币；key 已用于另一商品 409；币不足 400。
+
+客户端应为同一个兑换意图保留 key，在结果未知时用原 key 重试；新意图生成新 key。当前 UI 每次点击生成新 UUID，网络不确定后的显式恢复待完善，记录为技术债。
+
+### POST /skills/:key
+
+body `{ "level": 1 }`，整数 0–5。当前 key 为 computer、python、algorithm、ai、research。前置须≥1；已有后续技能时不能将前置设 0。返回 ok；非法 key 404。
+
+### POST /feedback
+
+type suggestion/bug；content 去空白 3–2000。201 ok。状态 recorded；仅保存到当前服务器，不发消息或邮件，不自动进入开发者后台。
+
+### GET /export
+
+登录必需。附件 JSON，文件名 earth-online-export.json。format、version、exportedAt、user、tables；排除 password_hash、sessions 和 token。当前无导入接口，不保证可直接恢复系统。
+
+## 3. 未来接口规划（未实现）
+
+下表是模块契约候选，开发到对应阶段再细化并更新 OpenAPI，不得用它们构造当前可用性说明。
+
+| 模块 | 候选接口 | 主要契约 |
+| --- | --- | --- |
+| 评估 | /assessments、/assessment-methods、/evidence | 方法版本、原始值、来源、复测 |
+| 属性 | /attribute-definitions、/attributes/:key/history | 定义、父子、历史窗口 |
+| 日程 | /task-definitions、/task-instances、/schedules | 模板版本、休息、补录、暂停 |
+| 成就 | /achievement-definitions、/achievement-unlocks | 条件、版本、证据 |
+| 技能职业 | /skill-graphs、/careers、/career-selections | DAG、多路线、用户选择 |
+| AI | /conversations、/ai-runs、/decisions | 流式状态、成本、引用、取消 |
+| 记忆 | /memories、/memory-consents | 确认、用途、有效期、纠正、删除 |
+| AI 行动 | /action-proposals/:id/approve | 审批、实际业务调用、去重 |
+| 报告 | /reports、/reports/:id | 保存快照、截止点、生成版本 |
+| 通知 | /notification-preferences、/notifications | 免打扰、延期、渠道、去重 |
+| 桌宠 | /client-capabilities、/pet-state | 版本、最小权限、动画资源 |
+| 更新 | /research-proposals、/releases、/update-approvals | 建议与正式版本分开、安装授权 |
+| 后台反馈 | /feedback/:id/status、/feedback/:id/votes | 开发者角色、投票唯一性 |
+| 社交 | /public-profiles、/rankings、/guilds、/channels | 公开投影、成员、治理 |
+| 模拟 | /scenarios、/simulations | 假设版本、隔离模拟数据 |
+| 恢复 | /imports/validate、/imports/commit | 验证报告、授权、重复与版本 |
+
+## 4. 契约演进要求
+
+新增字段优先兼容，不能改已有字段含义；重大语义变化采用新版本。关键操作需要稳定请求标识和明确未知结果恢复。分页、错误代码、请求追踪 ID、OpenAPI 自动生成属于 M012/M013 工作，不假装当前已存在。
