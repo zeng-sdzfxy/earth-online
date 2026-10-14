@@ -9,6 +9,7 @@ import {
 import { schema } from "./db/schema.ts";
 import { migrateSystem } from "./system/migrations.ts";
 import { featureAccess } from "../src/system/contracts.ts";
+import { systemRepository } from "./system/repository.ts";
 import {
   ATTRIBUTES,
   REWARDS,
@@ -126,6 +127,23 @@ export function createStore(
     );
   }
   const store = {
+    system: systemRepository(db, clock),
+    approveSystemRoute(userId: string) {
+      return transaction(() => {
+        const profile = store.system.profile(userId);
+        if (profile.goalId) return { id: profile.goalId };
+        if (!profile.assessment || !profile.talent)
+          throw new DomainError("请先完成问答与天赋觉醒");
+        const route = profile.assessment.route;
+        const goal = store.createGoal(userId, {
+          title: route.title,
+          description: `${route.description}\n周期：${route.horizon}\n${route.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
+          targetDate: "",
+        });
+        store.system.approve(userId, goal.id);
+        return goal;
+      });
+    },
     close() {
       db.close();
     },

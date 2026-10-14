@@ -4,6 +4,8 @@ import { z } from "zod";
 import { ATTRIBUTES } from "./domain/rules.ts";
 import { DomainError, type Store } from "./store.ts";
 import type { FeatureKey } from "../src/system/contracts.ts";
+import { BailianClient, type AIProvider } from "./system/bailian.ts";
+import { SystemService, interviewSchema } from "./system/service.ts";
 
 const text = z
   .string()
@@ -74,9 +76,12 @@ export function createApp(
     production?: boolean;
     publicOrigin?: string;
     setupToken?: string;
+    aiProvider?: AIProvider;
   } = {},
 ) {
   const app = express();
+  const provider = options.aiProvider ?? new BailianClient();
+  const system = new SystemService(store, provider);
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -188,6 +193,36 @@ export function createApp(
   app.use("/api/rewards", requireFeature("rewards"));
   app.use("/api/skills", requireFeature("skills"));
   app.use("/api/attributes", requireFeature("growth"));
+  app.get("/api/system/state", (_req, res) =>
+    res.json(system.state(res.locals.userId)),
+  );
+  app.post("/api/system/connection", async (req, res) => {
+    if (!(provider instanceof BailianClient))
+      throw new DomainError("测试模型不支持修改连接");
+    const input = z
+      .object({
+        apiKey: z.string().min(10).max(500),
+        region: z.enum(["beijing", "singapore", "hongkong", "virginia"]),
+        model: z.string().regex(/^[a-zA-Z0-9._-]{1,100}$/),
+      })
+      .parse(req.body);
+    res.json(await provider.configure(input.apiKey, input.region, input.model));
+  });
+  app.post("/api/system/interview/draft", (req, res) => {
+    system.saveDraft(res.locals.userId, interviewSchema.parse(req.body));
+    res.json({ ok: true });
+  });
+  app.post("/api/system/interview", async (req, res) =>
+    res.json(
+      await system.assess(res.locals.userId, interviewSchema.parse(req.body)),
+    ),
+  );
+  app.post("/api/system/awaken", (_req, res) =>
+    res.json(system.awaken(res.locals.userId)),
+  );
+  app.post("/api/system/route/approve", (_req, res) =>
+    res.json(system.approveRoute(res.locals.userId)),
+  );
   app.get("/api/dashboard", (_req, res) => {
     const result = store.dashboard(res.locals.userId);
     if (!result.features.rewards.unlocked) {

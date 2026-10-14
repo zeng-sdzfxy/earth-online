@@ -126,6 +126,8 @@ SQLite WAL 模式不能在写入时只复制主文件作为完整备份。后续
 
 ### v2 金手指迁移
 
+R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初始分数追加 observations，source=ai_initial_v1，旧自评保留。路线批准与创建 goal 同事务，goal_id 作为重复确认去重。system_messages 保存业务提示和后续对话；API Key 不保存到任何表。
+
 版本号 2，BEGIN IMMEDIATE 原子执行，只执行一次。tasks 新增 origin（legacy/system）、scheduled_date、rationale、minutes；原有任务归档，完成和 ledger 保留。新增 system_profiles（问答、评估、天赋、路线确认）、quest_batches（每日版本）、system_messages（对话）。当前身份和余额不变。文件数据库首次升级前通过 SQLite backup API 保存 before-v2 副本，副本与数据库不入 Git；这不等同于完整定期备份/恢复体系。
 
 迁移每次有唯一版本、前置版本、步骤、验证与失败恢复；测试从旧数据升级而非只测试空库。不可逆迁移需备份和恢复，不盲目执行 down。

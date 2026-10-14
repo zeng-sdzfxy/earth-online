@@ -28,6 +28,12 @@
 
 ### R002 契约修订
 
+### R003 初始化接口
+
+GET /system/state 返回 profile（answers/assessment/talent/routeStatus/goalId）、ai（configured/region/model/source，不含密钥）、最近 40 条 messages。POST /system/connection 接收 apiKey、region、model，登录必需，服务端仅内存保存，调用一次模型验证；失败恢复原连接。POST /system/interview/draft 保存完整问答；POST /system/interview 保存并真实生成评估，重复成功请求返回已保存结果。问答包含 11 项 scales(0–4)、direction、background、interests、constraints、availableMinutes(10–360)、sleepHours(0–12)。模型异常仍保存答案。
+
+POST /system/awaken：85% 分析+15%单次服务端随机，重复返回持久结果。POST /system/route/approve：觉醒后宿主确认创建主线，重复不创建第二个目标。以上动作 body={}（除问答/连接）。初始评估每维 score/reason，路线含 title/description/horizon/steps；schema 校验后写入，拒绝缺维度与越界数值。
+
 dashboard 新增 features，字段含 requiredLevel/unlocked。LV1 不返回商店、兑换、技能、成就或高级报告内容；初始基础属性可读。rewards 需要 LV5、skills 需要 LV10、attributes 写需要 LV3；不足返回 403 功能封印提示。手动 POST /tasks 和 /goals 保留输入校验后拒绝（403），等待 R003/R005 的系统发布/主线确认接口替代。旧 H02 浏览器脚本只适用于旧版，不再作为当前金手指交互测试。
 
 ### GET /health
