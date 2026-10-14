@@ -53,6 +53,8 @@
 
 已执行 `node scripts/check-docs.mjs`，退出 0：13 份必需文档存在，F001–F063 在需求章节、功能状态行和验收矩阵行全部匹配，本地 Markdown 链接有效。脚本另检查文档冲突标记。`git diff --check` 无报错；新文件提交前另执行 staged 检查，避免未跟踪文件未被该命令覆盖。
 
+实际 staged diff 检查无报错；rg 检查源码/测试/文档没有冲突标记（无匹配返回 1 为正常结果）；提交范围排除 .data、artifacts、node_modules 和凭证。文档 commit 8df4809、核心 commit efc051e 后 git status --short 为空；正式 3000 health 返回 ok。
+
 ## 6. 后续测试计划
 
 界面任务：type check → unit/API → build → 本地健康检查 → 独立测试数据库浏览器流程 → 桌面/移动截图 → 正式空库入口 → H01–H06 用户验收。
