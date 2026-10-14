@@ -1,11 +1,14 @@
 import { createServer } from "node:http";
 import { mkdirSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { createStore } from "../server/store.ts";
 import { createApp } from "../server/app.ts";
 import { ATTRIBUTES } from "../src/shared.ts";
 import type { AIProvider } from "../server/system/bailian.ts";
 mkdirSync(".data", { recursive: true });
-const store = createStore(".data/system-acceptance-20261014.sqlite");
+const databasePath = `.data/system-acceptance-${randomUUID()}.sqlite`;
+const store = createStore(databasePath);
+console.log(`Isolated database: ${databasePath}`);
 let sequence = 0;
 const provider: AIProvider = {
   status: () => ({
@@ -37,24 +40,33 @@ const provider: AIProvider = {
             steps: ["掌握基础", "完成小练习", "交付项目"],
           },
         }
-      : {
-          tasks: [
-            {
-              title: `学习基础概念 ${++sequence}`,
-              attribute: "professional",
-              difficulty: "normal",
-              minutes: 10,
-              rationale: "匹配已确认主线",
+      : instruction.includes("长期路线调整")
+        ? {
+            route: {
+              title: "调整后的项目路线",
+              description: "根据近期行动调整，等待宿主确认",
+              horizon: "两个月",
+              steps: ["巩固基础", "完成新项目"],
             },
-            {
-              title: `完成一个小练习 ${sequence}`,
-              attribute: "execution",
-              difficulty: "easy",
-              minutes: 10,
-              rationale: "培养稳定行动",
-            },
-          ],
-        },
+          }
+        : {
+            tasks: [
+              {
+                title: `学习基础概念 ${++sequence}`,
+                attribute: "professional",
+                difficulty: "normal",
+                minutes: 10,
+                rationale: "匹配已确认主线",
+              },
+              {
+                title: `完成一个小练习 ${sequence}`,
+                attribute: "execution",
+                difficulty: "easy",
+                minutes: 10,
+                rationale: "培养稳定行动",
+              },
+            ],
+          },
   chat: async () => "宿主，系统已收到你的情况。任务调整需要你的明确请求。",
 };
 const app = createApp(store, { aiProvider: provider });

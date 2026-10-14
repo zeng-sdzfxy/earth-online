@@ -170,7 +170,7 @@ type suggestion/bug；content 去空白 3–2000。201 ok。状态 recorded；�
 
 ### 最新系统接口实现与交付边界
 
-以下接口代码已存在，均需登录，POST 遵循同源校验；正式运行后端需重启到最新代码后才能使用全部新增接口：
+以下接口代码已存在，均需登录，POST 遵循同源校验；2026-10-14 R006 已重启正式本地后端，加载全部新增接口：
 
 | 方法与路径 | 用途 |
 | --- | --- |
@@ -186,6 +186,12 @@ type suggestion/bug；content 去空白 3–2000。201 ok。状态 recorded；�
 | POST /api/system/quests/adjust | 根据 reason 调整未完成任务，保留已完成 |
 | POST /api/system/command | 对话及显式今日发布指令 |
 
-奖励由服务端确定，模型不能任意发奖。路线每日限 3 次建议、任务每日最多 5 个版本；失败无伪造结果。详细请求校验以 server/app.ts 和 server/system/service.ts 为准，完整可复制请求示例待 R006 文档整理。当前系统门控与旧手动创建 API 拒绝属于新规则，旧 API 说明需按此解释。
+奖励由服务端确定，模型不能任意发奖。路线每日限 3 次建议、任务每日最多 5 个版本；失败无伪造结果。详细请求校验以 server/app.ts 和 server/system/service.ts 为准，请求示例见下方 R006 补充。当前系统门控与旧手动创建 API 拒绝属于新规则，旧 API 说明需按此解释。
 
 新增字段优先兼容，不能改已有字段含义；重大语义变化采用新版本。关键操作需要稳定请求标识和明确未知结果恢复。分页、错误代码、请求追踪 ID、OpenAPI 自动生成属于 M012/M013 工作，不假装当前已存在。
+
+### R006 请求与错误码补充
+
+在已登录同源会话中，POST /api/system/route/review 的 JSON 为 {"reason":"根据近期表现调整主线"}；从 GET /api/system/state 读取 profile.routeProposalId，再向 /api/system/route/approve 或 /api/system/route/reject 发送 {"proposalId":"返回的实际 ID"}。过期 ID 返回 409；重复批准当前已批准 ID 返回已有 goal id。候选存在时原 goal 保持 active，批准后旧 goal 设 paused，记录保留。
+
+POST /api/system/quests 使用 {}；POST /api/system/quests/adjust 使用 {"reason":"今天时间减少"}；POST /api/system/command 使用 {"text":"系统，发布今日任务"}。请求需要 JSON Content-Type 与有效登录 Cookie。R006 未修改接口结构。

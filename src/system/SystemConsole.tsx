@@ -170,6 +170,33 @@ export default function SystemConsole({
           {state?.ai.configured ? "百炼已连接" : "连接阿里云百炼"}
         </button>
       </div>
+      {profile &&
+        mode !== "settings" &&
+        (!profile.talent || profile.routeStatus !== "approved") && (
+          <section
+            className="system-notice"
+            aria-live="polite"
+            aria-label="系统阶段引导"
+          >
+            <Sparkles size={22} aria-hidden="true" />
+            <div>
+              <h2>
+                {!a
+                  ? "进入宿主初始化能力评估阶段"
+                  : !profile.talent
+                    ? "进入天赋觉醒阶段"
+                    : "进入人生主线确认阶段"}
+              </h2>
+              <p>
+                {!a
+                  ? "宿主，身份已确认。接下来请完成初始化问答，系统将根据你的回答生成 11 项初始能力数值与说明。评估完成后，将进入天赋觉醒阶段。"
+                  : !profile.talent
+                    ? "宿主，能力评估已完成。请先查看初始数值与解释，再点击「开启天赋觉醒」。觉醒后，系统会提出人生主线，由你确认。"
+                    : "宿主，天赋已觉醒。请查看系统提出的主线；只有你确认后，系统才会据此发布今日任务。"}
+              </p>
+            </div>
+          </section>
+        )}
       {error && (
         <div className="system-error" role="alert">
           {error}

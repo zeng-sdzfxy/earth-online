@@ -36,7 +36,8 @@ export default function Hologram() {
     controls.enableDamping = true;
     controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)")
       .matches;
-    controls.autoRotateSpeed = 0.55;
+    // OrbitControls uses 60 / speed seconds per revolution.
+    controls.autoRotateSpeed = 12;
     controls.minDistance = 4.5;
     controls.maxDistance = 8;
     controls.minPolarAngle = 0.9;
@@ -257,7 +258,7 @@ export default function Hologram() {
       <small>
         {fallback
           ? "当前设备使用兼容视图，数值与流程完整可用"
-          : "拖动旋转 · 滚轮缩放 · 中性全息模型"}
+          : "5 秒一圈 · 拖动旋转 · 滚轮缩放"}
       </small>
     </div>
   );

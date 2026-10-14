@@ -126,7 +126,7 @@ SQLite WAL 模式不能在写入时只复制主文件作为完整备份。后续
 
 ### 最新迁移状态（2026-10-14）
 
-v3 增加 system_publish_jobs：user_id/local_date 联合主键、attempts、next_at、error，记录调度尝试，最多 3 次/日，失败间隔 15 分钟。v4 增加 route_proposals：id、user_id、route_json、status、created_at，保存 pending/approved/rejected/superseded 状态；不覆盖初始评估。批准新路线才暂停旧 goal，保留原记录。两版代码已落盘，正式运行服务尚需重启以加载 v4；启动程序检查 v4 并在升级前创建一致性备份。
+v3 增加 system_publish_jobs：user_id/local_date 联合主键、attempts、next_at、error，记录调度尝试，最多 3 次/日，失败间隔 15 分钟。v4 增加 route_proposals：id、user_id、route_json、status、created_at，保存 pending/approved/rejected/superseded 状态；不覆盖初始评估。批准新路线才暂停旧 goal，保留原记录。R006 已重启正式运行服务并加载 v4；启动程序检查 v4 并在升级前创建一致性备份。
 
 JSON 导出新增 system_profiles、system_messages、quest_batches、system_publish_jobs、route_proposals；仍排除密钥、会话、密码。已有升级前备份不等于恢复体系已验收。详见 [HANDOFF.md](HANDOFF.md)。
 
@@ -139,3 +139,7 @@ R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初�
 迁移每次有唯一版本、前置版本、步骤、验证与失败恢复；测试从旧数据升级而非只测试空库。不可逆迁移需备份和恢复，不盲目执行 down。
 
 归档任务与撤销业务记录不等于删除用户个人数据。正式个人数据删除需覆盖 AI 记忆、索引、附件和派生数据，并说明备份保留周期。日志最小化，避免为审计无限保留隐私。
+
+### R006 正式迁移核验
+
+2026-10-14 升级前使用 SQLite backup 额外保存 .r006-before-1791988086167258800.sqlite 副本，启动程序另存 before-v4 副本。v3→v4 成功，16 张原业务表逐表有序行哈希完全一致，完整性检查 ok，新 route_proposals 表为空。用户、会话、问答、自评、经验与历史保留；没有插入测试数据。证据 artifacts/r006-migration.json（不提交 Git）。没有新增 schema 变更；不等于完整恢复演练。
