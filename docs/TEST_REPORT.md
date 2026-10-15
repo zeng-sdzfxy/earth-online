@@ -129,3 +129,13 @@ R008 验证证据：
 - python tests/skills_browser.py：6 项通过（前置封印、解锁、保存、后续约束、刷新持久化、手机布局）；pageErrors=[]，截图与结果在 artifacts/skills-browser。使用 3102 独立内存库，无真实模型请求。
 - 正式库重启前后 23 表哈希一致，1 用户，完整性 ok；3000 /api/health 返回 status=ok、systemReady=true。
 - 构建保留 Hologram 567.29 kB 提示；本次未重跑与技能无关的全部觉醒浏览器场景。用户技能操作验收尚待确认。
+
+
+## R009 全息登录与入口辨识（2026-10-15，优先于历史记录）
+
+- python tests/auth_browser.py：首次演示入口提示不存在，失败；实现后 11 项检查通过，pageErrors=[]。覆盖演示标识/正式链接、密码显隐、错误密码、正确演示登录、暂停、手机无横溢出、减少动画、正式入口无演示标识、注册密码不一致和 WebGL 降级。
+- 注册测试通过浏览器路由模拟未初始化状态，仅验证前端，未创建正式账户。正式页只读访问，不提交用户密码。
+- npm test：31/31；npm run build（含 tsc --noEmit）、npm run format:check 通过。
+- artifacts/auth-browser：desktop.png、mobile.png、setup-fallback.png、formal-desktop.png、result.json。桌面与手机已目视检查。
+- 正式 /api/health status=ok、systemReady=true；23 表哈希未变化，账号数 1，完整性 ok。
+- Three.js 共享包 522.51 kB（gzip 130.83 kB）仍有体积提示；低端设备帧率及用户正式密码登录未由自动测试验证。

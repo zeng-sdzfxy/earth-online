@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -52,6 +54,8 @@ import {
   type Task,
   type User,
 } from "./shared.ts";
+
+const LoginWorld = lazy(() => import("./auth/LoginWorld.tsx"));
 
 const NAV = [
   { key: "system", label: "系统核心", icon: Sparkles },
@@ -291,6 +295,14 @@ function Auth({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [awakening, setAwakening] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [moving, setMoving] = useState(
+    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const demo =
+    ["127.0.0.1", "localhost"].includes(location.hostname) &&
+    location.port === "3102";
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -321,30 +333,44 @@ function Auth({
     }
   }
   return (
-    <div className="auth-page">
+    <div
+      className={`auth-page auth-gateway ${moving ? "is-moving" : "is-still"}`}
+    >
       <div className="auth-brand">
         <Brand />
       </div>
+      <button className="gateway-motion" onClick={() => setMoving(!moving)}>
+        {moving ? "暂停动态效果" : "开启动效"}
+      </button>
       <div className="auth-story">
-        <div className="eyebrow">LIFE EVOLUTION SYSTEM / V0.1</div>
+        <div className="eyebrow">EARTH ONLINE · 个人世界接入</div>
         <h1>
-          你的人生，
+          此身入局。
           <br />
-          由你<span>升级。</span>
+          <span>万象，由你开启。</span>
         </h1>
         <p>
-          把遥远的目标变成今天的一小步。
+          让每一次真实行动，成为你的修行。
           <br />
-          记录真实成长，开启属于你的主线。
+          你的主线，仍在继续。
         </p>
-        <Planet />
+        <Suspense
+          fallback={
+            <div className="world-loading" aria-hidden="true">
+              ✧
+            </div>
+          }
+        >
+          <LoginWorld moving={moving} />
+        </Suspense>
+        <div className="gateway-seal" aria-hidden="true">
+          天行有常 · 生生不息
+        </div>
         <div className="auth-principles">
           <span>
-            <ShieldCheck size={16} /> 私人成长档案
+            <ShieldCheck size={16} /> 独属于你的成长世界
           </span>
-          <span>
-            <Zap size={16} /> 每一步都有回响
-          </span>
+          <span>记录 · 觉醒 · 进阶</span>
         </div>
       </div>
       <div className="auth-form-wrap">
@@ -360,14 +386,25 @@ function Auth({
           ) : (
             <>
               <span className="status-pill">
-                <i /> 系统已就绪
+                <i /> {demo ? "独立演示空间" : "个人成长空间"}
               </span>
-              <h2>{initialized ? "欢迎回来，探索者" : "建立你的初始档案"}</h2>
+              <h2>{initialized ? "欢迎归来，宿主" : "建立你的初始档案"}</h2>
               <p className="muted">
                 {initialized
-                  ? "输入密码，继续你的成长旅程。"
+                  ? "验证身份，续写你的现实主线。"
                   : "不需要完美的起点。先给自己一个开始。"}
               </p>
+              {demo && (
+                <div className="demo-entry">
+                  <strong>这里是技能演示，不是你的正式账号。</strong>
+                  <p>
+                    演示密码：<code>Skill-preview-2026</code>
+                  </p>
+                  <a href="http://127.0.0.1:3000/#system">
+                    返回我的正式空间 <ArrowRight size={14} />
+                  </a>
+                </div>
+              )}
               <form onSubmit={submit}>
                 {!initialized && (
                   <label>
@@ -385,7 +422,9 @@ function Auth({
                   访问密码
                   <input
                     name="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
+                    onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+                    onBlur={() => setCapsLock(false)}
                     minLength={initialized ? 1 : 10}
                     maxLength={128}
                     required
@@ -397,6 +436,16 @@ function Auth({
                     }
                   />
                 </label>
+                <div className="password-tools">
+                  <button
+                    type="button"
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? "隐藏密码" : "显示密码"}
+                  </button>
+                  {capsLock && <span role="status">大写锁定已开启</span>}
+                </div>
                 {!initialized && (
                   <label>
                     确认密码
@@ -424,6 +473,7 @@ function Auth({
                 {error && (
                   <p className="form-error" role="alert">
                     {error}
+                    {demo && "。此处请使用演示密码，或返回正式空间。"}
                   </p>
                 )}
                 <button className="primary wide" disabled={pending}>
@@ -446,7 +496,8 @@ function Auth({
         </div>
       </div>
       <footer>
-        EARTH ONLINE <span>每个普通的今天，都可以是新的起点。</span>
+        EARTH ONLINE / 人生无读档，成长有回响{" "}
+        <span>以现实行动，点亮你的世界。</span>
       </footer>
     </div>
   );
