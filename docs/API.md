@@ -225,3 +225,8 @@ POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 L
 新增 POST /api/system/command/stream，鉴权、同源/CSRF 及输入约束沿用普通 command；body {text:string}（trim 后 1–2000 字）。校验成功后 Content-Type: application/x-ndjson; charset=utf-8，每行独立 JSON：ready、delta（text 为增量）、ping、done、error（error 为脱敏提示）。HTTP 建流后失败用 error 事件，不能仅凭状态 200 判断成功，客户端必须读到 done。
 
 断开连接取消上游请求；同用户同时对话拒绝第二次，不重复写用户消息。完整非空回复才保存 system 消息；用户消息在发起时保存，失败/停止后保留。旧 POST /api/system/command 返回 JSON 保持兼容。显式发布今日任务仍走已有发布用例，不由模型自动执行操作。
+
+
+## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
+
+现有 POST /api/rewards、POST /api/rewards/:id/redeem 和 dashboard 响应结构不变。HTTP 价格为整数 1–100000、名称 trim 后 1–160 字、requestKey 为 UUID；认证及 LV5/CSRF 沿用。领域层也校验名称价格及用户，拒绝空或超过 128 字的请求标识，内部兼容既有非 UUID 标识。相同用户和标识重试不重复扣款；跨商品复用返回 409。

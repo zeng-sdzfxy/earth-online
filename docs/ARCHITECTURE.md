@@ -116,3 +116,8 @@ server/skills/service.ts 提供 list/update，独占技能进度读写与前置�
 ## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
 
 SystemConsole 的 dashboard 分支独立渲染行动摘要；system/goals/tasks 分别承载能力、主线确认、任务操作。SystemDialogue 负责流接收/打字队列/取消/滚动；responseLines 复用 UTF-8 分片读取。BailianClient.chatStream 读取上游 SSE，SystemService 负责对话并发及最终持久化，Express 将 delta 转发为 NDJSON。上游和浏览器连接均不把凭证传入前端。
+
+
+## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
+
+新增 server/rewards/service.ts，拥有 reward_items 和 redemptions 的初始化、创建、读取和兑换规则。注入 requireUser、clock、transaction、balance 和 debit 接口，避免直接写账本。createStore 保持组合根和兼容方法，任务发奖/撤销/经济聚合仍在 store 内，后续逐步拆分。

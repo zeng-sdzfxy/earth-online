@@ -1,3 +1,4 @@
+import { createRewards } from "./rewards/service.ts";
 import { DomainError } from "./domain/error.ts";
 export { DomainError } from "./domain/error.ts";
 import { createSkills } from "./skills/service.ts";
@@ -26,8 +27,6 @@ import type {
   User,
   Task,
   Goal,
-  Reward,
-  Redemption,
   Difficulty,
   TaskType,
 } from "../src/shared.ts";
@@ -122,6 +121,14 @@ export function createStore(
     );
   }
   const skills = createSkills(db, getUser, clock);
+  const rewards = createRewards(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+    balance,
+    debit: (userId, id, cost) =>
+      addLedger(userId, `redeem:${id}`, 0, -cost, null, 0),
+  });
   const store = {
     issueQuests(
       userId: string,
@@ -244,19 +251,7 @@ export function createStore(
               stamp(),
             );
         }
-        for (const [title, cost] of [
-          ["一杯喜欢的饮品", 50],
-          ["安心看一场电影", 120],
-          ["给自己的小礼物", 300],
-        ] as const)
-          run(
-            "INSERT INTO reward_items VALUES(?,?,?,?,?)",
-            randomUUID(),
-            id,
-            title,
-            cost,
-            stamp(),
-          );
+        rewards.initializeDefaults(id);
         return getUser(id);
       });
     },
@@ -456,52 +451,8 @@ export function createStore(
             );
       });
     },
-    createReward(userId: string, input: { title: string; cost: number }) {
-      const id = randomUUID();
-      run(
-        "INSERT INTO reward_items VALUES(?,?,?,?,?)",
-        id,
-        userId,
-        input.title,
-        input.cost,
-        stamp(),
-      );
-      return { id };
-    },
-    redeem(userId: string, itemId: string, requestKey: string) {
-      transaction(() => {
-        const existing = one<{ item_id: string }>(
-          "SELECT item_id FROM redemptions WHERE user_id=? AND request_key=?",
-          userId,
-          requestKey,
-        );
-        if (existing) {
-          if (existing.item_id !== itemId)
-            throw new DomainError("请求标识已用于其他兑换", 409);
-          return;
-        }
-        const item = one<Reward>(
-          "SELECT * FROM reward_items WHERE id=? AND user_id=?",
-          itemId,
-          userId,
-        );
-        if (!item) throw new DomainError("奖励不存在", 404);
-        if (balance(userId).coins < item.cost)
-          throw new DomainError("系统币不足，再完成一些任务吧");
-        const id = randomUUID();
-        run(
-          "INSERT INTO redemptions VALUES(?,?,?,?,?,?,?)",
-          id,
-          userId,
-          itemId,
-          requestKey,
-          item.title,
-          item.cost,
-          stamp(),
-        );
-        addLedger(userId, `redeem:${id}`, 0, -item.cost, null, 0);
-      });
-    },
+    createReward: rewards.create,
+    redeem: rewards.redeem,
     updateSkill: skills.update,
     feedback(userId: string, type: string, content: string) {
       run(
@@ -608,14 +559,8 @@ export function createStore(
         goals,
         attributes,
         achievements,
-        rewards: all<Reward>(
-          "SELECT id,title,cost FROM reward_items WHERE user_id=? ORDER BY cost",
-          userId,
-        ),
-        redemptions: all<Redemption>(
-          "SELECT id,title,cost,created_at FROM redemptions WHERE user_id=? ORDER BY created_at DESC,rowid DESC",
-          userId,
-        ),
+        rewards: rewards.list(userId),
+        redemptions: rewards.history(userId),
         activity,
         skills: skills.list(userId),
         feedback: all(

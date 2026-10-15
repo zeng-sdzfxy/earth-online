@@ -149,3 +149,13 @@ R008 验证证据：
 - python tests/system_browser.py：原 21 类流程在新导航下通过，pageErrors=[]；主线确认、复盘、任务发布、奖励、重登和降级均回归。更新 awakening_browser.py 中受导航影响的两处路径，语法检查通过，本次未重跑该脚本的三档觉醒。
 - 正式预览健康成功；23 表哈希一致，账号数 1，完整性 ok；未使用正式账号或真实模型做自动对话请求。
 - Three.js 公共块 522.51 kB 体积提示仍存在；真实首字延迟、用户主观打字体验待确认。
+
+
+## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
+
+- 新增 tests/rewards.test.ts：先运行 2/4 失败，再实现领域校验后 4/4 通过；追加 HTTP 后新增 5 项通过。
+- npm test：40/40；npm run check、npm run build、npm run format:check 通过。
+- 覆盖非法价格/名称/身份、重复请求、跨奖励请求冲突、余额不足、跨重启重试和历史价格快照；注入扣款失败触发器验证历史与余额全部回滚。HTTP 覆盖 LV5 解锁、CSRF、校验、并发重试和余额不足。
+- python tests/rewards_browser.py：7 项通过（LV5 商店、添加、兑换扣款、单条历史、余额不足禁用、刷新、手机布局）；pageErrors=[]。截图/结果在 artifacts/rewards-browser，独立 3104 内存库，正式账户未参与。手机截图已目视检查。
+- 正式 3000 健康成功，systemReady=true；重启前后 23 表哈希一致、账号数 1、完整性 ok。
+- 本次未重跑所有觉醒/流式浏览器场景；原业务自动测试已回归。Three.js 522.51 kB（gzip 130.83 kB）体积提示保留。
