@@ -120,3 +120,12 @@ R008 验证证据：
 - python tests/system_browser.py：原 21 类流程通过，artifacts/system-browser/result.json，pageErrors=[]。tests/browser_ready.py 仅等待隔离 3101 健康，避免启动竞态。
 - artifacts/r008-model-check.json：真实最小连接成功，不传宿主资料；r008-reset.json 与 r008-reset-verification.json：一次清理回执；r008-final-state.json：原账号不存在、新账号数 1、完整性 ok、五个私有 URL 404。
 - 自动音频验证不代替实体扬声器、听感与音量舒适度验收；模拟问卷不证明真实模型质量。旧报告的测试数字为历史版本。
+
+
+## M012-01 技能成长模块（2026-10-15，优先于历史记录）
+
+- 新增 tests/skills.test.ts：初次 2 项失败、1 项通过；业务校验实现后 3 项通过，追加 HTTP 测试后 4/4 通过。
+- npm test：31/31 通过（含原 27 项）；npm run check、npm run build、npm run format:check 通过。
+- python tests/skills_browser.py：6 项通过（前置封印、解锁、保存、后续约束、刷新持久化、手机布局）；pageErrors=[]，截图与结果在 artifacts/skills-browser。使用 3102 独立内存库，无真实模型请求。
+- 正式库重启前后 23 表哈希一致，1 用户，完整性 ok；3000 /api/health 返回 status=ok、systemReady=true。
+- 构建保留 Hologram 567.29 kB 提示；本次未重跑与技能无关的全部觉醒浏览器场景。用户技能操作验收尚待确认。

@@ -159,3 +159,8 @@ R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初�
 回执 artifacts/r008-reset.json：用户 1、会话 2、observations 11、rewards 3、system_profiles 1、system_messages 11，其余关联表 0。清理后业务表为空、完整性 ok。用户后来重新注册，最新 r008-final-state.json 证明原账号不存在、当前账号数 1、完整性 ok。禁止恢复会话时再次清理。
 
 历史备份文件保留，账号清理不等于擦除备份。所有者凭证保存在 .data/owner-model.dpapi，属于当前 Windows 用户的 DPAPI 密文，不在 SQLite/导出/Git/前端；更换机器或 Windows 用户需所有者重新授权配置。当前单用户 singleton 约束保持，共享模型没有实现多人注册。
+
+
+## M012-01 技能成长模块（2026-10-15，优先于历史记录）
+
+本次无 schema 变更，版本仍 v1–v5。skill_progress 的存储结构不变；写入由技能模块负责，拒绝非整数或范围外等级；重复相同等级不更新 updated_at。正式重启前后 23 张表哈希一致、账号数 1、完整性 ok。隔离持久化测试数据库位于 artifacts/skill-tests，所有旧文件保留。

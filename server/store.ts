@@ -1,3 +1,6 @@
+import { DomainError } from "./domain/error.ts";
+export { DomainError } from "./domain/error.ts";
+import { createSkills } from "./skills/service.ts";
 import { DatabaseSync } from "node:sqlite";
 import {
   randomUUID,
@@ -14,7 +17,6 @@ import {
   ATTRIBUTES,
   REWARDS,
   ACHIEVEMENTS,
-  SKILLS,
   dateInZone,
   shiftDate,
   levelFor,
@@ -30,13 +32,6 @@ import type {
   TaskType,
 } from "../src/shared.ts";
 
-export class DomainError extends Error {
-  status: number;
-  constructor(message: string, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
 export function createStore(
   path: string,
   clock: () => Date = () => new Date(),
@@ -126,6 +121,7 @@ export function createStore(
       stamp(),
     );
   }
+  const skills = createSkills(db, getUser, clock);
   const store = {
     issueQuests(
       userId: string,
@@ -506,37 +502,7 @@ export function createStore(
         addLedger(userId, `redeem:${id}`, 0, -item.cost, null, 0);
       });
     },
-    updateSkill(userId: string, key: string, level: number) {
-      const skill = SKILLS.find((s) => s.key === key);
-      if (!skill) throw new DomainError("技能不存在", 404);
-      const progress = all<{ skill: string; level: number }>(
-        "SELECT skill,level FROM skill_progress WHERE user_id=?",
-        userId,
-      );
-      if (
-        level > 0 &&
-        !skill.prerequisites.every((p) =>
-          progress.some((s) => s.skill === p && s.level >= 1),
-        )
-      )
-        throw new DomainError("请先掌握前置技能");
-      if (
-        level === 0 &&
-        SKILLS.some(
-          (s) =>
-            s.prerequisites.includes(key) &&
-            progress.some((p) => p.skill === s.key && p.level > 0),
-        )
-      )
-        throw new DomainError("已有后续技能，请先调整后续技能");
-      run(
-        "INSERT INTO skill_progress VALUES(?,?,?,?) ON CONFLICT(user_id,skill) DO UPDATE SET level=excluded.level,updated_at=excluded.updated_at",
-        userId,
-        key,
-        level,
-        stamp(),
-      );
-    },
+    updateSkill: skills.update,
     feedback(userId: string, type: string, content: string) {
       run(
         "INSERT INTO feedback(id,user_id,type,content,created_at) VALUES(?,?,?,?,?)",
@@ -626,10 +592,6 @@ export function createStore(
         streak++;
         cursor = shiftDate(cursor, -1);
       }
-      const skillProgress = all<{ skill: string; level: number }>(
-        "SELECT skill,level FROM skill_progress WHERE user_id=?",
-        userId,
-      );
       return {
         features: featureAccess(levelFor(totals.exp).level),
         user,
@@ -655,13 +617,7 @@ export function createStore(
           userId,
         ),
         activity,
-        skills: SKILLS.map((s) => ({
-          ...s,
-          level: skillProgress.find((p) => p.skill === s.key)?.level ?? 0,
-          available: s.prerequisites.every((key) =>
-            skillProgress.some((p) => p.skill === key && p.level >= 1),
-          ),
-        })),
+        skills: skills.list(userId),
         feedback: all(
           "SELECT id,type,content,status,created_at FROM feedback WHERE user_id=? ORDER BY created_at DESC",
           userId,
