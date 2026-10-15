@@ -159,3 +159,13 @@ R008 验证证据：
 - python tests/rewards_browser.py：7 项通过（LV5 商店、添加、兑换扣款、单条历史、余额不足禁用、刷新、手机布局）；pageErrors=[]。截图/结果在 artifacts/rewards-browser，独立 3104 内存库，正式账户未参与。手机截图已目视检查。
 - 正式 3000 健康成功，systemReady=true；重启前后 23 表哈希一致、账号数 1、完整性 ok。
 - 本次未重跑所有觉醒/流式浏览器场景；原业务自动测试已回归。Three.js 522.51 kB（gzip 130.83 kB）体积提示保留。
+
+
+## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
+
+- tests/tasks.test.ts 新增 5 项：输入边界、归档保留、发奖/冲正故障回滚、重启及上海午夜边界、HTTP 认证/CSRF/并发重试/撤销/归档。
+- 初次 3/4 通过，空标题测试失败；实现后新增测试通过。全量曾因旧越权错误契约改变而 44/45，调整校验顺序后最终 npm test 45/45，通过原断言。
+- npm run check、npm run build、npm run format:check 通过；最终全量日志 artifacts/m012-03-tests-final.log。
+- python tests/system_browser.py：原 21 类流程通过，pageErrors=[]；验证真实页面的任务发布/去重/完成/调整保留、主线复盘、刷新重登及降级。artifacts/system-browser 为本次结果。只使用隔离模型和新 UUID 库。
+- 正式 health status=ok、systemReady=true；23 表哈希一致，账号数 1，完整性 ok。
+- 构建保留 Three.js 公共块 522.51 kB（gzip 130.83 kB）提示；本次未重跑所有独立觉醒/登录/流式浏览器脚本；用户人工操作待确认。

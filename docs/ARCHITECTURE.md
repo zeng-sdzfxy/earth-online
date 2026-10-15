@@ -121,3 +121,8 @@ SystemConsole 的 dashboard 分支独立渲染行动摘要；system/goals/tasks 
 ## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
 
 新增 server/rewards/service.ts，拥有 reward_items 和 redemptions 的初始化、创建、读取和兑换规则。注入 requireUser、clock、transaction、balance 和 debit 接口，避免直接写账本。createStore 保持组合根和兼容方法，任务发奖/撤销/经济聚合仍在 store 内，后续逐步拆分。
+
+
+## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
+
+新增 server/tasks/service.ts：createTaskOperations 组合任务创建/完成/撤销/归档，taskOccurrence 提供 daily/once 的统一发生标识。注入时钟、当地日期、事务、余额、账本追加和成就回调，不重复实现账本聚合。store 保留兼容入口和组合职责。系统任务发布快照、批次、任务调整仍在 store.issueQuests 中，后续继续拆分；当前不是任务模块全部职责已迁出。

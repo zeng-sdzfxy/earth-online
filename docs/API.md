@@ -230,3 +230,8 @@ POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 L
 ## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
 
 现有 POST /api/rewards、POST /api/rewards/:id/redeem 和 dashboard 响应结构不变。HTTP 价格为整数 1–100000、名称 trim 后 1–160 字、requestKey 为 UUID；认证及 LV5/CSRF 沿用。领域层也校验名称价格及用户，拒绝空或超过 128 字的请求标识，内部兼容既有非 UUID 标识。相同用户和标识重试不重复扣款；跨商品复用返回 409。
+
+
+## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
+
+公开 /api/tasks/:id/complete、/undo、/archive 的请求与响应不变；认证/同源限制沿用。相同完成或撤销重试返回成功不重复写奖励；归档后完成返回 400、未知/越权任务返回 404。内部 createTask 加入业务输入校验；公开 POST /api/tasks 仍校验后拒绝手动创建（403），系统发布入口不变。

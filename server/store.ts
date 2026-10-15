@@ -1,3 +1,4 @@
+import { createTaskOperations, taskOccurrence } from "./tasks/service.ts";
 import { createRewards } from "./rewards/service.ts";
 import { DomainError } from "./domain/error.ts";
 export { DomainError } from "./domain/error.ts";
@@ -22,14 +23,7 @@ import {
   shiftDate,
   levelFor,
 } from "./domain/rules.ts";
-import type {
-  Dashboard,
-  User,
-  Task,
-  Goal,
-  Difficulty,
-  TaskType,
-} from "../src/shared.ts";
+import type { Dashboard, User, Task, Goal } from "../src/shared.ts";
 
 export function createStore(
   path: string,
@@ -73,17 +67,6 @@ export function createStore(
       "SELECT COALESCE(SUM(exp),0) exp, COALESCE(SUM(coins),0) coins FROM ledger WHERE user_id=?",
       id,
     )!;
-  function requireTask(userId: string, id: string) {
-    const task = one<Task & { archived: number }>(
-      "SELECT * FROM tasks WHERE id=? AND user_id=?",
-      id,
-      userId,
-    );
-    if (!task) throw new DomainError("任务不存在", 404);
-    return task;
-  }
-  const occurrence = (task: Task, day: string) =>
-    task.type === "daily" ? day : "once";
   function refreshAchievements(userId: string) {
     const { count } = one<{ count: number }>(
       "SELECT COUNT(*) count FROM completions WHERE user_id=? AND reversed=0",
@@ -128,6 +111,15 @@ export function createStore(
     balance,
     debit: (userId, id, cost) =>
       addLedger(userId, `redeem:${id}`, 0, -cost, null, 0),
+  });
+  const tasks = createTaskOperations(db, {
+    requireUser: getUser,
+    clock,
+    today,
+    transaction,
+    balance,
+    appendLedger: addLedger,
+    refreshAchievements,
   });
   const store = {
     issueQuests(
@@ -320,123 +312,10 @@ export function createStore(
       )
         throw new DomainError("目标不存在", 404);
     },
-    createTask(
-      userId: string,
-      input: {
-        title: string;
-        type: TaskType;
-        difficulty: Difficulty;
-        attribute: string;
-        goalId?: string;
-      },
-    ) {
-      if (
-        input.goalId &&
-        !one(
-          "SELECT id FROM goals WHERE id=? AND user_id=? AND status='active'",
-          input.goalId,
-          userId,
-        )
-      )
-        throw new DomainError("目标不存在或已完成", 404);
-      const id = randomUUID(),
-        reward = REWARDS[input.difficulty];
-      run(
-        "INSERT INTO tasks(id,user_id,goal_id,title,type,difficulty,attribute,exp,coins,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-        id,
-        userId,
-        input.goalId || null,
-        input.title,
-        input.type,
-        input.difficulty,
-        input.attribute,
-        reward.exp,
-        reward.coins,
-        stamp(),
-      );
-      return { id };
-    },
-    archiveTask(userId: string, id: string) {
-      requireTask(userId, id);
-      run("UPDATE tasks SET archived=1 WHERE id=? AND user_id=?", id, userId);
-    },
-    completeTask(userId: string, id: string) {
-      return transaction(() => {
-        const task = requireTask(userId, id);
-        if (task.archived) throw new DomainError("任务已归档");
-        const day = today(userId),
-          key = occurrence(task, day);
-        if (task.origin === "system" && task.scheduled_date !== day)
-          throw new DomainError("该任务不是今日日期，无法领取奖励");
-        const existing = one<{
-          id: string;
-          reversed: number;
-          revision: number;
-        }>(
-          "SELECT * FROM completions WHERE task_id=? AND occurrence=?",
-          id,
-          key,
-        );
-        if (existing && !existing.reversed) return;
-        const completionId = existing?.id ?? randomUUID(),
-          revision = existing ? existing.revision + 1 : 1;
-        if (existing)
-          run(
-            "UPDATE completions SET reversed=0,revision=?,completed_at=?,local_date=? WHERE id=?",
-            revision,
-            stamp(),
-            day,
-            completionId,
-          );
-        else
-          run(
-            "INSERT INTO completions(id,user_id,task_id,occurrence,local_date,completed_at) VALUES(?,?,?,?,?,?)",
-            completionId,
-            userId,
-            id,
-            key,
-            day,
-            stamp(),
-          );
-        addLedger(
-          userId,
-          `complete:${completionId}:${revision}`,
-          task.exp,
-          task.coins,
-          task.attribute,
-          task.exp,
-        );
-        refreshAchievements(userId);
-      });
-    },
-    undoTask(userId: string, id: string) {
-      return transaction(() => {
-        const task = requireTask(userId, id),
-          key = occurrence(task, today(userId));
-        const completion = one<{
-          id: string;
-          revision: number;
-          local_date: string;
-        }>(
-          "SELECT * FROM completions WHERE task_id=? AND occurrence=? AND reversed=0",
-          id,
-          key,
-        );
-        if (!completion) return;
-        if (balance(userId).coins < task.coins)
-          throw new DomainError("奖励系统币已使用，余额不足，无法撤销");
-        run("UPDATE completions SET reversed=1 WHERE id=?", completion.id);
-        addLedger(
-          userId,
-          `undo:${completion.id}:${completion.revision}`,
-          -task.exp,
-          -task.coins,
-          task.attribute,
-          -task.exp,
-          completion.local_date,
-        );
-      });
-    },
+    createTask: tasks.createTask,
+    archiveTask: tasks.archiveTask,
+    completeTask: tasks.completeTask,
+    undoTask: tasks.undoTask,
     assess(userId: string, values: Record<string, number>) {
       transaction(() => {
         for (const a of ATTRIBUTES)
@@ -483,7 +362,7 @@ export function createStore(
       ).map((t) => ({
         ...t,
         completed: completions.some(
-          (c) => c.task_id === t.id && c.occurrence === occurrence(t, day),
+          (c) => c.task_id === t.id && c.occurrence === taskOccurrence(t, day),
         ),
       }));
       const goals = all<Goal>(
