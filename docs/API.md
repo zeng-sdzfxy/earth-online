@@ -218,3 +218,10 @@ API 和 Vite 静态回退之前拒绝 .data、artifacts、.git 目录和 .env �
 ## M012-01 技能成长模块（2026-10-15，优先于历史记录）
 
 POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 LV10 封印。业务层也校验 0–5 整数（400）、用户存在性（401）、技能 key（404）及前置/后续关系（400）。重复保存同等级返回成功且不变更更新时间；不发放 EXP 或系统币。
+
+
+## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
+
+新增 POST /api/system/command/stream，鉴权、同源/CSRF 及输入约束沿用普通 command；body {text:string}（trim 后 1–2000 字）。校验成功后 Content-Type: application/x-ndjson; charset=utf-8，每行独立 JSON：ready、delta（text 为增量）、ping、done、error（error 为脱敏提示）。HTTP 建流后失败用 error 事件，不能仅凭状态 200 判断成功，客户端必须读到 done。
+
+断开连接取消上游请求；同用户同时对话拒绝第二次，不重复写用户消息。完整非空回复才保存 system 消息；用户消息在发起时保存，失败/停止后保留。旧 POST /api/system/command 返回 JSON 保持兼容。显式发布今日任务仍走已有发布用例，不由模型自动执行操作。

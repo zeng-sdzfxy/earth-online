@@ -1226,3 +1226,82 @@
   margin: 0;
   color: #a8bfd5;
 }
+.command-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.command-stats .panel {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #8fa8be;
+}
+.command-stats strong {
+  color: #dbedef;
+  font-size: 32px;
+  font-weight: 500;
+}
+.command-stats small {
+  font-size: 12px;
+  color: #8fa8be;
+}
+.command-mainline {
+  padding: 24px;
+  margin-bottom: 22px;
+}
+.command-mainline h3 {
+  font-size: 22px;
+  margin: 18px 0;
+}
+.command-dashboard a {
+  color: #9ad7db;
+  text-underline-offset: 4px;
+}
+.command-dashboard .system-quest-empty {
+  padding: 20px 0;
+}
+.streaming-message p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.typing-cursor {
+  display: inline-block;
+  vertical-align: middle;
+  width: 2px;
+  height: 1em;
+  background: #a6e9df;
+  margin-left: 4px;
+  animation: chat-cursor 1s steps(2) infinite;
+}
+@keyframes chat-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .command-stats {
+    gap: 8px;
+  }
+  .command-stats .panel {
+    padding: 15px 12px;
+  }
+  .command-stats strong {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-cursor {
+    animation: none;
+  }
+}

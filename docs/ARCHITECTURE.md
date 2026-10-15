@@ -111,3 +111,8 @@ Vite HMR 复用当前 HTTP server，独立测试服务 3101 不争用默认 2467
 ## M012-01 技能成长模块（2026-10-15，优先于历史记录）
 
 server/skills/service.ts 提供 list/update，独占技能进度读写与前置关系校验；使用现有数据库连接、注入时钟及只读用户查找。update 的检查与写入在 BEGIN IMMEDIATE 事务内完成。server/domain/error.ts 提供共享业务错误，store 继续导出 DomainError 保持导入兼容。store 仍负责组合模块和跨模块导出，不宣称全系统模块化完成。
+
+
+## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
+
+SystemConsole 的 dashboard 分支独立渲染行动摘要；system/goals/tasks 分别承载能力、主线确认、任务操作。SystemDialogue 负责流接收/打字队列/取消/滚动；responseLines 复用 UTF-8 分片读取。BailianClient.chatStream 读取上游 SSE，SystemService 负责对话并发及最终持久化，Express 将 delta 转发为 NDJSON。上游和浏览器连接均不把凭证传入前端。

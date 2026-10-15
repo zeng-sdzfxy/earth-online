@@ -1,3 +1,4 @@
+import SystemDialogue from "./SystemDialogue.tsx";
 import {
   lazy,
   Suspense,
@@ -188,6 +189,111 @@ export default function SystemConsole({
       done ? "撤销完成" : "结算任务奖励",
     );
   };
+  if (mode === "dashboard")
+    return (
+      <div className="system-space command-dashboard">
+        <div className="system-heading">
+          <div>
+            <div className="eyebrow">DAILY COMMAND / 今日行动</div>
+            <h1>{data.user.nickname}，把今天向前推进。</h1>
+            <p>这里查看进度与行动；能力评估和对话在系统核心。</p>
+          </div>
+          <a className="secondary" href="#system">
+            进入系统核心 <ArrowRight size={16} />
+          </a>
+        </div>
+        <div className="command-stats">
+          <section className="panel">
+            <span>今日完成</span>
+            <strong>
+              {data.stats.todayCompleted}
+              <small> / {data.tasks.length}</small>
+            </strong>
+          </section>
+          <section className="panel">
+            <span>成长等级</span>
+            <strong>LV.{data.stats.level}</strong>
+            <small>
+              {data.stats.levelExp} / {data.stats.nextLevelExp} EXP
+            </small>
+          </section>
+          <section className="panel">
+            <span>持续行动</span>
+            <strong>
+              {data.stats.streak}
+              <small> 天</small>
+            </strong>
+          </section>
+        </div>
+        {error && (
+          <p className="system-error" role="alert">
+            {error}
+          </p>
+        )}
+        <section className="panel command-mainline">
+          <div className="panel-heading">
+            <h2>
+              <Target size={18} /> 当前主线
+            </h2>
+            <a href="#goals">查看主线</a>
+          </div>
+          <h3>
+            {data.goals.find((g) => g.status === "active")?.title ??
+              "尚未确认人生主线"}
+          </h3>
+          <p className="muted">
+            {profile?.routeStatus === "approved"
+              ? "沿着已确认的方向，完成今天的具体行动。"
+              : "前往系统核心完成初始化与觉醒，再确认主线。"}
+          </p>
+          {profile?.routeStatus !== "approved" && (
+            <a className="text-button" href="#system">
+              继续系统引导 →
+            </a>
+          )}
+        </section>
+        <section className="panel system-quest-panel">
+          <div className="panel-heading">
+            <h2>
+              <Zap size={18} /> 今日行动清单
+            </h2>
+            <a href="#tasks">全部任务</a>
+          </div>
+          {data.tasks.length ? (
+            data.tasks.map((task) => (
+              <div
+                className={`task-row ${task.completed ? "is-complete" : ""}`}
+                key={task.id}
+              >
+                <button
+                  className="task-check"
+                  disabled={!!busy}
+                  aria-label={`${task.completed ? "撤销" : "完成"}：${task.title}`}
+                  onClick={() => void taskAction(task.id, task.completed)}
+                >
+                  {task.completed && <Check size={17} />}
+                </button>
+                <div className="task-text">
+                  <strong>{task.title}</strong>
+                  <span>
+                    {task.minutes
+                      ? `约 ${task.minutes} 分钟`
+                      : "按自己的节奏完成"}
+                  </span>
+                </div>
+                <div className="task-reward">+{task.exp} EXP</div>
+              </div>
+            ))
+          ) : (
+            <p className="system-quest-empty">
+              {profile?.routeStatus === "approved"
+                ? "今日还没有任务，前往任务日志请求系统发布。"
+                : "完成初始化后，这里会展示系统发布的今日行动。"}
+            </p>
+          )}
+        </section>
+      </div>
+    );
   return (
     <div className="system-space">
       {revealing && (
@@ -533,7 +639,7 @@ export default function SystemConsole({
           </div>
         ) : (
           <>
-            {(mode === "dashboard" || mode === "system") && (
+            {mode === "system" && (
               <>
                 <div className="host-overview">
                   <section className="panel host-model">
@@ -774,9 +880,7 @@ export default function SystemConsole({
                 )}
               </>
             )}
-            {(mode === "dashboard" ||
-              mode === "system" ||
-              mode === "goals") && (
+            {mode === "goals" && (
               <section className="panel system-route">
                 <div className="panel-heading">
                   <h2>
@@ -870,9 +974,7 @@ export default function SystemConsole({
                 </div>
               </section>
             )}
-            {(mode === "dashboard" ||
-              mode === "system" ||
-              mode === "tasks") && (
+            {mode === "tasks" && (
               <section className="panel system-quest-panel">
                 <div className="panel-heading">
                   <h2>
@@ -949,58 +1051,32 @@ export default function SystemConsole({
                 )}
               </section>
             )}
-            {(mode === "system" || mode === "dashboard") && (
-              <section className="panel system-dialogue">
-                <div className="panel-heading">
-                  <h2>
-                    <MessageSquare size={18} /> 与系统对话
-                  </h2>
-                  <span className="muted small-text">你的成长伙伴</span>
-                </div>
-                <div className="system-message-list">
-                  {state.messages.slice(-8).map((message) => (
-                    <div
-                      className={`system-message ${message.role === "user" ? "from-host" : ""}`}
-                      key={message.id}
-                    >
-                      <span>{message.role === "user" ? "宿主" : "系统"}</span>
-                      <p>{message.content}</p>
-                    </div>
-                  ))}
-                </div>
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget,
-                      value = String(new FormData(form).get("text"));
-                    if (
-                      await call(
-                        "/system/command",
-                        { text: value },
-                        "系统正在回应",
-                      )
-                    )
-                      form.reset();
-                  }}
-                >
-                  <input
-                    name="text"
-                    required
-                    maxLength={2000}
-                    placeholder="系统，发布今日任务 / 告诉系统你的情况…"
-                  />
-                  <button
-                    className="primary"
-                    disabled={!!busy}
-                    aria-label="向系统发送消息"
-                  >
-                    <ArrowRight size={17} />
-                  </button>
-                </form>
-              </section>
-            )}
           </>
         ))}
+      {mode === "system" && profile?.talent && (
+        <div className="system-notice">
+          <div>
+            <h2>下一步行动</h2>
+            <p>在人生主线中确认或复盘方向，到任务日志发布和调整今日任务。</p>
+            <a className="secondary" href="#goals">
+              查看人生主线
+            </a>{" "}
+            <a className="text-button" href="#tasks">
+              前往任务日志 →
+            </a>
+          </div>
+        </div>
+      )}
+      {mode === "system" && state && (
+        <SystemDialogue
+          messages={state.messages}
+          disabled={!!busy}
+          onRefresh={async () => {
+            await load();
+            await onRefresh();
+          }}
+        />
+      )}
       <div className="system-unlock-strip">
         {[
           ["LV.1", "系统任务"],

@@ -109,6 +109,7 @@ const assessmentSchema = z.object({
 });
 export class SystemService {
   private pending = new Set<string>();
+  private chatting = new Set<string>();
   constructor(
     private store: Store,
     readonly provider: AIProvider,
@@ -336,26 +337,59 @@ export class SystemService {
       this.pending.delete(userId);
     }
   }
-  async command(userId: string, text: string) {
-    const value = text.trim();
-    this.store.system.message(userId, "user", value);
-    if (
-      /发布今日任务|发布今天的任务/.test(value) &&
-      !/不要|别发布|不发布/.test(value)
-    )
-      return this.publish(userId);
-    const profile = this.store.system.profile(userId);
-    const response = await this.provider.chat(
-      "你是陪伴宿主成长的拟人化系统，称用户为宿主，中文自然回应。语气温暖、机敏、有分寸，像稳定可靠的伙伴；结合昵称和近期行动，适度使用鼓励和游戏叙事。不要重复套话，不向宿主提及模型厂商、API Key、部署或内部配置；也不假装有真实身体、感官或人类经历。依据已有事实，不假装已执行任务、修改目标、扣币或安装。路线和计划需要宿主确认，现实安全与自主选择优先。可以建议请求今日任务或调整；未初始化时引导问答。",
-      {
-        profile,
-        text: value,
-        recentMessages: this.store.system.messages(userId).slice(-12),
-        level: this.store.dashboard(userId).stats.level,
-      },
-    );
-    this.store.system.message(userId, "system", response);
-    return { reply: response };
+  async command(
+    userId: string,
+    text: string,
+    onDelta?: (text: string) => void,
+    signal?: AbortSignal,
+  ) {
+    if (this.chatting.has(userId))
+      throw new DomainError("系统正在回应，请稍候。", 409);
+    this.chatting.add(userId);
+    try {
+      const value = text.trim();
+      this.store.system.message(userId, "user", value);
+      if (
+        /发布今日任务|发布今天的任务/.test(value) &&
+        !/不要|别发布|不发布/.test(value)
+      ) {
+        const result = await this.publish(userId);
+        onDelta?.("今日任务已发布，请到指挥中心查看。");
+        return result;
+      }
+      const profile = this.store.system.profile(userId);
+      const instruction =
+          "你是陪伴宿主成长的拟人化系统，称用户为宿主，中文自然回应。语气温暖、机敏、有分寸，像稳定可靠的伙伴；结合昵称和近期行动，适度使用鼓励和游戏叙事。不要重复套话，不向宿主提及模型厂商、API Key、部署或内部配置；也不假装有真实身体、感官或人类经历。依据已有事实，不假装已执行任务、修改目标、扣币或安装。路线和计划需要宿主确认，现实安全与自主选择优先。可以建议请求今日任务或调整；未初始化时引导问答。",
+        context = {
+          profile,
+          text: value,
+          recentMessages: this.store.system.messages(userId).slice(-12),
+          level: this.store.dashboard(userId).stats.level,
+        };
+      let response = "";
+      if (onDelta && this.provider.chatStream) {
+        for await (const delta of this.provider.chatStream(
+          instruction,
+          context,
+          signal,
+        )) {
+          signal?.throwIfAborted();
+          response += delta;
+          onDelta(delta);
+        }
+      } else {
+        response = await this.provider.chat(instruction, context);
+        signal?.throwIfAborted();
+        onDelta?.(response);
+      }
+      signal?.throwIfAborted();
+      if (!response.trim())
+        throw new DomainError("系统尚未形成完整回答，请重试。", 502);
+      this.store.system.message(userId, "system", response);
+      return { reply: response };
+    } finally {
+      this.chatting.delete(userId);
+    }
   }
   async runDaily() {
     if (!this.provider.status().configured) return;

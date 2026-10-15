@@ -139,3 +139,13 @@ R008 验证证据：
 - artifacts/auth-browser：desktop.png、mobile.png、setup-fallback.png、formal-desktop.png、result.json。桌面与手机已目视检查。
 - 正式 /api/health status=ok、systemReady=true；23 表哈希未变化，账号数 1，完整性 ok。
 - Three.js 共享包 522.51 kB（gzip 130.83 kB）仍有体积提示；低端设备帧率及用户正式密码登录未由自动测试验证。
+
+
+## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
+
+- npm test：35/35，通过原 31 项及新增 4 项流式测试；npm run build（含类型检查）、npm run format:check 通过。
+- tests/chat-stream.test.ts：分片 UTF-8/CRLF SSE、上游结束前收到首段、HTTP 完成/错误脱敏/单次持久化、取消和并发、缺少 DONE 拒绝。初次缺失实现而失败，再实现通过。
+- python tests/chat_browser.py：7 类场景通过（页面职责、首段早于完整回答、单次历史、刷新、中途失败、停止、手机宽度），pageErrors=[]；结果/截图在 artifacts/chat-browser。模拟传输延迟不代表真实模型速度。
+- python tests/system_browser.py：原 21 类流程在新导航下通过，pageErrors=[]；主线确认、复盘、任务发布、奖励、重登和降级均回归。更新 awakening_browser.py 中受导航影响的两处路径，语法检查通过，本次未重跑该脚本的三档觉醒。
+- 正式预览健康成功；23 表哈希一致，账号数 1，完整性 ok；未使用正式账号或真实模型做自动对话请求。
+- Three.js 公共块 522.51 kB 体积提示仍存在；真实首字延迟、用户主观打字体验待确认。

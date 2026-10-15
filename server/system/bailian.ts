@@ -1,3 +1,4 @@
+import { responseLines } from "../../src/system/stream.ts";
 import { DomainError } from "../store.ts";
 export interface AIProvider {
   status(): {
@@ -8,6 +9,11 @@ export interface AIProvider {
   };
   json(instruction: string, context: unknown): Promise<unknown>;
   chat(instruction: string, context: unknown): Promise<string>;
+  chatStream?(
+    instruction: string,
+    context: unknown,
+    signal?: AbortSignal,
+  ): AsyncIterable<string>;
 }
 const ENDPOINTS: Record<string, string> = {
   beijing: "https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -51,6 +57,66 @@ export class BailianClient implements AIProvider {
   }
   async chat(instruction: string, context: unknown) {
     return this.request(instruction, context, false);
+  }
+  async *chatStream(
+    instruction: string,
+    context: unknown,
+    signal?: AbortSignal,
+  ) {
+    if (!this.key) throw new DomainError("系统正在恢复连接，请稍后再试。", 503);
+    try {
+      const response = await this.transport(
+        `${ENDPOINTS[this.region]}/chat/completions`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.key}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: this.model,
+            messages: [
+              { role: "system", content: instruction },
+              { role: "user", content: JSON.stringify(context) },
+            ],
+            stream: true,
+            temperature: 0.3,
+            max_tokens: 2048,
+            enable_thinking: false,
+          }),
+          signal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(90000)])
+            : AbortSignal.timeout(90000),
+        },
+      );
+      if (!response.ok) throw new Error("Upstream request failed");
+      let content = "",
+        complete = false;
+      for await (const line of responseLines(response)) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (!data) continue;
+        if (data === "[DONE]") {
+          complete = true;
+          break;
+        }
+        const event = JSON.parse(data);
+        if (event.error) throw new Error("Upstream error");
+        const delta = event.choices?.[0]?.delta?.content;
+        if (typeof delta === "string" && delta) {
+          content += delta;
+          yield delta;
+        }
+      }
+      if (!complete || !content.trim()) throw new Error("Incomplete stream");
+    } catch {
+      throw new DomainError(
+        signal?.aborted
+          ? "回复已停止。"
+          : "回复连接中断，已显示内容可能不完整，请重试。",
+        502,
+      );
+    }
   }
   private async request(instruction: string, context: unknown, json: boolean) {
     if (!this.key)

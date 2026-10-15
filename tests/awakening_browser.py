@@ -18,6 +18,7 @@ with sync_playwright() as p:
  page.get_by_label("访问密码").fill("System-test-password-2026")
  page.get_by_label("确认密码").fill("System-test-password-2026")
  page.get_by_role("button",name="启动我的成长旅程").click()
+ page.goto(BASE+"/#system");page.wait_for_load_state("networkidle")
  expect(page.get_by_role("heading",name="进入宿主初始化能力评估阶段")).to_be_visible()
  assert not any(word in page.locator('body').inner_text() for word in ['百炼','阿里云','API Key','deepseek'])
  assert context.request.get(BASE+'/api/system/state').json()['ai']=={'configured':True}
@@ -74,8 +75,10 @@ with sync_playwright() as p:
  audio=page.evaluate("""async()=>{const {synthesizeCue}=await import('/src/system/awakening-audio.ts');const context=new OfflineAudioContext(1,48000*5,48000);const gain=context.createGain();gain.gain.value=.2;gain.connect(context.destination);synthesizeCue(context,gain,'S',0);const rendered=await context.startRendering();const data=rendered.getChannelData(0);let peak=0,energy=0;for(const v of data){peak=Math.max(peak,Math.abs(v));energy+=v*v;}return {peak,rms:Math.sqrt(energy/data.length)};}""")
  assert audio['rms']>.001 and 0<audio['peak']<1,audio
  page.get_by_role("button",name="收下结果，继续成长").click()
+ page.goto(BASE+"/#goals");page.wait_for_load_state("networkidle")
  page.get_by_role("button",name="我确认这条主线",exact=True).click()
  expect(page.get_by_text("宿主已确认",exact=True)).to_be_visible()
+ page.goto(BASE+"/#system");page.wait_for_load_state("networkidle")
  if expected!="S":
   page.get_by_role("button",name="开始觉醒挑战" if expected=="NONE" else "开始晋升挑战",exact=True).click()
   for i in range(3 if expected=="NONE" else 5):

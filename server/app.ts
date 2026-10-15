@@ -242,6 +242,49 @@ export function createApp(
       .parse(req.body);
     res.json(await system.publish(res.locals.userId, input.reason));
   });
+  app.post("/api/system/command/stream", async (req, res) => {
+    const { text } = z
+      .object({ text: z.string().trim().min(1).max(2000) })
+      .parse(req.body);
+    const controller = new AbortController();
+    const close = () => {
+      if (!res.writableEnded) controller.abort();
+    };
+    res.on("close", close);
+    res.status(200).set({
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    });
+    res.flushHeaders();
+    const send = (event: unknown) => {
+      if (!res.destroyed) res.write(JSON.stringify(event) + "\n");
+    };
+    const heartbeat = setInterval(() => send({ type: "ping" }), 15000);
+    try {
+      send({ type: "ready" });
+      await system.command(
+        res.locals.userId,
+        text,
+        (delta) => send({ type: "delta", text: delta }),
+        controller.signal,
+      );
+      send({ type: "done" });
+    } catch (error) {
+      if (!controller.signal.aborted)
+        send({
+          type: "error",
+          error:
+            error instanceof DomainError
+              ? error.message
+              : "回复连接中断，已显示内容可能不完整，请重试。",
+        });
+    } finally {
+      clearInterval(heartbeat);
+      res.off("close", close);
+      res.end();
+    }
+  });
   app.post("/api/system/command", async (req, res) => {
     const input = z
       .object({ text: z.string().trim().min(1).max(2000) })

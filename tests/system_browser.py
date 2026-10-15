@@ -21,6 +21,7 @@ with sync_playwright() as p:
     else:
         page.get_by_label('访问密码').fill('System-test-password-2026')
         page.get_by_role('button',name='进入指挥中心').click()
+    page.goto(BASE+'/#system');page.wait_for_load_state('networkidle')
     expect(page.get_by_role('heading',name='宿主，欢迎进入系统。')).to_be_visible(timeout=15000)
     page.wait_for_load_state('networkidle')
     state=context.request.get(BASE+'/api/system/state').json()
@@ -60,8 +61,10 @@ with sync_playwright() as p:
     talent=context.request.get(BASE+'/api/system/state').json()['profile']['talent']
     context.request.post(BASE+'/api/system/awaken',data={})
     assert context.request.get(BASE+'/api/system/state').json()['profile']['talent']==talent
+    page.goto(BASE+'/#goals');page.wait_for_load_state('networkidle')
     if page.get_by_role('button',name='我确认这条主线').count():page.get_by_role('button',name='我确认这条主线').click()
     expect(page.get_by_text('宿主已确认',exact=True)).to_be_visible()
+    page.goto(BASE+'/#tasks');page.wait_for_load_state('networkidle')
     page.get_by_role('button',name='系统，发布今日任务',exact=True).click()
     expect(page.locator('.system-quest-panel .task-row').first).to_be_visible()
     count=page.locator('.system-quest-panel .task-row').count()
@@ -75,6 +78,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='请求调整任务',exact=True).click()
     expect(page.locator('.system-quest-panel .task-row.is-complete')).to_have_count(1)
     assert context.request.get(BASE+'/api/dashboard').json()['stats']['exp']==done
+    page.goto(BASE+'/#goals');page.wait_for_load_state('networkidle')
     original=context.request.get(BASE+'/api/system/state').json()['profile']
     old_goal=original['goalId']
     page.get_by_role('button',name='请求系统复盘主线',exact=True).click()
@@ -111,6 +115,7 @@ with sync_playwright() as p:
     assert context.request.post(BASE+'/api/rewards',data={'title':'越权','cost':1}).status==403
     page.screenshot(path=str(out/'sealed-shop.png'),full_page=True)
     page.locator('.sidebar nav').get_by_role('button',name='系统核心').click()
+    page.goto(BASE+'/#system');page.wait_for_load_state('networkidle')
     page.locator('.system-dialogue input').fill('系统，发布今日任务')
     page.get_by_role('button',name='向系统发送消息').click()
     page.wait_for_timeout(500)
