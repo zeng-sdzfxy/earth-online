@@ -79,7 +79,7 @@ export interface QuestDraft {
 }
 export interface SystemState {
   profile: SystemProfile;
-  ai: { configured: boolean; region: string; model: string; source: string };
+  ai: { configured: boolean };
   messages: { id: string; role: string; content: string; created_at: string }[];
 }
 

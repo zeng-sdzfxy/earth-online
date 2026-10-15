@@ -111,6 +111,27 @@ export function createApp(
       res.setHeader("Cache-Control", "no-store");
     next();
   });
+  app.use((req, res, next) => {
+    let path = req.path,
+      stable = false;
+    try {
+      for (let pass = 0; pass < 8; pass++) {
+        const decoded = decodeURIComponent(path);
+        if (decoded === path) {
+          stable = true;
+          break;
+        }
+        path = decoded;
+      }
+    } catch {
+      return res.status(400).json({ error: "请求路径无效" });
+    }
+    if (!stable) return res.status(400).json({ error: "请求路径无效" });
+    path = path.replaceAll("\\", "/");
+    if (/(^|\/)(\.data|artifacts|\.git)(\/|$)|(^|\/)\.env(\.|\/|$)/i.test(path))
+      return res.status(404).end();
+    next();
+  });
   app.use("/api", (req, _res, next) => {
     if (!["GET", "HEAD"].includes(req.method)) {
       if (!req.is("application/json"))
@@ -145,7 +166,11 @@ export function createApp(
     maxAge: 7 * 86400000,
   };
   app.get("/api/health", (_req, res) =>
-    res.json({ status: "ok", version: "0.1.0" }),
+    res.json({
+      status: "ok",
+      version: "0.1.0",
+      systemReady: provider.status().configured,
+    }),
   );
   app.get("/api/auth/status", (req, res) =>
     res.json({
@@ -166,6 +191,7 @@ export function createApp(
         throw new DomainError("初始化口令错误", 403);
     }
     const user = store.createUser(input);
+    system.welcome(user.id, user.nickname);
     res
       .cookie("earth_session", store.createSession(user.id), cookie)
       .status(201)
@@ -221,18 +247,6 @@ export function createApp(
       .object({ text: z.string().trim().min(1).max(2000) })
       .parse(req.body);
     res.json(await system.command(res.locals.userId, input.text));
-  });
-  app.post("/api/system/connection", async (req, res) => {
-    if (!(provider instanceof BailianClient))
-      throw new DomainError("测试模型不支持修改连接");
-    const input = z
-      .object({
-        apiKey: z.string().min(10).max(500),
-        region: z.enum(["beijing", "singapore", "hongkong", "virginia"]),
-        model: z.string().regex(/^[a-zA-Z0-9._-]{1,100}$/),
-      })
-      .parse(req.body);
-    res.json(await provider.configure(input.apiKey, input.region, input.model));
   });
   app.post("/api/system/interview/draft", (req, res) => {
     system.saveDraft(res.locals.userId, interviewDraftSchema.parse(req.body));

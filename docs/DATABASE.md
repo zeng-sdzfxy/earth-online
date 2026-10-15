@@ -1,6 +1,6 @@
 # 数据库设计、约束与迁移
 
-更新：2026-10-14。现有实现：`server/db/schema.ts` 与 `server/store.ts`。数据库 schema 版本 1。未来表明确标为设计，不能据此假定接口可用。
+更新：2026-10-14。现有实现：`server/db/schema.ts` 与 `server/store.ts`。数据库当前 schema 版本 5（下方表字典含历史基线与后续迁移）。未来表明确标为设计，不能据此假定接口可用。
 
 ## 1. 持久化与基本类型
 
@@ -151,3 +151,11 @@ R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初�
 挑战记录与升阶在 BEGIN IMMEDIATE 同一事务内执行。原 system_profiles 的初始 answers/assessment/talent JSON 不因补充评估或成长而覆盖；新评估追加 observations，旧记录保留。读取时合并最新评估与成长等级，当前主线由既有确认机制管理。
 
 正式 v4→v5 前已保存 earth-online.sqlite.r007-before-1791990084674458500.sqlite，启动另存 before-v5 副本。迁移后 17 张旧业务表有序行哈希完全一致，integrity_check=ok，5 张新表为空，没有写入测试账号或记录。证据 artifacts/r007-migration.json。定期备份与完整恢复演练仍未实现。
+
+## R008 一次性宿主清理与凭证（2026-10-15）
+
+无 schema 变化，版本 1–5 保留。用户明确授权重测后，已停止预览并仅对核实的原账号执行一次事务清理；server/maintenance.ts 按外键依赖顺序删除目标 user_id 关联记录与用户，校验不存在及完整性；不清理其他账号、不删除数据库文件。脚本 scripts/reset-host.ts 同时要求准确 user id 和 --confirm-delete-host，每次新清理都需要另获授权。
+
+回执 artifacts/r008-reset.json：用户 1、会话 2、observations 11、rewards 3、system_profiles 1、system_messages 11，其余关联表 0。清理后业务表为空、完整性 ok。用户后来重新注册，最新 r008-final-state.json 证明原账号不存在、当前账号数 1、完整性 ok。禁止恢复会话时再次清理。
+
+历史备份文件保留，账号清理不等于擦除备份。所有者凭证保存在 .data/owner-model.dpapi，属于当前 Windows 用户的 DPAPI 密文，不在 SQLite/导出/Git/前端；更换机器或 Windows 用户需所有者重新授权配置。当前单用户 singleton 约束保持，共享模型没有实现多人注册。

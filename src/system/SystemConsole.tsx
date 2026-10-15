@@ -14,7 +14,6 @@ import {
   LoaderCircle,
   LockKeyhole,
   MessageSquare,
-  ShieldCheck,
   Sparkles,
   Target,
   WandSparkles,
@@ -37,6 +36,11 @@ import {
   GRADE_ORDER,
 } from "./talent.ts";
 import AwakeningScene from "./AwakeningScene.tsx";
+import {
+  createAwakeningAudio,
+  loadSoundPreference,
+  type AwakeningAudio,
+} from "./awakening-audio.ts";
 export default function SystemConsole({
   data,
   mode = "dashboard",
@@ -50,8 +54,7 @@ export default function SystemConsole({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(""),
     [notice, setNotice] = useState("");
-  const [showConnection, setShowConnection] = useState(mode === "settings"),
-    [step, setStep] = useState(0),
+  const [step, setStep] = useState(0),
     [revealing, setRevealing] = useState(false),
     [editingInterview, setEditingInterview] = useState(false),
     [challengeProof, setChallengeProof] = useState("");
@@ -148,28 +151,29 @@ export default function SystemConsole({
     )
       setEditingInterview(false);
   };
-  const connect = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget,
-      values = new FormData(form);
-    if (
-      await call(
-        "/system/connection",
-        {
-          apiKey: values.get("apiKey"),
-          region: values.get("region"),
-          model: values.get("model"),
-        },
-        "连接并验证模型",
-      )
-    ) {
-      form.reset();
-      setShowConnection(false);
-      setNotice("百炼连接成功。密钥仅在服务端临时持有，重启后需重新连接。");
-    }
-  };
-  const awakening = async () => {
+  const audioRef = useRef<AwakeningAudio | null>(null);
+  const openAwakening = () => {
+    audioRef.current?.close();
+    const preference = loadSoundPreference();
+    audioRef.current = createAwakeningAudio(
+      preference.muted,
+      preference.volume,
+    );
     setRevealing(true);
+  };
+  const closeAwakening = () => {
+    audioRef.current?.close();
+    audioRef.current = null;
+    setRevealing(false);
+  };
+  useEffect(
+    () => () => {
+      audioRef.current?.close();
+    },
+    [],
+  );
+  const awakening = async () => {
+    openAwakening();
     await call("/system/awaken", {}, "天赋觉醒中");
   };
   const profile = state?.profile;
@@ -190,7 +194,8 @@ export default function SystemConsole({
         <AwakeningScene
           talent={profile?.talent ?? null}
           error={error}
-          onClose={() => setRevealing(false)}
+          audio={audioRef.current}
+          onClose={closeAwakening}
         />
       )}
       <div className="system-heading">
@@ -204,7 +209,7 @@ export default function SystemConsole({
               : mode === "goals"
                 ? "命运主线"
                 : mode === "settings"
-                  ? "模型连接"
+                  ? "系统陪伴"
                   : "宿主，欢迎进入系统。"}
           </h1>
           <p>任务由系统发布。每一次行动，都是下一次觉醒的积累。</p>
@@ -220,13 +225,10 @@ export default function SystemConsole({
             补充能力评估
           </button>
         )}
-        <button
-          className="subtle-button"
-          onClick={() => setShowConnection((v) => !v)}
-        >
-          <ShieldCheck size={15} />
-          {state?.ai.configured ? "百炼已连接" : "连接阿里云百炼"}
-        </button>
+        <span className="system-presence">
+          <span className="live-dot" />
+          {state?.ai.configured ? "系统与你同在" : "系统正在恢复连接"}
+        </span>
       </div>
       {profile &&
         mode !== "settings" &&
@@ -273,60 +275,6 @@ export default function SystemConsole({
           <LoaderCircle className="spin" size={18} />
           {busy}… 请等待结果，不会重复结算。
         </div>
-      )}
-      {showConnection && (
-        <section className="panel connection-panel">
-          <h2>阿里云百炼 · 模型连接</h2>
-          <p>
-            使用你的百炼模型 API
-            Key。连接会进行一次小请求验证；密钥不写入浏览器存储、数据库或 Git。
-          </p>
-          <form onSubmit={connect}>
-            <label>
-              API Key
-              <input
-                name="apiKey"
-                type="password"
-                required
-                autoComplete="off"
-                maxLength={500}
-                placeholder="仅在服务端临时保存"
-              />
-            </label>
-            <div className="form-columns">
-              <label>
-                服务地域
-                <select
-                  name="region"
-                  defaultValue={state?.ai.region ?? "beijing"}
-                >
-                  <option value="beijing">中国 · 北京</option>
-                  <option value="singapore">新加坡</option>
-                  <option value="hongkong">中国 · 香港</option>
-                  <option value="virginia">美国 · 弗吉尼亚</option>
-                </select>
-              </label>
-              <label>
-                模型 ID
-                <input
-                  name="model"
-                  required
-                  defaultValue={state?.ai.model ?? "deepseek-v4.1-flash"}
-                  maxLength={100}
-                />
-              </label>
-            </div>
-            <button className="primary" disabled={!!busy}>
-              <Zap size={15} />
-              连接并验证
-            </button>
-          </form>
-          {state?.ai.configured && (
-            <small>
-              当前：{state.ai.model} · {state.ai.region}。此页面不回显已有密钥。
-            </small>
-          )}
-        </section>
       )}
       {!state && !error && (
         <div className="padding muted">
@@ -561,7 +509,7 @@ export default function SystemConsole({
                 </div>
                 {step > 0 && !state.ai.configured && (
                   <p className="form-hint">
-                    先连接百炼后进行真实分析。连接失败时答案会保留，不生成虚构数值。
+                    宿主，系统正在恢复连接。你可以先保存问卷，稍后继续分析。
                   </p>
                 )}
               </form>
@@ -709,7 +657,7 @@ export default function SystemConsole({
                     className="primary"
                     disabled={!!busy}
                     onClick={() =>
-                      profile?.talent ? setRevealing(true) : void awakening()
+                      profile?.talent ? openAwakening() : void awakening()
                     }
                   >
                     <WandSparkles size={16} />
@@ -1007,7 +955,7 @@ export default function SystemConsole({
                   <h2>
                     <MessageSquare size={18} /> 与系统对话
                   </h2>
-                  <span className="muted small-text">{state.ai.model}</span>
+                  <span className="muted small-text">你的成长伙伴</span>
                 </div>
                 <div className="system-message-list">
                   {state.messages.slice(-8).map((message) => (

@@ -1,8 +1,10 @@
+from browser_ready import wait_for_isolated_server
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 BASE='http://127.0.0.1:3101'
 out=Path('artifacts/system-browser');out.mkdir(parents=True,exist_ok=True)
+wait_for_isolated_server(BASE)
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     context=browser.new_context(viewport={'width':1440,'height':1100},reduced_motion='reduce')

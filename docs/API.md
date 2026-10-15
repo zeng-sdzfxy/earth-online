@@ -30,7 +30,7 @@
 
 ### R003 初始化接口
 
-GET /system/state 返回 profile（answers/assessment/talent/routeStatus/goalId）、ai（configured/region/model/source，不含密钥）、最近 40 条 messages。POST /system/connection 接收 apiKey、region、model，登录必需，服务端仅内存保存，调用一次模型验证；失败恢复原连接。POST /system/interview/draft 保存完整问答；POST /system/interview 保存并真实生成评估，重复成功请求返回已保存结果。问答包含 11 项 scales(0–4)、direction、background、interests、constraints、availableMinutes(10–360)、sleepHours(0–12)。模型异常仍保存答案。
+GET /system/state 返回 profile（answers/assessment/talent/routeStatus/goalId）、ai（仅 configured 布尔值）、最近 40 条 messages。R008 已移除 POST /system/connection（404），所有者在服务端统一配置。POST /system/interview/draft 保存完整问答；POST /system/interview 保存并真实生成评估，重复成功请求返回已保存结果。问答包含 11 项 scales(0–4)、direction、background、interests、constraints、availableMinutes(10–360)、sleepHours(0–12)。模型异常仍保存答案。
 
 POST /system/awaken：85% 分析+15%单次服务端随机，重复返回持久结果。POST /system/route/approve：觉醒后宿主确认创建主线，重复不创建第二个目标。以上动作 body={}（除问答/连接）。初始评估每维 score/reason，路线含 title/description/horizon/steps；schema 校验后写入，拒绝缺维度与越界数值。
 
@@ -38,7 +38,7 @@ dashboard 新增 features，字段含 requiredLevel/unlocked。LV1 不返回商�
 
 ### GET /health
 
-公开。响应 `{ "status": "ok", "version": "0.1.0" }`。仅进程存活，不代表数据库完整备份、模型服务或全部依赖已健康。
+公开。响应 `{ "status": "ok", "version": "0.1.0", "systemReady": true }`。仅进程存活，不代表数据库完整备份、模型服务或全部依赖已健康。
 
 ### GET /auth/status
 
@@ -175,7 +175,7 @@ type suggestion/bug；content 去空白 3–2000。201 ok。状态 recorded；�
 | 方法与路径 | 用途 |
 | --- | --- |
 | GET /api/system/state | 画像、路线提议 ID、天赋、脱敏 AI 连接状态与对话 |
-| POST /api/system/connection | 临时配置百炼地域/model/key；不持久化密钥 |
+| POST /api/system/connection | R008 已移除，返回 404 |
 | POST /api/system/interview/draft | 保存未完成问答 |
 | POST /api/system/interview | 生成并保存 11 维初始评估 |
 | POST /api/system/awaken | 一次性觉醒，重复调用返回已保存结果 |
@@ -205,3 +205,11 @@ POST /api/system/quests 使用 {}；POST /api/system/quests/adjust 使用 {"reas
 - POST /api/system/talent/challenge/record：{"challengeId":"实际返回的 UUID","proof":"至少二十字的具体行动过程、结果与反思记录"}。按登录用户校验所属，外部挑战 404，字数/状态不合法 400；同用户同当地日同挑战重复返回现有进度。
 - profile.talentGrowth：id、fromRank、targetRank、requiredSteps、completedSteps、status、recordedToday、nextAction。升阶只影响之后发布任务的奖励，不直接发 EXP。
 - 抽签、时钟控制仅依赖注入；/__test/advance-day 只存在 tests/system_browser_server.ts 的模拟隔离服务，正式服务器没有该入口。
+
+## R008 当前契约（2026-10-15）
+
+GET /api/system/state 的 ai 仅含 configured:boolean，不向宿主返回供应商、地域、模型或凭证。POST /api/system/connection 已移除，返回 404。注册成功写入带昵称的系统欢迎消息。GET /api/health 新增 systemReady:boolean，表示服务端已加载模型配置，不保证上游实时可用。
+
+凭证由服务端读取 Windows 当前用户加密文件，启动及两秒轮询加载；加载失败保留此前可用配置。宿主无需接入模型，故障提示系统维护/忙碌，保存问答仍可用。
+
+API 和 Vite 静态回退之前拒绝 .data、artifacts、.git 目录和 .env 与 .env.* 文件，含编码和反斜杠路径；拒绝结果 404，异常/过度编码 400。此保护不代替生产反向代理配置。

@@ -17,8 +17,8 @@ const ENDPOINTS: Record<string, string> = {
 };
 export class BailianClient implements AIProvider {
   private key = process.env.DASHSCOPE_API_KEY ?? "";
-  private region = process.env.BAILIAN_REGION ?? "beijing";
-  private model = process.env.BAILIAN_MODEL ?? "deepseek-v4.1-flash";
+  private region = "beijing";
+  private model = "deepseek-v4.1-flash";
   private source = this.key
     ? (process.env.BAILIAN_KEY_SOURCE ?? "environment")
     : "none";
@@ -31,28 +31,11 @@ export class BailianClient implements AIProvider {
       source: this.source,
     };
   }
-  async configure(key: string, region: string, model: string) {
-    if (!ENDPOINTS[region]) throw new DomainError("请选择有效百炼地域");
-    const previous = {
-      key: this.key,
-      region: this.region,
-      model: this.model,
-      source: this.source,
-    };
+  useOwnerCredential(key: string) {
     this.key = key;
-    this.region = region;
-    this.model = model;
-    this.source = "session";
-    try {
-      await this.json(
-        'Return JSON: {"ok":true}. This is a connection check.',
-        {},
-      );
-    } catch (error) {
-      Object.assign(this, previous);
-      throw error;
-    }
-    return this.status();
+    this.region = "beijing";
+    this.model = "deepseek-v4.1-flash";
+    this.source = "owner-encrypted";
   }
   async json(instruction: string, context: unknown) {
     const content = await this.request(
@@ -63,14 +46,18 @@ export class BailianClient implements AIProvider {
     try {
       return JSON.parse(content);
     } catch {
-      throw new DomainError("模型返回格式不完整，请重试", 502);
+      throw new DomainError("宿主，这次分析没有完成，请稍后再试。", 502);
     }
   }
   async chat(instruction: string, context: unknown) {
     return this.request(instruction, context, false);
   }
   private async request(instruction: string, context: unknown, json: boolean) {
-    if (!this.key) throw new DomainError("请先在系统设置中连接阿里云百炼", 503);
+    if (!this.key)
+      throw new DomainError(
+        "宿主，系统暂时正在维护。你的问答可以先保存，稍后继续。",
+        503,
+      );
     let response: Response;
     try {
       response = await this.transport(
@@ -98,19 +85,19 @@ export class BailianClient implements AIProvider {
       );
     } catch {
       throw new DomainError(
-        "模型连接超时或网络不可用，答案已保留，请稍后重试",
+        "宿主，我暂时没能完成分析。你的答案已保留，稍后再试。",
         502,
       );
     }
     if (!response.ok) {
       const message =
         response.status === 401 || response.status === 403
-          ? "模型授权失败，请检查 API Key、地域与模型权限"
+          ? "宿主，系统暂时正在维护，请稍后继续。"
           : response.status === 429
-            ? "百炼限流或额度不足，请稍后重试"
+            ? "宿主，系统当前繁忙，请稍后再试。"
             : response.status === 400 || response.status === 404
-              ? "模型或请求不受支持，请检查模型 ID 与地域"
-              : "百炼服务暂不可用";
+              ? "宿主，这次请求暂时无法完成，请稍后再试。"
+              : "宿主，系统暂时无法回应，请稍后继续。";
       throw new DomainError(message, 502);
     }
     const result = (await response.json()) as {
@@ -118,7 +105,7 @@ export class BailianClient implements AIProvider {
     };
     const content = result.choices?.[0]?.message?.content;
     if (typeof content !== "string" || !content.trim())
-      throw new DomainError("模型没有返回有效内容，请重试", 502);
+      throw new DomainError("宿主，我还没有形成完整的回答，请再试一次。", 502);
     return content;
   }
 }

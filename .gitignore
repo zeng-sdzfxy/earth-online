@@ -5,3 +5,5 @@ artifacts/
 *.log
 .env*
 !.env.example
+__pycache__/
+*.pyc

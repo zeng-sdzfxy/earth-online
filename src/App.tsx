@@ -1210,8 +1210,7 @@ export default function App() {
                   <div>
                     <h3>AI 与桌宠</h3>
                     <p>
-                      AI
-                      接入阿里云百炼，评估与任务请求会发送必要的宿主数据；桌宠仍在后续阶段。
+                      系统会根据你的问答和行动提供陪伴、评估与任务。桌宠仍在后续阶段。
                     </p>
                   </div>
                   <span className="tag">桌宠待开发</span>

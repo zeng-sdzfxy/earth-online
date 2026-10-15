@@ -98,3 +98,25 @@ R007 已实现混合问卷、连续曲面人体、全屏觉醒、S/A/B/C/D 天�
 证据：artifacts/awakening-browser/{NONE,D,S}/result.json 与同目录截图，已查看人体、能量阶段、结果、手机截图；原完整流程 artifacts/system-browser/result.json。迁移 artifacts/r007-migration.json 显示 v1–v5、17 张原表无变化、完整性 ok、新表空。
 
 限制：模拟传输不验证真实问卷生成质量；尚未做标准化测量效度、完整无障碍、低端设备性能和生产验证。Three.js 延迟块约 567.29 kB（gzip 143.36 kB），构建仍有体积提示；并非构建失败。
+
+## R008 当前交付（2026-10-15，优先于历史记录）
+
+R008 已实现所有者共享模型、宿主免配置、分级觉醒音效与特效，状态待人工验收。27/27 业务测试、类型/构建/格式检查、NONE/D/S 三组觉醒流程、六档颜色与音频检查及原 21 类浏览器流程通过，页面异常 0。正式预览 systemReady=true；原账号已按授权清除，随后重新注册的新账号保留。
+
+- 服务端默认北京 deepseek-v4.1-flash，Windows 当前用户 DPAPI 加密持久化并在重启后加载；未创建 .env，凭证不入源码、浏览器或 Git。已完成一次不带宿主资料的最小真实连接验证，不能据此认定真实评估质量已验收。
+- 宿主界面移除供应商、地域、模型和密钥表单，注册即收到系统欢迎与初始化引导。系统不可用时提示恢复连接，问答仍可保存。
+- 觉醒新增星阵、符文、光柱、聚合粒子、雷弧及阶段音效；无天赋银灰、D 绿、C 蓝、B 紫、A 橙、S 金。支持音量、静音、跳过、回看和减少动画；回看不重抽。概率与晋升规则沿用 R007。
+- 原账号仅清除一次：1 用户、2 会话、11 观察记录、3 奖励、1 系统画像、11 消息。库版本 v1–v5 保留，完整性 ok。旧备份文件保留。用户之后重新注册，当前账号数 1，禁止重复清空。
+- 新增静态文件访问保护：.data、artifacts、.git、.env 及编码/反斜杠变体拒绝，正式预览 HEAD 检查返回 404。
+- 预览：http://127.0.0.1:3000/#system；登录新账号继续。3101 为独立模拟库，未将测试用户写入正式库。无 push、部署或文件删除，无额外工具下载。
+- 待完成：用户人工体验、真实评估质量、低端设备性能、完整备份恢复及生产检查。当前仍单用户原型；共享模型不等于多用户已实现。全息块 567.29 kB（gzip 143.36 kB）构建体积提示保留。
+
+R008 验证证据：
+
+- npm test：27/27，artifacts/r008-unit.log；新增共享状态脱敏、旧配置接口 404、静态回退前拦截、账号依赖事务清理/其他账号保留、真实 Windows DPAPI 启动加载测试。
+- npm run check、npm run build、npm run format:check 均退出 0；主包 307.58 kB（gzip 97.54 kB），全息块体积提示未消除。
+- python tests/awakening_browser.py NONE / D / S：三次各 12 类检查通过，artifacts/ritual-browser/{NONE,D,S}/result.json；包含问卷/草稿、人体、动画、失败、隐藏供应商、声音控制及离线音频信号、回看、成长、手机、补充评估。
+- python tests/ritual_palette.py：六档颜色与独立音频信号通过，peak 约 0.037–0.080、RMS 非零，页面错误空；artifacts/ritual-palette/result.json 和六张截图。颜色夹具只改浏览器响应、不入库。截图检查后修正透明背景透出旧页面文字问题，重跑通过。
+- python tests/system_browser.py：原 21 类流程通过，artifacts/system-browser/result.json，pageErrors=[]。tests/browser_ready.py 仅等待隔离 3101 健康，避免启动竞态。
+- artifacts/r008-model-check.json：真实最小连接成功，不传宿主资料；r008-reset.json 与 r008-reset-verification.json：一次清理回执；r008-final-state.json：原账号不存在、新账号数 1、完整性 ok、五个私有 URL 404。
+- 自动音频验证不代替实体扬声器、听感与音量舒适度验收；模拟问卷不证明真实模型质量。旧报告的测试数字为历史版本。

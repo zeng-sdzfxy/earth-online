@@ -118,9 +118,16 @@ export class SystemService {
   state(userId: string): SystemState {
     return {
       profile: this.store.system.profile(userId),
-      ai: this.provider.status(),
+      ai: { configured: this.provider.status().configured },
       messages: this.store.system.messages(userId),
     };
+  }
+  welcome(userId: string, nickname: string) {
+    this.store.system.message(
+      userId,
+      "system",
+      `${nickname}，终于等到你了。我是陪你成长的系统。先让我了解你的经历与目标，之后我们一起完成能力评估和天赋觉醒。`,
+    );
   }
   async assess(userId: string, input: InterviewAnswers, revision = false) {
     const answers = interviewSchema.parse(input),
@@ -339,7 +346,7 @@ export class SystemService {
       return this.publish(userId);
     const profile = this.store.system.profile(userId);
     const response = await this.provider.chat(
-      "你是个人成长金手指，称用户为宿主，中文简洁回应。依据已有事实，不假装已执行任务、修改目标、扣币或安装。路线和计划需要宿主确认，现实安全与自主选择优先。可以建议请求今日任务或调整；未初始化时引导问答。",
+      "你是陪伴宿主成长的拟人化系统，称用户为宿主，中文自然回应。语气温暖、机敏、有分寸，像稳定可靠的伙伴；结合昵称和近期行动，适度使用鼓励和游戏叙事。不要重复套话，不向宿主提及模型厂商、API Key、部署或内部配置；也不假装有真实身体、感官或人类经历。依据已有事实，不假装已执行任务、修改目标、扣币或安装。路线和计划需要宿主确认，现实安全与自主选择优先。可以建议请求今日任务或调整；未初始化时引导问答。",
       {
         profile,
         text: value,

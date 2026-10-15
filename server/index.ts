@@ -5,6 +5,7 @@ import { createServer as createHttpServer } from "node:http";
 import { DatabaseSync, backup } from "node:sqlite";
 import { createStore } from "./store.ts";
 import { createApp } from "./app.ts";
+import { createOwnerProvider } from "./system/owner-model.ts";
 
 const production =
   process.argv.includes("--production") ||
@@ -54,7 +55,9 @@ if (
   throw new Error(
     "First setup on a public listener requires SETUP_TOKEN of at least 20 characters.",
   );
+const ownerModel = await createOwnerProvider();
 const app = createApp(store, {
+  aiProvider: ownerModel.provider,
   production,
   publicOrigin: process.env.PUBLIC_ORIGIN,
   setupToken: process.env.SETUP_TOKEN,
@@ -88,6 +91,7 @@ const dailyTimer = setInterval(
 dailyTimer.unref();
 function shutdown() {
   clearInterval(dailyTimer);
+  ownerModel.close();
   server.close(() => {
     store.close();
     process.exit(0);

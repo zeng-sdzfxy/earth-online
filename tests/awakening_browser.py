@@ -1,10 +1,12 @@
+from browser_ready import wait_for_isolated_server
 import json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 BASE="http://127.0.0.1:3101"
 scenario=sys.argv[1] if len(sys.argv)>1 else "NONE"
 expected=scenario
-out=Path("artifacts/awakening-browser")/scenario;out.mkdir(parents=True,exist_ok=True)
+out=Path("artifacts/ritual-browser")/scenario;out.mkdir(parents=True,exist_ok=True)
+wait_for_isolated_server(BASE)
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
  context=browser.new_context(viewport={"width":1440,"height":1000},reduced_motion="no-preference")
@@ -17,6 +19,8 @@ with sync_playwright() as p:
  page.get_by_label("确认密码").fill("System-test-password-2026")
  page.get_by_role("button",name="启动我的成长旅程").click()
  expect(page.get_by_role("heading",name="进入宿主初始化能力评估阶段")).to_be_visible()
+ assert not any(word in page.locator('body').inner_text() for word in ['百炼','阿里云','API Key','deepseek'])
+ assert context.request.get(BASE+'/api/system/state').json()['ai']=={'configured':True}
  page.get_by_role("button",name="保存草稿",exact=True).click()
  expect(page.get_by_text("问卷草稿已保存，下次登录可以继续。",exact=True)).to_be_visible()
  page.reload();page.wait_for_load_state("networkidle")
@@ -53,13 +57,22 @@ with sync_playwright() as p:
  page.unroute("**/api/system/awaken")
  page.get_by_role("button",name="开启天赋觉醒",exact=True).click()
  expect(page.get_by_role("dialog")).to_be_visible()
- page.wait_for_timeout(2700)
+ page.wait_for_timeout(4200)
  page.screenshot(path=str(out/"awakening-energy.png"))
  expect(page.get_by_role("button",name="收下结果，继续成长")).to_be_visible(timeout=15000)
  talent=context.request.get(BASE+"/api/system/state").json()["profile"]["talent"]
  assert talent["rank"]==expected
  page.wait_for_timeout(1200)
  page.screenshot(path=str(out/"awakening-result.png"))
+ page.get_by_role('button',name='静音觉醒音效',exact=True).click()
+ expect(page.get_by_role('button',name='开启觉醒音效',exact=True)).to_be_visible()
+ page.get_by_role('button',name='开启觉醒音效',exact=True).click()
+ page.get_by_role('button',name='静音觉醒音效',exact=True).focus()
+ page.keyboard.press('Tab')
+ assert page.evaluate("document.activeElement.getAttribute('aria-label')")=='觉醒音量'
+ page.get_by_label('觉醒音量',exact=True).fill('20')
+ audio=page.evaluate("""async()=>{const {synthesizeCue}=await import('/src/system/awakening-audio.ts');const context=new OfflineAudioContext(1,48000*5,48000);const gain=context.createGain();gain.gain.value=.2;gain.connect(context.destination);synthesizeCue(context,gain,'S',0);const rendered=await context.startRendering();const data=rendered.getChannelData(0);let peak=0,energy=0;for(const v of data){peak=Math.max(peak,Math.abs(v));energy+=v*v;}return {peak,rms:Math.sqrt(energy/data.length)};}""")
+ assert audio['rms']>.001 and 0<audio['peak']<1,audio
  page.get_by_role("button",name="收下结果，继续成长").click()
  page.get_by_role("button",name="我确认这条主线",exact=True).click()
  expect(page.get_by_text("宿主已确认",exact=True)).to_be_visible()
@@ -98,6 +111,6 @@ with sync_playwright() as p:
  assert len(export["assessment_revisions"])==1 and len(export["goals"])==1
  assert json.loads(export["system_profiles"][0]["talent_json"])["rank"]==expected
  assert not errors,errors
- result={"status":"passed","scenario":scenario,"flows":["44-mixed-questions","draft-resumes-stage","continuous-anatomy","animated-reveal","failure-does-not-fabricate-result","fixed-grade","no-reroll-replay",("challenge-growth" if expected!="S" else "highest-grade-boundary"),"mobile-scene-and-questionnaire","reassessment-preserves-talent-and-goal"],"pageErrors":errors}
+ result={"status":"passed","scenario":scenario,"flows":["44-mixed-questions","draft-resumes-stage","continuous-anatomy","animated-reveal","failure-does-not-fabricate-result","fixed-grade","owner-model-hidden","audio-controls-and-nonclipping-waveform","no-reroll-replay",("challenge-growth" if expected!="S" else "highest-grade-boundary"),"mobile-scene-and-questionnaire","reassessment-preserves-talent-and-goal"],"pageErrors":errors}
  (out/"result.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8");print(json.dumps(result,ensure_ascii=False))
  browser.close()
