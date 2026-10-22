@@ -1,7 +1,5 @@
-export const schema = `
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
-PRAGMA busy_timeout = 5000;
+// Frozen v1 bootstrap. Runtime startup uses the ordered migration registry.
+export const baseSchema = `
 CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
  id TEXT PRIMARY KEY, singleton INTEGER NOT NULL DEFAULT 1 UNIQUE CHECK(singleton = 1),
@@ -22,5 +20,12 @@ CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(user_id,archived);
 CREATE INDEX IF NOT EXISTS idx_ledger_user_date ON ledger(user_id,local_date);
 CREATE INDEX IF NOT EXISTS idx_completion_user_date ON completions(user_id,local_date);
 CREATE INDEX IF NOT EXISTS idx_observations_user ON observations(user_id,attribute,created_at);
+`;
+// Compatibility export for historical fixtures and existing callers.
+export const schema = `
+PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
+PRAGMA busy_timeout = 5000;
+${baseSchema}
 INSERT OR IGNORE INTO schema_versions VALUES(1,datetime('now'));
 `;

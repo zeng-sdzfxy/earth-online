@@ -100,7 +100,7 @@ Vite HMR 复用当前 HTTP server，独立测试服务 3101 不争用默认 2467
 ## 8. 风险与技术债
 
 - store 与 App 集中：M012 分离，禁止继续无界增长。
-- schema 仅 v1 建表：后续迁移 runner 必须按版本有序执行，不能只改 CREATE IF NOT EXISTS。
+- v1–v5 已统一有序执行，见 M012-05；未来 schema 变化必须追加迁移版本，不能改写历史建表语句。
 - 固定规则：属性与技能需可配置及历史版本，不能长期靠发布代码增加内容。
 - 对话、附件、报告快照、Outbox、审计未实现。
 - JSON 导出未实现导入和恢复，不等于备份系统。
@@ -134,3 +134,9 @@ server/ledger/service.ts 的 createLedger 拥有三类记账入口：awardComple
 任务模块拥有 completion 状态/修订及外层 BEGIN IMMEDIATE；奖励模块拥有兑换幂等、快照及外层事务。账本 SAVEPOINT 与外层共用连接，不做嵌套 BEGIN，不在内部提前提交业务事务；校验来源冲突、金额安全整数与净余额，唯一来源保留数据库约束。发奖读取任务已保存快照；冲正读取对应 complete 原流水，保留其日期/版本，旧记录只追加不覆盖。兑换重试先由奖励模块拦截，账本入口本身也去重并保持原扣款日期。
 
 当前不引入 Outbox、投影余额、分页、迁移 runner 或新玩法；系统任务发布与成就/报表等剩余职责仍待后续拆分。
+
+## M012-05 有序迁移契约（2026-10-22，优先于历史记录）
+
+迁移统一至 server/db/migrations.ts：声明式 Migration 注册提供 version/name/up，inspectMigrationState 只读预检，runMigrations 在写锁内复检并按顺序执行，migrateDatabase 负责连接配置和组合。注册与已有记录均须从 v1 连续递增；任何未来版本在 bootstrap 之前拒绝。全部待执行步骤和 schema_versions 同事务，保留原 v1–v5 SQL 与业务变换。
+
+createStore 仅调用新入口，失败关闭连接；旧 migrateSystem 委托新入口保持兼容。index 在创建 store 之前只读判断是否需要升级前备份。M012 本次只交付迁移契约，系统任务发布、成就和报表的集中职责仍需后续拆分；并非全架构整改或 M013 恢复完成。

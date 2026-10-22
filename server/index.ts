@@ -4,6 +4,7 @@ import express from "express";
 import { createServer as createHttpServer } from "node:http";
 import { DatabaseSync, backup } from "node:sqlite";
 import { createStore } from "./store.ts";
+import { inspectMigrationState } from "./db/migrations.ts";
 import { createApp } from "./app.ts";
 import { createOwnerProvider } from "./system/owner-model.ts";
 
@@ -27,18 +28,11 @@ if (production && !existsSync("dist/index.html"))
   throw new Error("Run npm run build before starting production.");
 mkdirSync(dirname(databasePath), { recursive: true });
 if (existsSync(databasePath)) {
-  const previous = new DatabaseSync(databasePath);
+  const previous = new DatabaseSync(databasePath, { readOnly: true });
   try {
-    const hasVersions = previous
-      .prepare("SELECT name FROM sqlite_master WHERE name='schema_versions'")
-      .get();
-    if (
-      hasVersions &&
-      !previous
-        .prepare("SELECT version FROM schema_versions WHERE version=5")
-        .get()
-    ) {
-      const target = `${databasePath}.before-v5-${Date.now()}.sqlite`;
+    const state = inspectMigrationState(previous);
+    if (state.current > 0 && state.pending.length) {
+      const target = `${databasePath}.before-v${state.latest}-${Date.now()}.sqlite`;
       await backup(previous, target);
       console.log("Saved pre-migration database backup.");
     }

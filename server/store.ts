@@ -12,8 +12,7 @@ import {
   timingSafeEqual,
   createHash,
 } from "node:crypto";
-import { schema } from "./db/schema.ts";
-import { migrateSystem } from "./system/migrations.ts";
+import { migrateDatabase } from "./db/migrations.ts";
 import { featureAccess } from "../src/system/contracts.ts";
 import { systemRepository } from "./system/repository.ts";
 import {
@@ -31,8 +30,12 @@ export function createStore(
   clock: () => Date = () => new Date(),
 ) {
   const db = new DatabaseSync(path);
-  db.exec(schema);
-  migrateSystem(db);
+  try {
+    migrateDatabase(db);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
   const stamp = () => clock().toISOString();
   type Params = (string | number | null)[];
   function all<T>(sql: string, ...params: Params): T[] {

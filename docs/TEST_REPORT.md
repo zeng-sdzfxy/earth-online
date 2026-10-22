@@ -181,3 +181,15 @@ R008 验证证据：
 - 浏览器与单元测试没有调用真实模型或修改正式用户任务状态；真实模型质量、用户人工体验和 M013 完整备份恢复仍未验收。
 
 正式预览于 2026-10-22 恢复：http://127.0.0.1:3000/#tasks，health status=ok、systemReady=true；启动后即时只读快照与启动前 23 表哈希一致，账号 1、完整性 ok（artifacts/m012-04-data-before.json / m012-04-data-after.json）。现有每日调度器按原规则运行，后续可正常追加当天任务，不属于测试数据。
+
+## M012-05 有序迁移契约（2026-10-22，优先于历史记录）
+
+- tests/migrations.test.ts：新增 15 项。首次运行 ERR_MODULE_NOT_FOUND；实现后通过。冻结历史 SQL 独立于新 registry，覆盖 v1–v5 各版本升级/重跑，空库 schema 一致，账号/原任务字段/余额/历史保留。
+- 覆盖后续步骤抛错及真实 SQLite DDL 冲突时全批回滚、空库失败不留表、连接恢复、未来/缺号/未登记库拒绝、无效注册拒绝、只读预检、createStore 和独立启动进程拒绝未来版本。
+- 正向启动测试用独立工作目录，不加载正式密钥；确认自动备份与升级前旧库的 schema/全部记录完全相同，升级成功后密码哈希保留。未把模拟宿主写入正式库。
+- 最终 npm test 67/67，日志 artifacts/m012-05-tests-final.log；npm run check、npm run build（含类型）、npm run format:check 通过。最终构建日志 artifacts/m012-05-build-final.log；既有 Three.js 522.51 kB 提示保留。
+- 使用已读 webapp-testing 工作流，原系统浏览器脚本以 3115 新 UUID 隔离模拟服务执行，21 类流程通过、pageErrors=[]；本次仅调整 artifacts 中的副本端口及 guard，不修改正式服务或弱化原脚本保护。证据 artifacts/m012-05/browser.log 与 system-browser/result.json。
+- 正式 SQLite 一致性副本两次 createStore 打开：23 表及 schema 不变，账号及密码哈希、余额、账本保留，PRAGMA integrity_check=ok、foreign_key_check 为空；artifacts/m012-05/compat.json。本次保护快照和副本保留，不等同于 M013 完整备份恢复演练。
+- 未重跑全部登录、觉醒、流式和商城独立浏览器脚本；原 52 项业务/HTTP 测试均通过原断言。人工体验、真实模型质量与生产发布仍未验收。
+
+正式 3000 已重启加载新后端，health status=ok、systemReady=true；本次重启前后 23 张表哈希一致、账号 1、完整性 ok，证据 artifacts/m012-05/restart-before.json / restart-after.json。正式入口 http://127.0.0.1:3000/#tasks；未触发 schema 升级、未重建账号。原每日调度照常运行，可正常追加业务记录。

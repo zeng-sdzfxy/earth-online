@@ -72,7 +72,7 @@ ID 为 UUID 文本；时间点 ISO UTC 文本；日历日期 YYYY-MM-DD；EXP、
 
 ### schema_versions
 
-`version` 整数主键、`applied_at`。目前只有 v1 建表及插入版本记录，不是完整迁移执行器。改变既有列必须通过 M012 的有序迁移 runner，不能单改 CREATE IF NOT EXISTS。
+`version` 整数主键、`applied_at`。当前有序 runner 管理 v1–v5，执行规则见本文 M012-05。改变既有列须追加新版本，不能单改历史 CREATE IF NOT EXISTS。
 
 ## 3. 索引
 
@@ -187,3 +187,13 @@ R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初�
 冲正精确取反原发奖的 exp/coins/practice 并继承 attribute/local_date/rule_version；缺原流水时拒绝，不按任务当前定义猜测。任务状态和冲正记录同事务，兑换历史和负币记录同事务；账本内 SAVEPOINT 不提交外层业务。余额、EXP 与练习仍为既有流水 SUM。隔离测试触发器不写正式库。
 
 真实旧库一致性副本的新 store 验证 23 表不变、聚合一致、完整性 ok；正式账号 1 个，未清空或重新初始化。备份仅为本次保护措施，M013 完整恢复演练尚未完成。
+
+## M012-05 有序迁移契约（2026-10-22，优先于历史记录）
+
+运行时从 server/db/migrations.ts 注册的 v1–v5 顺序执行；schema.ts 的 baseSchema 为 v1 冻结建表语句，schema 仍作为旧调用兼容出口。server/system/migrations.ts 的 migrateSystem 只委托统一执行器。未新增 v6、表、列、索引或版本 metadata 字段，applied_at 历史值不回写。
+
+预检为只读：数据库非空但没有版本记录、记录缺号/无效、版本高于当前程序均拒绝，不自动补号或补建表。预检通过后配置外键/WAL/busy timeout；BEGIN IMMEDIATE 获取写锁后再次读取版本，只应用未执行步骤。DDL、数据变换和版本标记在同一事务；检查外键后提交；失败统一回滚并关闭失败 store 连接。历史 v1→v2 归档规则只执行一次，不能再归档已处于 v2+ 的用户任务。
+
+server/index.ts 对现存库先以 readOnly 连接预检；存在已登记旧版本且需升级时才通过 SQLite backup API 保存 before-v<目标版本>-<时间> 副本。备份失败即中止启动。v5 启动无待执行迁移，不改任何业务表；正式副本两次启动及正式预览数据保护证据见 TEST_REPORT.md。
+
+该版本表尚无迁移 SQL 校验和，也不提供 downgrade 或自动修复损坏库；完整恢复流程属于 M013，不能凭本次保护副本宣称完成。
