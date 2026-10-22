@@ -169,3 +169,15 @@ R008 验证证据：
 - python tests/system_browser.py：原 21 类流程通过，pageErrors=[]；验证真实页面的任务发布/去重/完成/调整保留、主线复盘、刷新重登及降级。artifacts/system-browser 为本次结果。只使用隔离模型和新 UUID 库。
 - 正式 health status=ok、systemReady=true；23 表哈希一致，账号数 1，完整性 ok。
 - 构建保留 Three.js 公共块 522.51 kB（gzip 130.83 kB）提示；本次未重跑所有独立觉醒/登录/流式浏览器脚本；用户人工操作待确认。
+
+## M012-04 统一账本模块（2026-10-22，优先于历史记录）
+
+- `node --import tsx --test tests/ledger.test.ts`：先因模块缺失失败，实现后新增 7 项通过；最终 `npm test` 52/52，日志 `artifacts/m012-04-tests-final.log`。
+- 新测试覆盖同来源幂等/冲突、身份与修订校验、定义变化后原金额冲正、币已使用时撤销拒绝、缺失原流水拒绝、非法快照不落盘、冲正后更新 completion 失败整体回滚、跨日兑换扣款重试、混合结算/旧流水保留与重启。原 45 项（含发奖/冲正/兑换故障回滚、HTTP 并发重试和权限）通过原有断言。
+- `npm run check`、`npm run build`、`npm run format:check` 均退出 0；Three.js 公共块 522.51 kB（gzip 130.83 kB）的既有提示保留。
+- 使用 webapp-testing 的 with_server.py 运行 `tests/system_browser.py`（3101、新 UUID 库、模拟模型）：原 21 类流程通过，pageErrors=[]，日志 `artifacts/m012-04-browser.log`。
+- 同方式运行 `tests/rewards_browser.py`（3104、独立内存库）：7 项商店检查通过，pageErrors=0；日志 `artifacts/m012-04-rewards-browser.log`。未重跑所有独立觉醒、登录和流式浏览器脚本。
+- 正式库一致性副本验证：新 store 打开前后 23 表哈希一致、旧 EXP/币与属性练习聚合一致、完整性 ok；`artifacts/m012-04-compat.json`。正式库初始只读快照 `artifacts/m012-04-data-before.json`，含 1 用户；SQLite backup 保存独立文件，未覆盖原文件。
+- 浏览器与单元测试没有调用真实模型或修改正式用户任务状态；真实模型质量、用户人工体验和 M013 完整备份恢复仍未验收。
+
+正式预览于 2026-10-22 恢复：http://127.0.0.1:3000/#tasks，health status=ok、systemReady=true；启动后即时只读快照与启动前 23 表哈希一致，账号 1、完整性 ok（artifacts/m012-04-data-before.json / m012-04-data-after.json）。现有每日调度器按原规则运行，后续可正常追加当天任务，不属于测试数据。

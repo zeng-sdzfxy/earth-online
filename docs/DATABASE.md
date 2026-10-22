@@ -179,3 +179,11 @@ R003 使用 system_profiles 保存答案、初始评估与一次性天赋；初�
 ## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
 
 无 schema 或版本变更，仍 v1–v5。任务生命周期拥有 completion 修订更新，完成/冲正通过账本接口与成就回调参与同一事务。归档仅设置 archived，不删除任务、完成、成就或流水。独立测试在 artifacts/task-tests 注入故障触发器验证两类回滚；正式库未注入。重启前后 23 表哈希一致，现有 1 用户、完整性 ok。
+
+## M012-04 统一账本模块（2026-10-22，优先于历史记录）
+
+无 schema、索引或版本变化，仍 v1–v5；旧 ledger 的 id/source/created_at/金额均保留，不回填、不重算。新增业务写入口集中于 ledger/service.ts；source 仍为 complete:<completion_id>:<revision>、undo:<completion_id>:<revision>、redeem:<redemption_id>。同来源同内容返回，不同拥有者或金额/属性/日期/版本冲突拒绝 409。
+
+冲正精确取反原发奖的 exp/coins/practice 并继承 attribute/local_date/rule_version；缺原流水时拒绝，不按任务当前定义猜测。任务状态和冲正记录同事务，兑换历史和负币记录同事务；账本内 SAVEPOINT 不提交外层业务。余额、EXP 与练习仍为既有流水 SUM。隔离测试触发器不写正式库。
+
+真实旧库一致性副本的新 store 验证 23 表不变、聚合一致、完整性 ok；正式账号 1 个，未清空或重新初始化。备份仅为本次保护措施，M013 完整恢复演练尚未完成。

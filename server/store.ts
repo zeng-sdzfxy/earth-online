@@ -1,3 +1,4 @@
+import { createLedger } from "./ledger/service.ts";
 import { createTaskOperations, taskOccurrence } from "./tasks/service.ts";
 import { createRewards } from "./rewards/service.ts";
 import { DomainError } from "./domain/error.ts";
@@ -62,11 +63,8 @@ export function createStore(
     return user;
   }
   const today = (id: string) => dateInZone(clock(), getUser(id).timezone);
-  const balance = (id: string) =>
-    one<{ exp: number; coins: number }>(
-      "SELECT COALESCE(SUM(exp),0) exp, COALESCE(SUM(coins),0) coins FROM ledger WHERE user_id=?",
-      id,
-    )!;
+  const ledger = createLedger(db, { requireUser: getUser, clock, today });
+  const balance = ledger.balance;
   function refreshAchievements(userId: string) {
     const { count } = one<{ count: number }>(
       "SELECT COUNT(*) count FROM completions WHERE user_id=? AND reversed=0",
@@ -81,44 +79,21 @@ export function createStore(
           stamp(),
         );
   }
-  function addLedger(
-    userId: string,
-    source: string,
-    exp: number,
-    coins: number,
-    attribute: string | null,
-    practice: number,
-    day = today(userId),
-  ) {
-    run(
-      "INSERT INTO ledger(id,user_id,source,exp,coins,attribute,practice,local_date,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-      randomUUID(),
-      userId,
-      source,
-      exp,
-      coins,
-      attribute,
-      practice,
-      day,
-      stamp(),
-    );
-  }
   const skills = createSkills(db, getUser, clock);
   const rewards = createRewards(db, {
     requireUser: getUser,
     clock,
     transaction,
     balance,
-    debit: (userId, id, cost) =>
-      addLedger(userId, `redeem:${id}`, 0, -cost, null, 0),
+    debit: ledger.debitRedemption,
   });
   const tasks = createTaskOperations(db, {
     requireUser: getUser,
     clock,
     today,
     transaction,
-    balance,
-    appendLedger: addLedger,
+    awardCompletion: ledger.awardCompletion,
+    reverseCompletion: ledger.reverseCompletion,
     refreshAchievements,
   });
   const store = {
@@ -379,11 +354,7 @@ export function createStore(
           userId,
           a.key,
         );
-        const practice = one<{ value: number }>(
-          "SELECT COALESCE(SUM(practice),0) value FROM ledger WHERE user_id=? AND attribute=?",
-          userId,
-          a.key,
-        )!.value;
+        const practice = ledger.practice(userId, a.key);
         return {
           ...a,
           score: values[0]?.score ?? null,
@@ -408,11 +379,7 @@ export function createStore(
         return {
           date,
           count: completions.filter((c) => c.local_date === date).length,
-          exp: one<{ value: number }>(
-            "SELECT COALESCE(SUM(exp),0) value FROM ledger WHERE user_id=? AND local_date=?",
-            userId,
-            date,
-          )!.value,
+          exp: ledger.dailyExp(userId, date),
         };
       });
       const days = new Set(completions.map((c) => c.local_date));

@@ -8,15 +8,15 @@ interface TaskDependencies {
   clock: () => Date;
   today: (id: string) => string;
   transaction: <T>(operation: () => T) => T;
-  balance: (id: string) => { coins: number };
-  appendLedger: (
+  awardCompletion: (
     userId: string,
-    source: string,
-    exp: number,
-    coins: number,
-    attribute: string | null,
-    practice: number,
-    day?: string,
+    completionId: string,
+    revision: number,
+  ) => void;
+  reverseCompletion: (
+    userId: string,
+    completionId: string,
+    revision: number,
   ) => void;
   refreshAchievements: (id: string) => void;
 }
@@ -32,8 +32,8 @@ export function createTaskOperations(
     clock,
     today,
     transaction,
-    balance,
-    appendLedger,
+    awardCompletion,
+    reverseCompletion,
     refreshAchievements,
   } = dependencies;
   const stamp = () => clock().toISOString();
@@ -141,14 +141,7 @@ export function createTaskOperations(
             day,
             stamp(),
           );
-        appendLedger(
-          userId,
-          `complete:${completionId}:${revision}`,
-          task.exp,
-          task.coins,
-          task.attribute,
-          task.exp,
-        );
+        awardCompletion(userId, completionId, revision);
         refreshAchievements(userId);
       });
     },
@@ -166,18 +159,8 @@ export function createTaskOperations(
           key,
         );
         if (!completion) return;
-        if (balance(userId).coins < task.coins)
-          throw new DomainError("奖励系统币已使用，余额不足，无法撤销");
+        reverseCompletion(userId, completion.id, completion.revision);
         run("UPDATE completions SET reversed=1 WHERE id=?", completion.id);
-        appendLedger(
-          userId,
-          `undo:${completion.id}:${completion.revision}`,
-          -task.exp,
-          -task.coins,
-          task.attribute,
-          -task.exp,
-          completion.local_date,
-        );
       });
     },
   };

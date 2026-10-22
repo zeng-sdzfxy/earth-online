@@ -126,3 +126,11 @@ SystemConsole 的 dashboard 分支独立渲染行动摘要；system/goals/tasks 
 ## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
 
 新增 server/tasks/service.ts：createTaskOperations 组合任务创建/完成/撤销/归档，taskOccurrence 提供 daily/once 的统一发生标识。注入时钟、当地日期、事务、余额、账本追加和成就回调，不重复实现账本聚合。store 保留兼容入口和组合职责。系统任务发布快照、批次、任务调整仍在 store.issueQuests 中，后续继续拆分；当前不是任务模块全部职责已迁出。
+
+## M012-04 统一账本模块（2026-10-22，优先于历史记录）
+
+server/ledger/service.ts 的 createLedger 拥有三类记账入口：awardCompletion(userId, completionId, revision)、reverseCompletion(userId, completionId, revision)、debitRedemption(userId, redemptionId)。各入口从同一连接读取所属业务记录和快照，任意金额 append 为模块私有函数。store 为组合根，将受控端口注入 tasks/rewards；dashboard 的余额、属性练习与每日经验统一调用 ledger 的查询。exportData 仍是只读跨表导出。
+
+任务模块拥有 completion 状态/修订及外层 BEGIN IMMEDIATE；奖励模块拥有兑换幂等、快照及外层事务。账本 SAVEPOINT 与外层共用连接，不做嵌套 BEGIN，不在内部提前提交业务事务；校验来源冲突、金额安全整数与净余额，唯一来源保留数据库约束。发奖读取任务已保存快照；冲正读取对应 complete 原流水，保留其日期/版本，旧记录只追加不覆盖。兑换重试先由奖励模块拦截，账本入口本身也去重并保持原扣款日期。
+
+当前不引入 Outbox、投影余额、分页、迁移 runner 或新玩法；系统任务发布与成就/报表等剩余职责仍待后续拆分。

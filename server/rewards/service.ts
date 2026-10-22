@@ -8,7 +8,7 @@ interface RewardDependencies {
   clock: () => Date;
   transaction: <T>(operation: () => T) => T;
   balance: (userId: string) => { coins: number };
-  debit: (userId: string, redemptionId: string, cost: number) => void;
+  debit: (userId: string, redemptionId: string) => void;
 }
 // Owns reward_items and redemptions. The ledger stays behind the debit port.
 export function createRewards(
@@ -84,7 +84,7 @@ export function createRewards(
         db.prepare(
           "INSERT INTO redemptions(id,user_id,item_id,request_key,title,cost,created_at) VALUES(?,?,?,?,?,?,?)",
         ).run(id, userId, itemId, requestKey, item.title, item.cost, stamp());
-        debit(userId, id, item.cost);
+        debit(userId, id);
       });
     },
   };

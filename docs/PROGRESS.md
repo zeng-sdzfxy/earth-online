@@ -155,3 +155,17 @@ M012-03 已实现，待人工验收。任务内部创建、完成、撤销与归
 - 类型构建、格式通过；隔离 3101 新 UUID 库的原 21 类浏览器流程通过，pageErrors=[]，无真实模型请求。
 - 正式 3000 已重启加载，health systemReady=true；重启前后 23 表哈希一致、账号数 1、完整性 ok。证据 artifacts/m012-03-data-before.json、m012-03-data-after.json。
 - 无账号清空、等级修改、密钥修改、文件删除、push 或部署。
+
+## M012-04 统一账本模块（2026-10-22，优先于历史记录）
+
+M012-04 已实现，待人工验收；M012 整体仍开发中。任务发奖、撤销冲正和兑换扣款统一进入独立账本模块，旧 API、流水来源与数据库 v1–v5 保持兼容。
+
+- 恢复基线 `0bc93fa`，Git 干净；3000/3101/3104 均未监听，没有可复用的项目服务。保留用户原有文件和数据。
+- `.Codex/skills/` 与 Skill 工具缺失；没有虚构加载 brainstorming/TDD 等技能。使用常规设计先行、先测试流程和可用的 `webapp-testing` 文件技能。普通 exec 与 Node REPL 在启动阶段失败（`setup refresh had errors`），经审核的执行命令可用。
+- 先保存 tests/ledger.test.ts；首次运行因缺少 server/ledger/service.ts 失败。实现后补齐 7 项测试，全量 52/52 通过。中间修正测试夹具：SQLite 无法以 JS number 读取超范围整数，改用可读取但非安全整数的 REAL；聚合行的 null prototype 通过字段值比较。新增重试复查同时移除冲正输入中不应参与比较的行元数据。
+- 新模块拥有唯一业务 INSERT 和 EXP/币/练习/每日 EXP 聚合。只接收完成记录/兑换记录身份，核对拥有者与修订；不向客户端暴露任意金额记账接口。SAVEPOINT 嵌入现有 BEGIN IMMEDIATE，后续成就或完成状态失败仍整体回滚。
+- npm test 52/52；npm run check、npm run build、npm run format:check 通过；21 类系统浏览器流程与 7 项商店检查通过，pageErrors=[]。均为隔离库/模拟模型；未用正式账号做自动结算。
+- 正式库只读快照：1 个账号、23 表、完整性 ok；另存 SQLite backup 一致性副本。在副本打开新 store 后，23 表不变、旧余额与属性练习聚合一致。备份文件保留在 artifacts，不能据此宣称 M013 完整恢复已实现。
+- 未清空、重复注册、修改密码/等级/密钥、删除文件、push 或部署。正式预览最终恢复结果见 HANDOFF.md。人工体验仍待用户确认。
+
+正式预览于 2026-10-22 恢复：http://127.0.0.1:3000/#tasks，health status=ok、systemReady=true；启动后即时只读快照与启动前 23 表哈希一致，账号 1、完整性 ok（artifacts/m012-04-data-before.json / m012-04-data-after.json）。现有每日调度器按原规则运行，后续可正常追加当天任务，不属于测试数据。

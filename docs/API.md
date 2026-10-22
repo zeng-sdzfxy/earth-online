@@ -235,3 +235,9 @@ POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 L
 ## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
 
 公开 /api/tasks/:id/complete、/undo、/archive 的请求与响应不变；认证/同源限制沿用。相同完成或撤销重试返回成功不重复写奖励；归档后完成返回 400、未知/越权任务返回 404。内部 createTask 加入业务输入校验；公开 POST /api/tasks 仍校验后拒绝手动创建（403），系统发布入口不变。
+
+## M012-04 统一账本模块（2026-10-22，优先于历史记录）
+
+不新增 HTTP 端点或任意金额写账本权限；tasks complete/undo、rewards redeem、dashboard 和 export 的请求/响应结构保持。旧认证、CSRF、功能等级门控、越权目标 404 及余额不足错误保持；内部账本来源冲突或原奖励流水缺失以 DomainError 409 拒绝。完成/撤销/兑换幂等规则沿用原契约。
+
+任务撤销返回原流水金额，与定义后续变化无关；原流水只保留，冲正追加。dashboard 的 exp/coins、属性 practice 与 activity.exp 均从账本统一聚合，统计含义不变。
