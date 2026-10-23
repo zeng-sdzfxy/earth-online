@@ -1,3 +1,4 @@
+import { createAchievements } from "./achievements/service.ts";
 import { createQuestPublisher } from "./tasks/publishing.ts";
 import { createLedger } from "./ledger/service.ts";
 import { createTaskOperations, taskOccurrence } from "./tasks/service.ts";
@@ -16,13 +17,7 @@ import {
 import { migrateDatabase } from "./db/migrations.ts";
 import { featureAccess } from "../src/system/contracts.ts";
 import { systemRepository } from "./system/repository.ts";
-import {
-  ATTRIBUTES,
-  ACHIEVEMENTS,
-  dateInZone,
-  shiftDate,
-  levelFor,
-} from "./domain/rules.ts";
+import { ATTRIBUTES, dateInZone, shiftDate, levelFor } from "./domain/rules.ts";
 import type { Dashboard, User, Task, Goal } from "../src/shared.ts";
 
 export function createStore(
@@ -68,20 +63,7 @@ export function createStore(
   const today = (id: string) => dateInZone(clock(), getUser(id).timezone);
   const ledger = createLedger(db, { requireUser: getUser, clock, today });
   const balance = ledger.balance;
-  function refreshAchievements(userId: string) {
-    const { count } = one<{ count: number }>(
-      "SELECT COUNT(*) count FROM completions WHERE user_id=? AND reversed=0",
-      userId,
-    )!;
-    for (const item of ACHIEVEMENTS)
-      if (count >= item.target)
-        run(
-          "INSERT OR IGNORE INTO unlocks VALUES(?,?,?)",
-          userId,
-          item.key,
-          stamp(),
-        );
-  }
+  const achievements = createAchievements(db, { requireUser: getUser, clock });
   const skills = createSkills(db, getUser, clock);
   const rewards = createRewards(db, {
     requireUser: getUser,
@@ -97,7 +79,7 @@ export function createStore(
     transaction,
     awardCompletion: ledger.awardCompletion,
     reverseCompletion: ledger.reverseCompletion,
-    refreshAchievements,
+    refreshAchievements: achievements.refresh,
   });
   const system = systemRepository(db, clock);
   const issueQuests = createQuestPublisher(db, {
@@ -319,17 +301,6 @@ export function createStore(
           practice,
         };
       });
-      const unlocked = all<{ achievement: string; unlocked_at: string }>(
-        "SELECT * FROM unlocks WHERE user_id=?",
-        userId,
-      );
-      const achievements = ACHIEVEMENTS.map((a) => ({
-        ...a,
-        progress: Math.min(completions.length, a.target),
-        unlocked: unlocked.some((u) => u.achievement === a.key),
-        unlockedAt:
-          unlocked.find((u) => u.achievement === a.key)?.unlocked_at ?? null,
-      }));
       const activity = Array.from({ length: 30 }, (_, i) => {
         const date = shiftDate(day, i - 29);
         return {
@@ -360,7 +331,7 @@ export function createStore(
         tasks,
         goals,
         attributes,
-        achievements,
+        achievements: achievements.list(userId),
         rewards: rewards.list(userId),
         redemptions: rewards.history(userId),
         activity,

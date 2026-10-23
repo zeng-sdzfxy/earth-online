@@ -148,3 +148,11 @@ server/tasks/publishing.ts 的 createQuestPublisher 负责 quest_batches、origi
 发布以 BEGIN IMMEDIATE 锁住当前状态；事务内复核日期、拥有者/活动主线、模型生成时的 expectedGoalId、当前完成记录、预算与当天总批次。内部只读完成记录/主线，不重算或写入 ledger。成功消息由受控端口参与同一连接事务，失败无部分任务、归档或成功提示。hasBatch/batchCount 仍是 system repository 的只读兼容查询；调度及模型失败重试工作继续留在 SystemService，不宣称整个系统模块已拆分完成。
 
 普通发布按用户/日期幂等；调整沿用旧请求语义，每次明确确认产生新修订，最多每日 5 个总批次。没有稳定 requestKey 的旧调整请求不能承诺跨进程超时重试只执行一次。后续成就/报表仍待拆分。
+
+## M012-07 成就模块（2026-10-23，优先于历史记录）
+
+server/achievements/service.ts 的 createAchievements(db,{requireUser,clock}) 提供 list/refresh，拥有 unlocks 的业务查询/追加及有效完成计数；定义仍取共享 domain/rules.ts 的 ACHIEVEMENTS。store 注入 achievements.refresh 到任务生命周期，dashboard 委托 list；exportData 仍是只读跨表导出。
+
+正常完成在任务模块 BEGIN IMMEDIATE 内先结算账本，再刷新荣誉。成就 SAVEPOINT 嵌入同一连接，不提交外层事务；任一解锁失败会撤销本轮新增荣誉并传播错误，使任务和账本一起回滚。独立内部刷新也以 SAVEPOINT 保证多项解锁原子性；不向 HTTP 开放刷新、任意荣誉或奖励入口。
+
+有效计数沿用 completions.user_id + reversed=0，不过滤已归档任务或过去日期，也不按连续日判定；已解锁记录只保留，不因进度降低删除或覆盖时间。list 只读，不启动补发，不写账本。未知旧成就不会在当前定义列表中展示，但数据库及导出保留。后续继续报表/聚合职责，M012 仍非整体验收完成。

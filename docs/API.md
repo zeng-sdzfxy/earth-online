@@ -247,3 +247,9 @@ POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 L
 POST /api/system/quests、/api/system/quests/adjust、/api/system/command 的请求/响应结构不变；认证、CSRF 和原有等级权限保持。普通发布重试返回当日任务，不重复写批次或成功消息。调整仍使用 {reason}，没有新增 requestKey；每次明确调整为新修订，每日最多 5 个总批次（含普通首发）。
 
 同批重复或重复已完成标题返回既有 502 业务错误，但修复为写入前拒绝，不留成功消息/任务。模型生成期间活动主线发生变更返回 409「主线已变化，请重新生成任务」；关闭或非所属主线拒绝 404；超出当前预算或跨日仍拒绝。内部 expectedGoalId 仅用于服务端状态校验，不是新增客户端参数。返回错误不代表已经发布部分任务。
+
+## M012-07 成就模块（2026-10-23，优先于历史记录）
+
+GET /api/dashboard 的 achievements 结构仍为 key/name/description/target/progress/unlocked/unlockedAt；不足 LV3 仍返回 []，界面封印。字段进度表示当前未撤销有效完成，unlocked/首次时间表示永久荣誉，撤销后可出现 progress < target 且 unlocked=true，沿用历史语义。
+
+POST /api/tasks/:id/complete、undo、archive 以及数据导出契约保持。完成重试不重复结算/解锁；解锁失败与任务/账本一起回滚。没有新增成就写接口或客户端荣誉/金额参数；成就刷新为内部端口，不额外发 EXP/系统币。历史未知荣誉仍可在导出追溯。
