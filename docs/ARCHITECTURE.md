@@ -175,3 +175,13 @@ M012-09 已实现，待人工验收；M012 整体仍开发中。目标创建、�
 createGoals(db,{requireUser,clock,transaction,profile,approve}) 拥有 create/finish/approveRoute。create/finish 为单 SQL 写入；approveRoute 复用组合根 BEGIN IMMEDIATE，将创建新目标、暂停旧目标和系统画像/方案确认置于同一事务。profile/approve 是受控同步端口，仍由 systemRepository 拥有画像/提案存储。store 只保留兼容方法绑定，不再含 goals 写 SQL。
 
 目标读取与计数继续归 reports 投影；完成任务不自动完成目标，目标切换/完成不写任务或账本。旧 paused/completed 转换与没有 proposalId 时的内部兼容行为保留。下一步自评写入等其余集中职责尚未迁出，不等于 M012 整体完成。
+
+## M012-10 能力自评写入边界与 GitHub 参考（2026-10-23，优先于历史记录）
+
+M012-10 已实现，待人工验收；M012 整体仍开发中。注册/手动自评和首次/后续系统评估统一使用 observations 模块，保持来源、时间、历史及真实能力/游戏经验分离；HTTP、schema v1–v5 和导出格式不变。
+
+createObservations(db,{clock}) 独占 observations INSERT，暴露 selfReport/initialAssessment/followupAssessment，来源由方法固定。私有 append 先检查用户和所有新维度/整数值，再用 SAVEPOINT 多行追加，直接调用亦原子；注册、首次画像、复评版本沿用各自外层事务，出错不会提前提交外层状态。
+
+store.createUser 与 assess 委托自评入口；systemRepository 的 saveAssessment/saveRevision 继续拥有画像/版本及其幂等和事务，委托同一 observations 模块写维度，不新增对外 AI/来源写入接口。每个工厂实例复用同一数据库连接，不持有投影缓存。模型 reason/答案仍保留原 JSON 容器，不把观察表当客观检测证明。
+
+reports 仍只读最新/上一次自评，不改相同时间 rowid 排序；ledger 仍独占经验/币/练习。GitHub 参考见 SYSTEM_DESIGN 第 10 节，不作为替换架构或提前建设多人系统的理由。

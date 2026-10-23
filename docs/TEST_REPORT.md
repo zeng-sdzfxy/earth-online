@@ -247,3 +247,19 @@ M012-09 已实现，待人工验收；M012 整体仍开发中。自动测试不�
 - 未用正式账号做自动业务验收，未调用真实模型。人工体验、模型质量、完整恢复、生产检查未完成。
 
 正式预览已加载本次后端：http://127.0.0.1:3000/#goals；报表入口 http://127.0.0.1:3000/#reports。health status=ok、systemReady=true，重启前后 23 表及 schema 哈希一致，账号 1、完整性 ok、外键无异常。正式登录页只读检查 pageErrors=[]、失败响应=[]，未登录或执行正式业务操作；原每日调度照常运行。
+
+## M012-10 能力自评写入边界与 GitHub 参考（2026-10-23，优先于历史记录）
+
+M012-10 已实现，待人工验收；M012 整体仍开发中。注册/手动自评和首次/后续系统评估统一使用 observations 模块，保持来源、时间、历史及真实能力/游戏经验分离；HTTP、schema v1–v5 和导出格式不变。
+
+- tests/observations.test.ts 新增 9 项，首次因缺模块失败（artifacts/m012-10/tests-red.log）。首批 6/6 后，修复测试数组的 TS 可选字段推断；HTTP 夹具先失败于既有 LV3 403，改为正常任务升级后验证 400/200，并保留封印断言。
+- 覆盖 0/100、未知 null、部分维度/空集、同值追加、同时间顺序、整数范围/NaN/Infinity/未知 key/身份拒绝、任务/奖励不改自评分、首次/同问卷复评幂等及三类来源。
+- 故障触发器验证独立多维写入、外层事务回滚、注册失败不留账号/奖励、首次画像/复评版本与各维度整体回滚。非法模型值也不留下容器记录。旧未知来源和旧小数分数在重开/新自评后仍保留。
+- HTTP 验证认证 401、CSRF 403、LV3 封印 403、非法字段/分数 400、合法部分更新 200、导出来源保持；自评不改练习或 EXP。
+- npm test 106/106；npm run check、npm run build（含类型）、npm run format:check 通过，日志 tests-final.log/check.log/build.log/format.log。Three.js 522.51 kB 既有提示保留。
+- python tests/observations_browser.py：3110 独立内存库 9 项通过，覆盖零与未知、空保存禁用、部分自评、相邻变化、未改维度、来源导出、练习/钱包不变、刷新重登和手机布局；pageErrors=[]，桌面/手机截图已查看。首次脚本按钮名称假设错误，按实际 DOM 修正，日志 observation-browser.log 与 observation-browser-final.log。
+- python tests/system_browser.py：新 UUID 独立库与模拟模型的原 21 类流程通过，pageErrors=[]；system-browser.log。未调用真实模型或使用正式账号做业务自动验收；未重跑全部独立报表/商城/流式/觉醒脚本。
+- 旧 b19f45a 与新 store 的完整 dashboard 深比较：正式一致性副本及独立丰富历史、4 个日期、新 store 各打开两次，23 表/schema 不变，账号/密码哈希/余额/历史保持，完整性 ok、外键无异常；compat.json。正式 restart-before/after.json 一致，formal-ui.json 登录页只读通过。
+- GitHub 参考只检查 README/指定源码与固定链接，没有外部项目运行、部署或安全验收。SYSTEM_DESIGN 中的候选不代表本项目已实现，文档校验另检查该文件本地链接和引用提交。
+
+正式预览：http://127.0.0.1:3000/#growth（LV3 解锁），health status=ok、systemReady=true。重启前后 23 表和 schema 哈希一致，账号 1、完整性 ok、外键无异常；正式登录页只读检查页面异常/失败响应均为空，未登录或执行正式测试业务。原每日调度继续按既有规则运行。

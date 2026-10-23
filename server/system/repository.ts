@@ -1,3 +1,4 @@
+import { createObservations } from "../observations/service.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { randomUUID, createHash } from "node:crypto";
 import type {
@@ -16,6 +17,7 @@ import { DomainError } from "../store.ts";
 import { dateInZone } from "../domain/rules.ts";
 export function systemRepository(db: DatabaseSync, clock: () => Date) {
   const stamp = () => clock().toISOString();
+  const observations = createObservations(db, { clock });
   const read = (userId: string) =>
     db.prepare("SELECT * FROM system_profiles WHERE user_id=?").get(userId) as
       Record<string, string> | undefined;
@@ -332,17 +334,7 @@ export function systemRepository(db: DatabaseSync, clock: () => Date) {
           requestHash,
           stamp(),
         );
-        for (const [key, value] of Object.entries(assessment.attributes))
-          db.prepare(
-            "INSERT INTO observations(id,user_id,attribute,score,source,created_at) VALUES(?,?,?,?,?,?)",
-          ).run(
-            randomUUID(),
-            userId,
-            key,
-            value.score,
-            "ai_followup_v2",
-            stamp(),
-          );
+        observations.followupAssessment(userId, assessment.attributes);
         db.exec("COMMIT");
       } catch (e) {
         db.exec("ROLLBACK");
@@ -357,17 +349,7 @@ export function systemRepository(db: DatabaseSync, clock: () => Date) {
         db.prepare(
           "UPDATE system_profiles SET assessment_json=?,updated_at=? WHERE user_id=?",
         ).run(JSON.stringify(assessment), stamp(), userId);
-        for (const [key, value] of Object.entries(assessment.attributes))
-          db.prepare(
-            "INSERT INTO observations(id,user_id,attribute,score,source,created_at) VALUES(?,?,?,?,?,?)",
-          ).run(
-            randomUUID(),
-            userId,
-            key,
-            value.score,
-            "ai_initial_v1",
-            stamp(),
-          );
+        observations.initialAssessment(userId, assessment.attributes);
         db.exec("COMMIT");
       } catch (error) {
         db.exec("ROLLBACK");

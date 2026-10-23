@@ -1,3 +1,4 @@
+import { createObservations } from "./observations/service.ts";
 import { createGoals } from "./goals/service.ts";
 import { createReports } from "./reports/service.ts";
 import { createAchievements } from "./achievements/service.ts";
@@ -18,7 +19,7 @@ import {
 } from "node:crypto";
 import { migrateDatabase } from "./db/migrations.ts";
 import { systemRepository } from "./system/repository.ts";
-import { ATTRIBUTES, dateInZone } from "./domain/rules.ts";
+import { dateInZone } from "./domain/rules.ts";
 import type { Dashboard, User } from "../src/shared.ts";
 
 export function createStore(
@@ -33,6 +34,7 @@ export function createStore(
     throw error;
   }
   const stamp = () => clock().toISOString();
+  const observations = createObservations(db, { clock });
   type Params = (string | number | null)[];
   function all<T>(sql: string, ...params: Params): T[] {
     return db.prepare(sql).all(...params) as unknown as T[];
@@ -129,18 +131,7 @@ export function createStore(
           input.timezone,
           stamp(),
         );
-        for (const attribute of ATTRIBUTES) {
-          const score = input.attributes[attribute.key];
-          if (score !== undefined)
-            run(
-              "INSERT INTO observations(id,user_id,attribute,score,created_at) VALUES(?,?,?,?,?)",
-              randomUUID(),
-              id,
-              attribute.key,
-              score,
-              stamp(),
-            );
-        }
+        observations.selfReport(id, input.attributes);
         rewards.initializeDefaults(id);
         return getUser(id);
       });
@@ -190,20 +181,7 @@ export function createStore(
     archiveTask: tasks.archiveTask,
     completeTask: tasks.completeTask,
     undoTask: tasks.undoTask,
-    assess(userId: string, values: Record<string, number>) {
-      transaction(() => {
-        for (const a of ATTRIBUTES)
-          if (values[a.key] !== undefined)
-            run(
-              "INSERT INTO observations(id,user_id,attribute,score,created_at) VALUES(?,?,?,?,?)",
-              randomUUID(),
-              userId,
-              a.key,
-              values[a.key],
-              stamp(),
-            );
-      });
-    },
+    assess: observations.selfReport,
     createReward: rewards.create,
     redeem: rewards.redeem,
     updateSkill: skills.update,
