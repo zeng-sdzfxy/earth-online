@@ -280,3 +280,11 @@ M012-10 已实现，待人工验收；M012 整体仍开发中。注册/手动自
 POST /api/attributes 仍需要认证、同源/CSRF 和 LV3 growth 权限；只接受已知维度的 0–100 整数，非法值 400，低等级保留 403。空对象不新增；只追加提供维度，同值再次明确提交也保留新的历史记录。内部 store.assess 同样校验，未知有效请求身份 401、未知属性/非法新分数 400，不泄漏 SQLite 范围错误。
 
 注册、首次评估、后续评估及 dashboard/export 的请求/响应字段不变。来源 self_report/ai_initial_v1/ai_followup_v2 和画像理由/版本 JSON 保留，未对浏览器开放任意 source。已存在的未知来源或旧小数记录继续原样读取和导出；校验只约束新写入，不回填/舍入旧数据。
+
+## M012-11 个人数据导出与反馈边界（2026-10-23，优先于历史记录）
+
+M012-11 已实现，待人工验收；M012 整体仍开发中。反馈写入和个人数据导出拆为独立模块，保持现有 HTTP、导出 version=1 和历史记录；新增反馈内部校验及导出一致性读取。
+
+POST /api/feedback 的 body type/content、201 {ok:true} 与既有认证/CSRF 保持，不受等级封印。内部 store.feedback 也验证身份、suggestion/bug 和 trim 后 3–2000 字；非法身份 401、非法新输入 400。每次明确提交产生新记录，旧 API 无 requestKey，不承诺网络重试幂等；不外发、不开放状态管理。
+
+GET /api/export 继续登录后下载 earth-online-export.json，JSON 的 format/version=1/exportedAt/user/tables 结构和固定 20 业务表保持；读取来自同一 SQLite 快照，更新在后续导出可见。exportedAt 是生成时间，不额外承诺数据库提交时间精度。用户仅 id/nickname/timezone/created_at，排除身份凭证/会话/所有者配置；业务文本和历史字段原样保留。未增加分页、导入或恢复接口。

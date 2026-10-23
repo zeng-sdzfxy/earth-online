@@ -185,3 +185,13 @@ createObservations(db,{clock}) 独占 observations INSERT，暴露 selfReport/in
 store.createUser 与 assess 委托自评入口；systemRepository 的 saveAssessment/saveRevision 继续拥有画像/版本及其幂等和事务，委托同一 observations 模块写维度，不新增对外 AI/来源写入接口。每个工厂实例复用同一数据库连接，不持有投影缓存。模型 reason/答案仍保留原 JSON 容器，不把观察表当客观检测证明。
 
 reports 仍只读最新/上一次自评，不改相同时间 rowid 排序；ledger 仍独占经验/币/练习。GitHub 参考见 SYSTEM_DESIGN 第 10 节，不作为替换架构或提前建设多人系统的理由。
+
+## M012-11 个人数据导出与反馈边界（2026-10-23，优先于历史记录）
+
+M012-11 已实现，待人工验收；M012 整体仍开发中。反馈写入和个人数据导出拆为独立模块，保持现有 HTTP、导出 version=1 和历史记录；新增反馈内部校验及导出一致性读取。
+
+server/feedback/service.ts 的 createFeedback(db,{requireUser,clock}).create 拥有反馈校验与单条 INSERT，没有网络发送端口；历史查询继续归 reports 只读投影。store 保留 feedback 兼容方法。
+
+server/data-export/service.ts 的 createDataExport(db,{clock}).read 拥有固定业务表清单与安全用户字段。先建立 SAVEPOINT 并读取用户以固定快照，再取其余业务表，成功 RELEASE，失败 ROLLBACK TO/RELEASE；兼容已有外层事务。动态 SQL 仅使用模块私有表名，不接收客户端表名。
+
+数据导出不依赖报表等级，不做经济结算/模型调用/历史改写，也不读取凭证文件或认证表；保留旧 SELECT 字段和原行顺序。未来业务 schema 变化须显式审查导出清单。账户/会话仍在 store，后续 M012-12 处理；完整恢复仍归 M013。

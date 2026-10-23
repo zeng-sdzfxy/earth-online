@@ -1,0 +1,67 @@
+import type { DatabaseSync } from "node:sqlite";
+import { DomainError } from "../domain/error.ts";
+import type { User } from "../../src/shared.ts";
+// Fixed business-table allowlist. Auth/session/owner credentials are excluded.
+const tables = [
+  "goals",
+  "tasks",
+  "completions",
+  "ledger",
+  "observations",
+  "unlocks",
+  "reward_items",
+  "redemptions",
+  "skill_progress",
+  "feedback",
+  "system_profiles",
+  "system_messages",
+  "quest_batches",
+  "system_publish_jobs",
+  "route_proposals",
+  "interview_drafts",
+  "assessment_revisions",
+  "talent_growth",
+  "talent_challenges",
+  "talent_challenge_steps",
+];
+
+export function createDataExport(
+  db: DatabaseSync,
+  { clock }: { clock: () => Date },
+) {
+  return {
+    read(userId: string) {
+      // One read snapshot across tables, while preserving any caller transaction.
+      db.exec("SAVEPOINT personal_data_export");
+      try {
+        const user = db
+          .prepare(
+            "SELECT id,nickname,timezone,created_at FROM users WHERE id=?",
+          )
+          .get(userId) as User | undefined;
+        if (!user) throw new DomainError("请重新登录", 401);
+        const result = {
+          format: "earth-online-export",
+          version: 1,
+          exportedAt: clock().toISOString(),
+          user,
+          tables: Object.fromEntries(
+            tables.map((table) => [
+              table,
+              db
+                .prepare(`SELECT * FROM ${table} WHERE user_id=?`)
+                .all(userId) as unknown[],
+            ]),
+          ),
+        };
+        db.exec("RELEASE personal_data_export");
+        return result;
+      } catch (error) {
+        db.exec(
+          "ROLLBACK TO personal_data_export; RELEASE personal_data_export",
+        );
+        throw error;
+      }
+    },
+  };
+}

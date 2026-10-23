@@ -1,3 +1,5 @@
+import { createDataExport } from "./data-export/service.ts";
+import { createFeedback } from "./feedback/service.ts";
 import { createObservations } from "./observations/service.ts";
 import { createGoals } from "./goals/service.ts";
 import { createReports } from "./reports/service.ts";
@@ -36,9 +38,6 @@ export function createStore(
   const stamp = () => clock().toISOString();
   const observations = createObservations(db, { clock });
   type Params = (string | number | null)[];
-  function all<T>(sql: string, ...params: Params): T[] {
-    return db.prepare(sql).all(...params) as unknown as T[];
-  }
   function one<T>(sql: string, ...params: Params): T | undefined {
     return db.prepare(sql).get(...params) as unknown as T | undefined;
   }
@@ -64,6 +63,8 @@ export function createStore(
     return user;
   }
   const today = (id: string) => dateInZone(clock(), getUser(id).timezone);
+  const feedback = createFeedback(db, { requireUser: getUser, clock });
+  const dataExport = createDataExport(db, { clock });
   const ledger = createLedger(db, { requireUser: getUser, clock, today });
   const balance = ledger.balance;
   const reports = createReports(db, { requireUser: getUser, clock, ledger });
@@ -185,16 +186,7 @@ export function createStore(
     createReward: rewards.create,
     redeem: rewards.redeem,
     updateSkill: skills.update,
-    feedback(userId: string, type: string, content: string) {
-      run(
-        "INSERT INTO feedback(id,user_id,type,content,created_at) VALUES(?,?,?,?,?)",
-        randomUUID(),
-        userId,
-        type,
-        content,
-        stamp(),
-      );
-    },
+    feedback: feedback.create,
     dashboard(userId: string): Dashboard {
       return {
         ...reports.read(userId),
@@ -204,42 +196,7 @@ export function createStore(
         skills: skills.list(userId),
       };
     },
-    exportData(userId: string) {
-      const tables = [
-        "goals",
-        "tasks",
-        "completions",
-        "ledger",
-        "observations",
-        "unlocks",
-        "reward_items",
-        "redemptions",
-        "skill_progress",
-        "feedback",
-        "system_profiles",
-        "system_messages",
-        "quest_batches",
-        "system_publish_jobs",
-        "route_proposals",
-        "interview_drafts",
-        "assessment_revisions",
-        "talent_growth",
-        "talent_challenges",
-        "talent_challenge_steps",
-      ];
-      return {
-        format: "earth-online-export",
-        version: 1,
-        exportedAt: stamp(),
-        user: getUser(userId),
-        tables: Object.fromEntries(
-          tables.map((table) => [
-            table,
-            all(`SELECT * FROM ${table} WHERE user_id=?`, userId),
-          ]),
-        ),
-      };
-    },
+    exportData: dataExport.read,
   };
   return store;
 }

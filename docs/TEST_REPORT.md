@@ -263,3 +263,19 @@ M012-10 已实现，待人工验收；M012 整体仍开发中。注册/手动自
 - GitHub 参考只检查 README/指定源码与固定链接，没有外部项目运行、部署或安全验收。SYSTEM_DESIGN 中的候选不代表本项目已实现，文档校验另检查该文件本地链接和引用提交。
 
 正式预览：http://127.0.0.1:3000/#growth（LV3 解锁），health status=ok、systemReady=true。重启前后 23 表和 schema 哈希一致，账号 1、完整性 ok、外键无异常；正式登录页只读检查页面异常/失败响应均为空，未登录或执行正式测试业务。原每日调度继续按既有规则运行。
+
+## M012-11 个人数据导出与反馈边界（2026-10-23，优先于历史记录）
+
+M012-11 已实现，待人工验收；M012 整体仍开发中。反馈写入和个人数据导出拆为独立模块，保持现有 HTTP、导出 version=1 和历史记录；新增反馈内部校验及导出一致性读取。
+
+- tests/personal-data.test.ts 新增 7 项。首批 6 项缺模块失败（artifacts/m012-11/tests-red.log）；实现后 5/6，下载头测试的引号假设与原 Express 输出不符，改为接受 HTTP 合法格式后通过；补历史反馈重开测试后 7/7。
+- 覆盖反馈用户/类型/3–2000 字校验与 trim、recorded 状态、两种类型与持久化；非法请求无写入。保留旧 type/status、多行和特殊字符内容，不改历史、不发奖励。
+- 导出覆盖固定 20 表/安全用户字段、version=1/原字段/时钟时间、归档任务/冲正账本/修订、自评来源、当前用户过滤、query_only 可读及重复读取无写入。排除用户密码列/会话/所有者配置，保留个人业务文本，不做不透明文本删改。
+- 并发快照：另一 SQLite 连接在 clock 回调中提交新反馈，当前导出保持旧快照、下次可见新记录。故障释放 SAVEPOINT，嵌入外层事务不提前提交；外层 ROLLBACK 仍撤回未提交反馈。
+- HTTP 覆盖未登录 401、CSRF 403、非法输入 400、LV1 反馈 201/下载 200、附件文件名和 JSON 类型，以及凭证排除。
+- npm test 113/113；npm run check、npm run build（含类型）、npm run format:check 通过。日志 tests-final.log/check.log/build.log/format.log；Three.js 522.51 kB 既有构建提示保留。
+- python tests/personal_data_browser.py：3111 内存库 10 项通过，含 LV1、空状态、仅本地说明、两类反馈、多行原文/表单清空、真实附件下载、凭证排除、刷新/重登和手机布局。首次类型下拉框精确标签定位超时，按实际表单结构修改为 select[name=type] 后通过。日志 personal-data-browser.log、personal-data-browser-final.log；桌面/手机截图已查看，pageErrors=[]。
+- python tests/system_browser.py 原 21 类流程在全新 UUID 模拟库通过，pageErrors=[]；system-browser.log。未使用真实模型/正式账号做自动业务测试，未重跑全部独立自评/报表/商城/觉醒/流式页面脚本。
+- 正式新后端 health 正常，formal-ui.json 登录页只读检查无异常或失败响应。按用户要求，本轮不做整库哈希、正式副本/旧版对比；没有对应验证结论。数据安全依靠隔离测试及无正式业务写入边界，不把既往验证当作本轮证据。
+
+正式预览已加载本次后端：http://127.0.0.1:3000/#feedback；下载入口 http://127.0.0.1:3000/#settings。health status=ok、systemReady=true，正式登录页只读检查 pageErrors=[]、失败响应=[]；未登录或操作正式业务，测试仅在独立库进行。按用户最新要求，本轮不做整库哈希、旧版本哈希或正式副本比对；不声称本轮有此类验证。
