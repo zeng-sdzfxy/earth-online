@@ -1,3 +1,4 @@
+import { createGoals } from "./goals/service.ts";
 import { createReports } from "./reports/service.ts";
 import { createAchievements } from "./achievements/service.ts";
 import { createQuestPublisher } from "./tasks/publishing.ts";
@@ -83,6 +84,13 @@ export function createStore(
     refreshAchievements: achievements.refresh,
   });
   const system = systemRepository(db, clock);
+  const goals = createGoals(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+    profile: system.profile,
+    approve: system.approve,
+  });
   const issueQuests = createQuestPublisher(db, {
     clock,
     today,
@@ -93,31 +101,7 @@ export function createStore(
   const store = {
     issueQuests,
     system,
-    approveSystemRoute(userId: string, proposalId?: string) {
-      return transaction(() => {
-        const profile = store.system.profile(userId);
-        if (proposalId && proposalId !== profile.routeProposalId)
-          throw new DomainError("请查看最新路线方案后再确认", 409);
-        if (profile.goalId && profile.routeStatus === "approved")
-          return { id: profile.goalId };
-        if (!profile.assessment || !profile.talent)
-          throw new DomainError("请先完成问答与天赋觉醒");
-        const route = profile.assessment.route;
-        const goal = store.createGoal(userId, {
-          title: route.title,
-          description: `${route.description}\n周期：${route.horizon}\n${route.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
-          targetDate: "",
-        });
-        if (profile.goalId)
-          run(
-            "UPDATE goals SET status='paused' WHERE id=? AND user_id=?",
-            profile.goalId,
-            userId,
-          );
-        store.system.approve(userId, goal.id, profile.routeProposalId);
-        return goal;
-      });
-    },
+    approveSystemRoute: goals.approveRoute,
     close() {
       db.close();
     },
@@ -200,32 +184,8 @@ export function createStore(
         createHash("sha256").update(token).digest("hex"),
       );
     },
-    createGoal(
-      userId: string,
-      input: { title: string; description: string; targetDate: string },
-    ) {
-      const id = randomUUID();
-      run(
-        "INSERT INTO goals(id,user_id,title,description,target_date,created_at) VALUES(?,?,?,?,?,?)",
-        id,
-        userId,
-        input.title,
-        input.description,
-        input.targetDate,
-        stamp(),
-      );
-      return { id };
-    },
-    finishGoal(userId: string, id: string) {
-      if (
-        !run(
-          "UPDATE goals SET status='completed' WHERE id=? AND user_id=?",
-          id,
-          userId,
-        ).changes
-      )
-        throw new DomainError("目标不存在", 404);
-    },
+    createGoal: goals.create,
+    finishGoal: goals.finish,
     createTask: tasks.createTask,
     archiveTask: tasks.archiveTask,
     completeTask: tasks.completeTask,

@@ -264,3 +264,11 @@ GET /api/dashboard 无新增或移除字段；createStore.dashboard 仍为兼容
 activity 为用户时区含今日最近 30 个当地日期，页面取末 1/7/30 日；count 是 local_date 当日未撤销完成次数，包含已归档任务，exp 来自该原日期账本净值。streak 从今日或昨日的有效行动起算且不限于该窗口。tasks 仅未归档 legacy 或 scheduled_date=今日；每日按今日发生状态，一次性沿用 once。goals total/done 只计算当前可见关联任务。attributes 的 score/previous/assessedAt 按 created_at DESC,rowid DESC 取相邻自评，未知 null；practice 是累计净练习。
 
 列表结构/顺序与数据导出 version=1 保持，不启动历史补算，不增加分页、自然周/月、报告保存或 AI 解读。
+
+## M012-09 目标生命周期边界（2026-10-23，优先于历史记录）
+
+M012-09 已实现，待人工验收；M012 整体仍开发中。目标创建、完成与系统路线确认迁入独立模块，保留主线同意、幂等、旧目标状态和任务历史；无 schema 或 HTTP 结构变化。
+
+POST /api/goals 继续解析旧输入后返回 403“主线由系统提出，等待宿主确认”，未开放手动创建。POST /api/goals/:id/finish 沿用认证/CSRF，目标不存在或非拥有者 404；重复完成成功，未删除历史或新增奖励。
+
+系统路线确认请求/响应和 proposalId 语义保持：旧方案 409，已确认方案返回既有目标 ID；目标创建/旧目标暂停/方案与画像确认全部成功才提交。内部 createGoal 补充用户不存在 401、名称非空/最多 160 字、说明最多 2000 字、空日期或严格 YYYY-MM-DD 的真实日期校验 400；有效文字原样保留，不重写已有记录。dashboard、export version=1、数据库 v1–v5 不变。

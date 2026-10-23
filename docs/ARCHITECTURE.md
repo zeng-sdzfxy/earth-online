@@ -167,3 +167,11 @@ server/reports/service.ts 的 createReports 通过注入 requireUser、clock 和
 投影拥有任务可见性/完成标记、目标计数、相邻自评、活动/streak、等级/features 和反馈查询；store.dashboard 组合它与 achievements/rewards/skills 列表，HTTP 继续负责 LV 封印。Map/Set 复用完成/日期/目标关联计数，避免每条任务重复遍历完成记录；不新增持久化聚合或缓存，没有分页/大历史负载基准。
 
 exportData 保留原只读跨表导出，所有写入仍归原业务模块。本次不是 M012 全部职责完成；后续目标/自评等生命周期与账户/导出边界仍需逐项梳理。
+
+## M012-09 目标生命周期边界（2026-10-23，优先于历史记录）
+
+M012-09 已实现，待人工验收；M012 整体仍开发中。目标创建、完成与系统路线确认迁入独立模块，保留主线同意、幂等、旧目标状态和任务历史；无 schema 或 HTTP 结构变化。
+
+createGoals(db,{requireUser,clock,transaction,profile,approve}) 拥有 create/finish/approveRoute。create/finish 为单 SQL 写入；approveRoute 复用组合根 BEGIN IMMEDIATE，将创建新目标、暂停旧目标和系统画像/方案确认置于同一事务。profile/approve 是受控同步端口，仍由 systemRepository 拥有画像/提案存储。store 只保留兼容方法绑定，不再含 goals 写 SQL。
+
+目标读取与计数继续归 reports 投影；完成任务不自动完成目标，目标切换/完成不写任务或账本。旧 paused/completed 转换与没有 proposalId 时的内部兼容行为保留。下一步自评写入等其余集中职责尚未迁出，不等于 M012 整体完成。

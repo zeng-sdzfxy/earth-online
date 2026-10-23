@@ -232,3 +232,18 @@ R008 验证证据：
 - 正式重启后 health 正常但首次浏览器依赖 504；网络检查确认 Vite Outdated Optimize Dep，再次重启后只读登录检查通过（formal-ui.log/formal-ui.json/formal-login.png）。未删除缓存，未宣称永久根因修复。restart-before/after.json 与 retry-before/after.json 分别相同：23 表/schema/账号保持。
 
 正式预览：http://127.0.0.1:3000/#reports（LV3 解锁）。health status=ok、systemReady=true；重启及缓存故障重试前后分别 23 表哈希和 schema 一致，账号 1、完整性 ok、外键无异常。正式登录页只读检查 pageErrors=[]、失败响应=[]，未登录或提交正式业务操作。原每日调度照常运行，可按既有规则追加业务记录。
+
+## M012-09 目标生命周期边界（2026-10-23，优先于历史记录）
+
+M012-09 已实现，待人工验收；M012 整体仍开发中。自动测试不替代人工确认。
+
+- tests/goals.test.ts 新增 5 项，首次缺模块失败（artifacts/m012-09/tests-red.log）。实现后 4/5，SQLite 行对象原型比较导致一项失败，改为字段值比较后 5/5，不改变业务期望。
+- 覆盖合法闰日/空目标日期、非法日期/名称/说明/身份无副作用、有效文本不重写、完成幂等及任务/账本/所有非目标表不变、未知/越权 404、完成不自动标记目标达成、拒绝给非活动目标新增任务。
+- 主线测试覆盖未觉醒不可确认、过期方案 409、确认重试及重开只创建一次、旧目标暂停但任务/历史/账本保留。隔离触发器在画像确认时故障，验证新目标/旧目标状态/方案全部回滚，再由夹具开启条件重试成功；没有删除触发器或操作正式库。
+- HTTP 覆盖认证 401、CSRF 403、手动创建仍 403、缺目标 404、双完成请求均 200 且状态一致。
+- npm test 97/97、npm run check、npm run build（含类型）、npm run format:check 通过。日志 artifacts/m012-09/tests-final.log、check.log、build.log、format.log。Three.js 522.51 kB 提示保留。
+- 原 21 类系统流程在全新 UUID 隔离库/模拟模型通过（包括确认、拒绝、再提案、过期拒绝、幂等与旧目标保留），pageErrors=[]；system-browser.log。M012-08 的 10 项独立报表页面检查已通过，本步未重复跑所有独立报表/商城/流式/觉醒浏览器脚本。
+- 与 944184e 的完整 dashboard 深比较：正式一致性副本与独立丰富历史、4 个日期，新 store 每日打开两次，schema/23 表不变，账号/密码哈希/余额/历史保留、完整性 ok、外键无异常；compat.json。正式重启前后 restart-before/after.json 相同；登录页只读检查 formal-ui.json 无异常/失败响应。
+- 未用正式账号做自动业务验收，未调用真实模型。人工体验、模型质量、完整恢复、生产检查未完成。
+
+正式预览已加载本次后端：http://127.0.0.1:3000/#goals；报表入口 http://127.0.0.1:3000/#reports。health status=ok、systemReady=true，重启前后 23 表及 schema 哈希一致，账号 1、完整性 ok、外键无异常。正式登录页只读检查 pageErrors=[]、失败响应=[]，未登录或执行正式业务操作；原每日调度照常运行。
