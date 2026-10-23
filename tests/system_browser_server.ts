@@ -89,6 +89,8 @@ app.use(
 const http = createServer(app);
 const { createServer: createVite } = await import("vite");
 const vite = await createVite({
+  // Each isolated server owns its prebundle cache, including parallel test runs.
+  cacheDir: `node_modules/.vite-system-${randomUUID()}`,
   server: { middlewareMode: true, hmr: { server: http } },
   appType: "spa",
 });

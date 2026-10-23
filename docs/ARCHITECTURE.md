@@ -140,3 +140,11 @@ server/ledger/service.ts 的 createLedger 拥有三类记账入口：awardComple
 迁移统一至 server/db/migrations.ts：声明式 Migration 注册提供 version/name/up，inspectMigrationState 只读预检，runMigrations 在写锁内复检并按顺序执行，migrateDatabase 负责连接配置和组合。注册与已有记录均须从 v1 连续递增；任何未来版本在 bootstrap 之前拒绝。全部待执行步骤和 schema_versions 同事务，保留原 v1–v5 SQL 与业务变换。
 
 createStore 仅调用新入口，失败关闭连接；旧 migrateSystem 委托新入口保持兼容。index 在创建 store 之前只读判断是否需要升级前备份。M012 本次只交付迁移契约，系统任务发布、成就和报表的集中职责仍需后续拆分；并非全架构整改或 M013 恢复完成。
+
+## M012-06 系统任务发布模块（2026-10-23，优先于历史记录）
+
+server/tasks/publishing.ts 的 createQuestPublisher 负责 quest_batches、origin=system 的任务快照及调整归档；通过 today/clock、transaction、profile、message 端口组合，store.issueQuests 保留兼容入口。SystemService 只编排外部模型与提示预算，复用 questPublicationSchema；模型调用不持有数据库事务。
+
+发布以 BEGIN IMMEDIATE 锁住当前状态；事务内复核日期、拥有者/活动主线、模型生成时的 expectedGoalId、当前完成记录、预算与当天总批次。内部只读完成记录/主线，不重算或写入 ledger。成功消息由受控端口参与同一连接事务，失败无部分任务、归档或成功提示。hasBatch/batchCount 仍是 system repository 的只读兼容查询；调度及模型失败重试工作继续留在 SystemService，不宣称整个系统模块已拆分完成。
+
+普通发布按用户/日期幂等；调整沿用旧请求语义，每次明确确认产生新修订，最多每日 5 个总批次。没有稳定 requestKey 的旧调整请求不能承诺跨进程超时重试只执行一次。后续成就/报表仍待拆分。

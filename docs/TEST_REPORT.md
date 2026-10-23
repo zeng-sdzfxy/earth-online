@@ -193,3 +193,15 @@ R008 验证证据：
 - 未重跑全部登录、觉醒、流式和商城独立浏览器脚本；原 52 项业务/HTTP 测试均通过原断言。人工体验、真实模型质量与生产发布仍未验收。
 
 正式 3000 已重启加载新后端，health status=ok、systemReady=true；本次重启前后 23 张表哈希一致、账号 1、完整性 ok，证据 artifacts/m012-05/restart-before.json / restart-after.json。正式入口 http://127.0.0.1:3000/#tasks；未触发 schema 升级、未重建账号。原每日调度照常运行，可正常追加业务记录。
+
+## M012-06 系统任务发布模块（2026-10-23，优先于历史记录）
+
+- 新增 tests/publishing.test.ts 9 项。实现前 8 项：1 通过、7 失败（artifacts/m012-06-red.log）；实现后通过，新增 HTTP 后 9/9。
+- 覆盖非法草案/同批重复标题不落盘、模型重复回应报错无成功提示、跨 store/重开每日幂等、固定天赋 EXP 快照、调整保留已完成任务/账本和普通 legacy 任务、当前预算/已完成标题/当地日期/批次上限、关闭主线及未知身份拒绝；注入 task 和 system_messages 写失败，验证新批次/快照/归档全部回滚；生成期间完成任务/切换主线拒绝过时结果。
+- HTTP 验证认证 401、CSRF 403、重复模型草案 502 无副作用、竞争生成 409、成功后普通重试 200 且不再调用模型、不新增批次/消息。没有新增 HTTP 参数，也没有将调整理由误当作幂等请求标识。
+- 全量 npm test 76/76，artifacts/m012-06/tests-final.log；npm run check、npm run build（含类型检查）、npm run format:check 通过。Three.js 522.51 kB 既有提示保留。
+- python tests/system_browser.py 原 21 类流程在 3101 新 UUID 模拟库通过，pageErrors=[]；artifacts/m012-06/browser-verified.log 和 artifacts/system-browser/result.json。首次依赖请求 504，独立缓存初放受保护 artifacts 后出现 404，改为 node_modules/.vite-system-UUID 后通过。未删除原缓存或放开 artifacts 访问。只修改测试服务器缓存目录，不修改断言。
+- 正式一致性副本连续两次 createStore 打开：schema 和 23 表哈希不变、账号及密码哈希、余额与账本保留、integrity_check=ok、foreign_key_check 为空。结果 artifacts/m012-06/compat.json；初始保护快照 data-before.json、备份 before-*.sqlite 保留。
+- 未重跑全部独立觉醒、商城和流式浏览器脚本；未用真实模型做自动测试。人工体验、真实模型质量、完整恢复和生产检查尚未完成。
+
+正式预览于 2026-10-23 恢复：http://127.0.0.1:3000/#tasks，health status=ok、systemReady=true。启动后的即时只读快照与启动前 23 张表哈希一致、账号 1、完整性 ok（artifacts/m012-06/data-before.json / data-after.json）。正式登录页只读检查通过，pageErrors=[]、失败资源响应=[]，未登录或执行正式任务操作（formal-ui.json / formal-login.png）。现有每日调度继续按原规则运行，后续可正常追加当天业务记录。

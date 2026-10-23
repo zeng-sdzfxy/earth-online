@@ -1,3 +1,4 @@
+import { questPublicationSchema } from "../tasks/publishing.ts";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 import { ATTRIBUTES } from "../../src/shared.ts";
@@ -295,43 +296,14 @@ export class SystemService {
           recentActivity: dashboard.activity.slice(-7),
         },
       );
-      const parsed = z
-        .object({
-          tasks: z
-            .array(
-              z.object({
-                title: z.string().trim().min(2).max(160),
-                attribute: direction,
-                difficulty: z.enum(["easy", "normal", "hard"]),
-                minutes: z.number().int().min(5).max(120),
-                rationale: z.string().min(1).max(500),
-              }),
-            )
-            .min(1)
-            .max(5),
-        })
-        .parse(raw);
-      if (parsed.tasks.reduce((sum, t) => sum + t.minutes, 0) > remaining)
-        throw new DomainError("系统任务超出时间预算，请重试", 502);
-      if (
-        parsed.tasks.some((task) =>
-          completed.some((done) => done.title.trim() === task.title.trim()),
-        )
-      )
-        throw new DomainError("模型重复了已完成行动，请重试", 502);
-      this.store.issueQuests(userId, parsed.tasks, day, reason);
-      this.store.system.message(
+      const parsed = questPublicationSchema.parse(raw);
+      this.store.issueQuests(
         userId,
-        "system",
-        reason
-          ? "已按宿主情况调整未完成任务，完成记录保留。"
-          : "今日任务已发布。宿主，请按自己的节奏行动。",
+        parsed.tasks,
+        day,
+        reason,
+        profile.goalId ?? undefined,
       );
-      if (
-        new Set(parsed.tasks.map((t) => t.title.trim())).size !==
-        parsed.tasks.length
-      )
-        throw new DomainError("系统返回了重复行动，请重试", 502);
       return this.store.dashboard(userId).tasks;
     } finally {
       this.pending.delete(userId);

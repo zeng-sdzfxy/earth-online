@@ -241,3 +241,9 @@ POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 L
 不新增 HTTP 端点或任意金额写账本权限；tasks complete/undo、rewards redeem、dashboard 和 export 的请求/响应结构保持。旧认证、CSRF、功能等级门控、越权目标 404 及余额不足错误保持；内部账本来源冲突或原奖励流水缺失以 DomainError 409 拒绝。完成/撤销/兑换幂等规则沿用原契约。
 
 任务撤销返回原流水金额，与定义后续变化无关；原流水只保留，冲正追加。dashboard 的 exp/coins、属性 practice 与 activity.exp 均从账本统一聚合，统计含义不变。
+
+## M012-06 系统任务发布模块（2026-10-23，优先于历史记录）
+
+POST /api/system/quests、/api/system/quests/adjust、/api/system/command 的请求/响应结构不变；认证、CSRF 和原有等级权限保持。普通发布重试返回当日任务，不重复写批次或成功消息。调整仍使用 {reason}，没有新增 requestKey；每次明确调整为新修订，每日最多 5 个总批次（含普通首发）。
+
+同批重复或重复已完成标题返回既有 502 业务错误，但修复为写入前拒绝，不留成功消息/任务。模型生成期间活动主线发生变更返回 409「主线已变化，请重新生成任务」；关闭或非所属主线拒绝 404；超出当前预算或跨日仍拒绝。内部 expectedGoalId 仅用于服务端状态校验，不是新增客户端参数。返回错误不代表已经发布部分任务。

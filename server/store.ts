@@ -1,3 +1,4 @@
+import { createQuestPublisher } from "./tasks/publishing.ts";
 import { createLedger } from "./ledger/service.ts";
 import { createTaskOperations, taskOccurrence } from "./tasks/service.ts";
 import { createRewards } from "./rewards/service.ts";
@@ -17,7 +18,6 @@ import { featureAccess } from "../src/system/contracts.ts";
 import { systemRepository } from "./system/repository.ts";
 import {
   ATTRIBUTES,
-  REWARDS,
   ACHIEVEMENTS,
   dateInZone,
   shiftDate,
@@ -99,64 +99,17 @@ export function createStore(
     reverseCompletion: ledger.reverseCompletion,
     refreshAchievements,
   });
+  const system = systemRepository(db, clock);
+  const issueQuests = createQuestPublisher(db, {
+    clock,
+    today,
+    transaction,
+    profile: system.profile,
+    message: system.message,
+  });
   const store = {
-    issueQuests(
-      userId: string,
-      drafts: import("../src/system/contracts.ts").QuestDraft[],
-      day: string,
-      reason: string,
-    ) {
-      return transaction(() => {
-        if (today(userId) !== day)
-          throw new DomainError("已进入新的任务日期，请重新请求");
-        if (!reason && store.system.hasBatch(userId, day)) return;
-        const profile = store.system.profile(userId);
-        if (profile.routeStatus !== "approved" || !profile.goalId)
-          throw new DomainError("请先确认主线");
-        if (reason)
-          run(
-            "UPDATE tasks SET archived=1 WHERE user_id=? AND origin='system' AND scheduled_date=? AND id NOT IN (SELECT task_id FROM completions WHERE user_id=? AND reversed=0)",
-            userId,
-            day,
-            userId,
-          );
-        const revision = store.system.batchCount(userId, day) + 1;
-        run(
-          "INSERT INTO quest_batches VALUES(?,?,?,?,?,?)",
-          randomUUID(),
-          userId,
-          day,
-          revision,
-          reason || "daily_publish",
-          stamp(),
-        );
-        for (const draft of drafts) {
-          const reward = REWARDS[draft.difficulty],
-            bonus =
-              profile.talent?.attribute === draft.attribute
-                ? profile.talent.bonusPercent
-                : 0;
-          run(
-            "INSERT INTO tasks(id,user_id,goal_id,title,type,difficulty,attribute,exp,coins,created_at,origin,scheduled_date,rationale,minutes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            randomUUID(),
-            userId,
-            profile.goalId,
-            draft.title,
-            "daily",
-            draft.difficulty,
-            draft.attribute,
-            Math.round(reward.exp * (1 + bonus / 100)),
-            reward.coins,
-            stamp(),
-            "system",
-            day,
-            draft.rationale,
-            draft.minutes,
-          );
-        }
-      });
-    },
-    system: systemRepository(db, clock),
+    issueQuests,
+    system,
     approveSystemRoute(userId: string, proposalId?: string) {
       return transaction(() => {
         const profile = store.system.profile(userId);
