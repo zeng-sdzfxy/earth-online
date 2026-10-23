@@ -253,3 +253,14 @@ POST /api/system/quests、/api/system/quests/adjust、/api/system/command 的请
 GET /api/dashboard 的 achievements 结构仍为 key/name/description/target/progress/unlocked/unlockedAt；不足 LV3 仍返回 []，界面封印。字段进度表示当前未撤销有效完成，unlocked/首次时间表示永久荣誉，撤销后可出现 progress < target 且 unlocked=true，沿用历史语义。
 
 POST /api/tasks/:id/complete、undo、archive 以及数据导出契约保持。完成重试不重复结算/解锁；解锁失败与任务/账本一起回滚。没有新增成就写接口或客户端荣誉/金额参数；成就刷新为内部端口，不额外发 EXP/系统币。历史未知荣誉仍可在导出追溯。
+
+
+## M012-08 报表/聚合边界（2026-10-23，优先于历史记录）
+
+M012-08 已实现，待人工验收；M012 整体仍开发中。仪表盘统计迁入只读报表模块，保持历史统计口径、HTTP 结构和 schema v1–v5，不新增指标或重算历史。
+
+GET /api/dashboard 无新增或移除字段；createStore.dashboard 仍为兼容入口。reports 只提供内部 read，不新增 HTTP 写入或查询接口；认证、CSRF、各等级封印保留。
+
+activity 为用户时区含今日最近 30 个当地日期，页面取末 1/7/30 日；count 是 local_date 当日未撤销完成次数，包含已归档任务，exp 来自该原日期账本净值。streak 从今日或昨日的有效行动起算且不限于该窗口。tasks 仅未归档 legacy 或 scheduled_date=今日；每日按今日发生状态，一次性沿用 once。goals total/done 只计算当前可见关联任务。attributes 的 score/previous/assessedAt 按 created_at DESC,rowid DESC 取相邻自评，未知 null；practice 是累计净练习。
+
+列表结构/顺序与数据导出 version=1 保持，不启动历史补算，不增加分页、自然周/月、报告保存或 AI 解读。

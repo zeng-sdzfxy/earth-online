@@ -156,3 +156,14 @@ server/achievements/service.ts 的 createAchievements(db,{requireUser,clock}) �
 正常完成在任务模块 BEGIN IMMEDIATE 内先结算账本，再刷新荣誉。成就 SAVEPOINT 嵌入同一连接，不提交外层事务；任一解锁失败会撤销本轮新增荣誉并传播错误，使任务和账本一起回滚。独立内部刷新也以 SAVEPOINT 保证多项解锁原子性；不向 HTTP 开放刷新、任意荣誉或奖励入口。
 
 有效计数沿用 completions.user_id + reversed=0，不过滤已归档任务或过去日期，也不按连续日判定；已解锁记录只保留，不因进度降低删除或覆盖时间。list 只读，不启动补发，不写账本。未知旧成就不会在当前定义列表中展示，但数据库及导出保留。后续继续报表/聚合职责，M012 仍非整体验收完成。
+
+
+## M012-08 报表/聚合边界（2026-10-23，优先于历史记录）
+
+M012-08 已实现，待人工验收；M012 整体仍开发中。仪表盘统计迁入只读报表模块，保持历史统计口径、HTTP 结构和 schema v1–v5，不新增指标或重算历史。
+
+server/reports/service.ts 的 createReports 通过注入 requireUser、clock 和 ledger 三个只读端口（balance/practice/dailyExp）生成投影。只 SELECT 业务表，不写账本、完成、自评或成就，不持有结算/补发权限。任务发生规则复用 taskOccurrence；同一 read 只取一次当地日期。
+
+投影拥有任务可见性/完成标记、目标计数、相邻自评、活动/streak、等级/features 和反馈查询；store.dashboard 组合它与 achievements/rewards/skills 列表，HTTP 继续负责 LV 封印。Map/Set 复用完成/日期/目标关联计数，避免每条任务重复遍历完成记录；不新增持久化聚合或缓存，没有分页/大历史负载基准。
+
+exportData 保留原只读跨表导出，所有写入仍归原业务模块。本次不是 M012 全部职责完成；后续目标/自评等生命周期与账户/导出边界仍需逐项梳理。

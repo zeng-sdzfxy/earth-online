@@ -218,3 +218,17 @@ R008 验证证据：
 - 未重跑全部独立觉醒/商城/流式浏览器脚本；未以真实模型或正式任务做自动验收。人工体验、真实模型质量、完整恢复及生产检查仍待完成。
 
 正式预览已于 2026-10-23 恢复：http://127.0.0.1:3000/#achievements（LV3 解锁），health status=ok、systemReady=true。启动前后即时只读快照 23 张表哈希一致、账号 1、完整性 ok，证据 artifacts/m012-07/data-before.json / data-after.json。正式登录页只读检查 pageErrors=[]、失败资源响应=[]（formal-ui.json / formal-login.png），未登录或提交正式业务操作。原每日调度继续按既有规则运行，可正常追加当天业务记录。3101/3105 本次测试进程已核对身份后停止，测试库及缓存保留。
+
+
+## M012-08 报表/聚合边界（2026-10-23，优先于历史记录）
+
+- tests/reports.test.ts 新增 9 项。首次 5 项因缺模块失败（artifacts/m012-08/tests-red.log）；实现后通过。新增外来历史夹具先后触发单账号和任务发生唯一键约束，修正夹具后通过，未弱化生产约束或旧测试。
+- 覆盖空状态/未知 null、当地日期/跨年/闰日/DST、每日/一次性、可见系统任务与排序、目标 total/done、同时间自评 rowid、净练习、归档与原行动日冲正、今日/昨日起算和超过 30 日的 streak、身份隔离、query_only 只读连接、兑换/重开持久化及旧空字符串目标 ID。
+- HTTP 验证认证 401、CSRF 403、LV3 reports.activity/低等级空列表、并发完成只计一次、撤销净值及重复查询不写库。
+- npm test 92/92（tests-final.log）；npm run check、npm run build（含类型）、npm run format:check 通过。Three.js 522.51 kB 既有构建提示保留。
+- python tests/reports_browser.py 在 3108 内存历史库 10 项通过：1/7/30 日窗口、归档/撤销历史、累计练习文案、完成/撤销刷新、刷新重登、手机布局。pageErrors=[]，截图已查看。证据 report-browser.log 和 report-browser/result.json。
+- python tests/system_browser.py 在新 UUID 模拟库的原 21 类流程通过，pageErrors=[]；system-browser.log。未用真实模型或正式账号做自动业务验收；未重复运行全部独立觉醒/商城/流式浏览器脚本。
+- 7955b5b 冻结旧 store 与新实现：正式一致性副本、独立含 36 日行动/撤销/归档/目标/自评/兑换/反馈的历史库，共 4 个日期的完整 dashboard 深比较通过，新 store 各重开两次，23 表及 schema 不变；账号/密码哈希/账本保留、完整性和外键正常。compat.json、before-*.sqlite。此保护副本不等于 M013 完整恢复已实现。
+- 正式重启后 health 正常但首次浏览器依赖 504；网络检查确认 Vite Outdated Optimize Dep，再次重启后只读登录检查通过（formal-ui.log/formal-ui.json/formal-login.png）。未删除缓存，未宣称永久根因修复。restart-before/after.json 与 retry-before/after.json 分别相同：23 表/schema/账号保持。
+
+正式预览：http://127.0.0.1:3000/#reports（LV3 解锁）。health status=ok、systemReady=true；重启及缓存故障重试前后分别 23 表哈希和 schema 一致，账号 1、完整性 ok、外键无异常。正式登录页只读检查 pageErrors=[]、失败响应=[]，未登录或提交正式业务操作。原每日调度照常运行，可按既有规则追加业务记录。

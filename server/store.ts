@@ -1,7 +1,8 @@
+import { createReports } from "./reports/service.ts";
 import { createAchievements } from "./achievements/service.ts";
 import { createQuestPublisher } from "./tasks/publishing.ts";
 import { createLedger } from "./ledger/service.ts";
-import { createTaskOperations, taskOccurrence } from "./tasks/service.ts";
+import { createTaskOperations } from "./tasks/service.ts";
 import { createRewards } from "./rewards/service.ts";
 import { DomainError } from "./domain/error.ts";
 export { DomainError } from "./domain/error.ts";
@@ -15,10 +16,9 @@ import {
   createHash,
 } from "node:crypto";
 import { migrateDatabase } from "./db/migrations.ts";
-import { featureAccess } from "../src/system/contracts.ts";
 import { systemRepository } from "./system/repository.ts";
-import { ATTRIBUTES, dateInZone, shiftDate, levelFor } from "./domain/rules.ts";
-import type { Dashboard, User, Task, Goal } from "../src/shared.ts";
+import { ATTRIBUTES, dateInZone } from "./domain/rules.ts";
+import type { Dashboard, User } from "../src/shared.ts";
 
 export function createStore(
   path: string,
@@ -63,6 +63,7 @@ export function createStore(
   const today = (id: string) => dateInZone(clock(), getUser(id).timezone);
   const ledger = createLedger(db, { requireUser: getUser, clock, today });
   const balance = ledger.balance;
+  const reports = createReports(db, { requireUser: getUser, clock, ledger });
   const achievements = createAchievements(db, { requireUser: getUser, clock });
   const skills = createSkills(db, getUser, clock);
   const rewards = createRewards(db, {
@@ -257,89 +258,12 @@ export function createStore(
       );
     },
     dashboard(userId: string): Dashboard {
-      const user = getUser(userId),
-        day = today(userId),
-        totals = balance(userId);
-      const completions = all<{
-        task_id: string;
-        occurrence: string;
-        local_date: string;
-      }>(
-        "SELECT task_id,occurrence,local_date FROM completions WHERE user_id=? AND reversed=0",
-        userId,
-      );
-      const tasks = all<Task>(
-        "SELECT id,title,type,difficulty,attribute,goal_id,created_at,exp,coins,origin,scheduled_date,rationale,minutes FROM tasks WHERE user_id=? AND archived=0 AND (origin='legacy' OR scheduled_date=?) ORDER BY created_at DESC,rowid DESC",
-        userId,
-        day,
-      ).map((t) => ({
-        ...t,
-        completed: completions.some(
-          (c) => c.task_id === t.id && c.occurrence === taskOccurrence(t, day),
-        ),
-      }));
-      const goals = all<Goal>(
-        "SELECT id,title,description,target_date,status FROM goals WHERE user_id=? ORDER BY created_at DESC",
-        userId,
-      ).map((g) => ({
-        ...g,
-        total: tasks.filter((t) => t.goal_id === g.id).length,
-        done: tasks.filter((t) => t.goal_id === g.id && t.completed).length,
-      }));
-      const attributes = ATTRIBUTES.map((a) => {
-        const values = all<{ score: number; created_at: string }>(
-          "SELECT score,created_at FROM observations WHERE user_id=? AND attribute=? ORDER BY created_at DESC,rowid DESC LIMIT 2",
-          userId,
-          a.key,
-        );
-        const practice = ledger.practice(userId, a.key);
-        return {
-          ...a,
-          score: values[0]?.score ?? null,
-          previous: values[1]?.score ?? null,
-          assessedAt: values[0]?.created_at ?? null,
-          practice,
-        };
-      });
-      const activity = Array.from({ length: 30 }, (_, i) => {
-        const date = shiftDate(day, i - 29);
-        return {
-          date,
-          count: completions.filter((c) => c.local_date === date).length,
-          exp: ledger.dailyExp(userId, date),
-        };
-      });
-      const days = new Set(completions.map((c) => c.local_date));
-      let streak = 0,
-        cursor = days.has(day) ? day : shiftDate(day, -1);
-      while (days.has(cursor)) {
-        streak++;
-        cursor = shiftDate(cursor, -1);
-      }
       return {
-        features: featureAccess(levelFor(totals.exp).level),
-        user,
-        today: day,
-        stats: {
-          ...totals,
-          ...levelFor(totals.exp),
-          totalCompleted: completions.length,
-          todayCompleted: completions.filter((c) => c.local_date === day)
-            .length,
-          streak,
-        },
-        tasks,
-        goals,
-        attributes,
+        ...reports.read(userId),
         achievements: achievements.list(userId),
         rewards: rewards.list(userId),
         redemptions: rewards.history(userId),
-        activity,
         skills: skills.list(userId),
-        feedback: all(
-          "SELECT id,type,content,status,created_at FROM feedback WHERE user_id=? ORDER BY created_at DESC",
-          userId,
-        ),
       };
     },
     exportData(userId: string) {
