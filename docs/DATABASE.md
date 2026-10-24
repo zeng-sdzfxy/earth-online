@@ -252,3 +252,13 @@ M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册�
 M013 加密包以 SQLite online backup 的完整内存镜像保存全部表及 schema/规则/历史，包含恢复账号所需密码哈希和会话摘要；与 version=1 个人导出不同。恢复保留原密码/会话到期规则，不提供忘记密码重设，不加载所有者密钥。仅新目录恢复，不切正式库、不删文件、不重放发奖；校验摘要包含表行数和账本净 EXP/币/练习总额，没有执行整库哈希。
 
 元数据/完整性/外键在加密前和恢复前复核；支持当前 v5、64 MiB 上限。备份/恢复不新增内部凭证表，操作审计是单独 JSONL 文件；当前无附件存储，密钥文件不在包内。命令、保留策略和失败产物处理见 DEPLOYMENT.md。
+
+
+## A004 授权长期记忆 / schema v6（2026-10-24）
+
+追加v6，不改v1–v5既有表/历史和奖励规则。启动先按现有online backup机制保存迁移前副本，再在原迁移事务中新增两表；不创建新账号、不重设密码/等级/模型密钥。
+
+- `memory_items`：id、user_id、content（1–1000字）、kind（manual/user_statement/inference）、sensitive、status（pending/confirmed/disabled）、purposes（JSON用途列表）、source_message_id、created_at、updated_at、expires_at、confirmed_at、revision。到期状态由读取时按实际时间投影为expired，不靠后台任务延迟失效。来源只允许本人宿主消息；手动项可无消息来源。纠正覆盖当前记忆正文、清空确认/用途并增版本，不另存旧记忆正文。
+- `memory_context`：user_id、generation、fingerprint、cutoff、suggestion_day、suggestion_count。fingerprint仅含授权版本/ID，不存正文；授权变化或到期后重新取模型上下文时截断旧消息上下文，原始消息仍供界面查看。后台提取每UTC日最多3次，失败计次，次数跨重启保留；不等于全模型累计费用预算。
+- 删除是按本人ID和revision逻辑删除当前记忆行，立即退出查询/导出/检索；同步增加generation，使迟到候选/旧模型请求不能再次保存。无向量索引或外部记忆库。原始聊天、已保存/批准的评估/计划、旧备份保留；不承诺磁盘/WAL安全擦除，也不自动改写已经执行的业务历史。
+- 单用户最多100条记忆、40条当前生效记忆。个人JSON仍version=1，业务allowlist追加memory_items（21张业务表），不导出memory_context/密码/会话/密钥。完整加密备份包含v6全部25张表。备份工具兼容v5/v6，旧v5包恢复后保持v5，正常启动时再升v6。

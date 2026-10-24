@@ -307,3 +307,20 @@ HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/�
 新增 GET /api/ready，无需登录：数据库当前版本可查询时 200 `{ "status":"ready", "schemaVersion":5 }`；不可用/需迁移时 503 `{ "status":"not_ready" }`。经过相同安全响应头和 Cache-Control:no-store，不输出账号/数据库路径，不执行写入或全库扫描。GET /api/health 保持原结构。
 
 完整备份/检查/恢复仅本机 CLI，不增加网页备份下载/恢复/密码重设 API；无对应接口可调用。运维审计只记录固定类别、状态、耗时与时间。个人 `/api/export` 仍 version=1，排除密码/会话，不能代替完整恢复。使用与边界见 DEPLOYMENT.md 的 M013 章节。
+
+
+## A004 授权长期记忆（2026-10-24）
+
+以下路由全部要求现有登录会话；写请求沿用JSON/同源保护，LV1可用，不受成长等级封印。归属以服务端会话为准，不接受客户端user_id。响应Cache-Control:no-store，日志不记录正文、源消息、凭证或URL参数。
+
+| 方法 | 路径 | 输入与行为 |
+| --- | --- | --- |
+| GET | /api/memories | 返回{items,suggestion}，suggestion为idle/pending/done/failed/limited（运行中提取状态，重启后idle）；items含来源/时间/敏感标记/用途/确认/有效期/revision |
+| POST | /api/memories | {content,kind?,sensitive?,sourceMessageId?}；201，始终pending，默认创建起90天；源为本人的user消息，重复同源同内容返回原项 |
+| GET | /api/memories/:id/source | 返回本人原始宿主消息content/created_at；手动项404 |
+| POST | /api/memories/:id | {revision,action:'confirm',purposes:['dialogue','assessment','tasks']的非空子集,expiresAt?:ISO或null}；或action:'correct',content,sensitive?；或action:'disable' |
+| POST | /api/memories/:id/delete | {revision}，移除当前行，保留原消息，返回{ok:true} |
+
+错误：未登录401、跨站403、格式/用途/过期日期400、未知或非本人记忆404、旧revision或生成期间授权改变409、数量上限429。源消息不允许引用模型回复冒充用户陈述。纠正后重新确认，确认inference不会改变kind。
+
+现有对话完成后后台从本条宿主消息提出最多3条候选，不扫描旧聊天，失败不影响完整回复；每UTC日最多3次提取，重启计数保留。正常对话、初始/后续评估、任务发布/调整和路线复盘只得到对应用途的未过期已确认项。模型返回后复核授权版本/有效期，变化则拒绝保存本次结果；流式已显示文本可能无法收回。

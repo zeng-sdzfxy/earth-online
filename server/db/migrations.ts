@@ -75,6 +75,24 @@ export const migrations: readonly Migration[] = [
  CREATE TABLE talent_challenge_steps(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),challenge_id TEXT NOT NULL REFERENCES talent_challenges(id),local_date TEXT NOT NULL,proof TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,local_date));`);
     },
   },
+  {
+    version: 6,
+    name: "authorized long-term memory",
+    up: (db) =>
+      db.exec(`
+      CREATE TABLE memory_items (
+        id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),content TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK(kind IN ('manual','user_statement','inference')),
+        sensitive INTEGER NOT NULL CHECK(sensitive IN (0,1)),
+        status TEXT NOT NULL CHECK(status IN ('pending','confirmed','disabled')),
+        purposes TEXT NOT NULL DEFAULT '[]',source_message_id TEXT REFERENCES system_messages(id),
+        created_at TEXT NOT NULL,updated_at TEXT NOT NULL,expires_at TEXT,confirmed_at TEXT,
+        revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
+      );
+      CREATE INDEX memory_user ON memory_items(user_id,status);
+      CREATE TABLE memory_context(user_id TEXT PRIMARY KEY REFERENCES users(id),generation INTEGER NOT NULL DEFAULT 0,fingerprint TEXT NOT NULL DEFAULT '',cutoff INTEGER NOT NULL DEFAULT 0,suggestion_day TEXT NOT NULL DEFAULT '',suggestion_count INTEGER NOT NULL DEFAULT 0);
+    `),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

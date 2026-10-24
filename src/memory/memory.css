@@ -1,0 +1,113 @@
+.memory-panel {
+  margin-top: 24px;
+  padding: 24px;
+}
+.memory-panel .panel-heading {
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.memory-panel h2 {
+  margin: 6px 0;
+}
+.memory-panel > p {
+  line-height: 1.8;
+}
+.memory-add {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border, #263951);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.memory-panel label:not(.memory-check) {
+  display: grid;
+  gap: 8px;
+}
+.memory-panel textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 70px;
+}
+.memory-panel input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 0;
+}
+.memory-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.memory-list {
+  display: grid;
+  gap: 16px;
+}
+.memory-card {
+  border: 1px solid var(--border, #263951);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.memory-tags,
+.memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.memory-status-pending {
+  color: #f3c97d;
+}
+.memory-status-confirmed {
+  color: #73dec3;
+}
+.memory-status-disabled,
+.memory-status-expired {
+  color: #a5b1c4;
+}
+.memory-content,
+.memory-card blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.memory-card summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #a9d8ee;
+}
+.memory-card form {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+.memory-card fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  border: 1px solid var(--border, #263951);
+  border-radius: 8px;
+  padding: 14px;
+}
+.memory-card legend {
+  padding: 0 6px;
+}
+.memory-delete {
+  margin-top: 18px;
+  border-top: 1px solid #665047;
+  padding-top: 8px;
+}
+@media (max-width: 600px) {
+  .memory-panel {
+    padding: 18px;
+  }
+  .memory-card {
+    padding: 14px;
+  }
+  .memory-actions > button {
+    width: 100%;
+  }
+}

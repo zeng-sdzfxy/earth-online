@@ -8,6 +8,7 @@ import { createFeedback } from "./feedback/service.ts";
 import { createGoals } from "./goals/service.ts";
 import { createIdentity } from "./identity/service.ts";
 import { createLedger } from "./ledger/service.ts";
+import { createMemories } from "./memory/service.ts";
 import { createObservations } from "./observations/service.ts";
 import { createReports } from "./reports/service.ts";
 import { createRewards } from "./rewards/service.ts";
@@ -56,6 +57,11 @@ export function createStore(
     },
   });
   const getUser = identity.getUser;
+  const memories = createMemories(db, {
+    clock,
+    requireUser: getUser,
+    transaction,
+  });
   const today = (id: string) => dateInZone(clock(), getUser(id).timezone);
   const feedback = createFeedback(db, { requireUser: getUser, clock });
   const dataExport = createDataExport(db, { clock });
@@ -96,6 +102,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    memories,
     readiness() {
       const state = inspectMigrationState(db);
       if (state.pending.length) throw new Error("Database requires migration");

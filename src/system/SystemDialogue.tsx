@@ -113,6 +113,10 @@ export default function SystemDialogue({
         </h2>
         <span className="muted small-text">你的成长伙伴</span>
       </div>
+      <p className="muted small-text">
+        对话不会自动成为事实。AI 可提出待确认候选，
+        <a href="#settings">管理长期记忆</a>。
+      </p>
       <div
         className="system-message-list"
         ref={list}

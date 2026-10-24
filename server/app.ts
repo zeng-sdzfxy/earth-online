@@ -4,6 +4,7 @@ import type { FeatureKey } from "../src/system/contracts.ts";
 import { DomainError } from "./domain/error.ts";
 import { tokenFrom } from "./http/contracts.ts";
 import { registerGrowthRoutes } from "./http/growth.ts";
+import { registerMemoryRoutes } from "./http/memory.ts";
 import { registerIdentityRoutes } from "./http/identity.ts";
 import { registerSystemRoutes } from "./http/system.ts";
 import type { Store } from "./store.ts";
@@ -160,6 +161,7 @@ export function createApp(
   app.use("/api/skills", requireFeature("skills"));
   app.use("/api/attributes", requireFeature("growth"));
   registerSystemRoutes(app, system);
+  registerMemoryRoutes(app, store, system);
   registerGrowthRoutes(app, store);
   app.use("/api", (_req, _res, next) =>
     next(new DomainError("接口不存在", 404)),

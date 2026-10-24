@@ -244,3 +244,12 @@ HTTP 拆分 http/contracts.ts（请求校验）、identity.ts、system.ts、grow
 M013 在 server/recovery/service.ts 与 sqlite_snapshot.py 实现一致性快照/加密/校验/新目录恢复；使用 Python 3.11+ 标准库进行内存 SQLite online backup/serialize，Node 执行 scrypt/AES-GCM，不引入第三方 Python 依赖，不产生临时明文库。脚本 scripts/recovery.ts 是本机管理入口，密码从遮蔽终端或显式 stdin 读取，不放命令参数/环境，不接入网页恢复权限。当前 schema v5、64 MiB 限制、无附件/模型密钥/密码重设/自动切库。
 
 运行审计是数据库旁的脱敏 JSONL；管理审计在包/目标的父目录，尚非防篡改集中审计。/api/ready 是只读版本与核心表查询，health 保留原语义；不借此宣称磁盘可写/真实模型/生产可用。恢复写入失败保留现场，无删除/覆盖/自动回滚切换。M014 通过恢复后的真实 HTTP/页面与各模块全面回归收口，M015 暂不实施，下一阶段 AI 与长期记忆。
+
+
+## A004 记忆边界（2026-10-24）
+
+`server/memory/service.ts`拥有候选/确认/纠正/停用/删除、来源校验、数量限制、到期判断与上下文撤回；store仅组合，`server/http/memory.ts`接现有会话/同源保护。`src/memory/MemoryPanel.tsx`在设置中提供独立管理，系统对话提供入口；不把删除功能按等级封印。
+
+AIProvider/百炼、流式传输及奖励账本沿用既有实现。SystemService按dialogue/assessment/tasks读取记忆，以带ID/kind/确认/有效期的结构化数据传入，系统指令明确它们是数据、推断仍是推断。评估/任务生成前后的token复核防止撤回期间保存旧结果。自动提取是独立best-effort请求，仅从本次完整对话的宿主原文提出候选；同步记账或异步模型失败均不改变已完成回复，迟到结果按generation拒绝。
+
+当前采用最多40条生效项直接注入，没有嵌入、向量搜索、自动合并冲突或后台事实晋升。授权变化/到期会把旧消息排除出后续模型上下文，界面历史保留；任务/复盘上下文不发送旧AI画像的总结/理由原文，用户已确认的主线与历史数值仍保留。原始问答/当前消息继续是本次功能输入，不能把删除记忆解释为删除所有来源数据。已保存/已批准的结果不会自动重算；相同问卷的既有幂等缓存仍保持。

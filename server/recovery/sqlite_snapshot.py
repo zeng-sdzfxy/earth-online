@@ -10,16 +10,18 @@ def validate(db):
     if db.execute("PRAGMA foreign_key_check").fetchall():
         raise ValueError("Foreign key check failed")
     versions=[row[0] for row in db.execute("SELECT version FROM schema_versions ORDER BY version")]
-    if versions!=list(range(1,6)):
-        raise ValueError("Only current schema v5 is supported")
+    if versions not in (list(range(1,6)),list(range(1,7))):
+        raise ValueError("Only schema v5 and v6 are supported")
     names=[row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
     required={'users','sessions','schema_versions','tasks','completions','ledger','observations','system_profiles'}
+    if versions[-1]==6:
+        required.update({'memory_items','memory_context'})
     if not required.issubset(names):
         raise ValueError("Missing core tables")
     quote=lambda name:'"'+name.replace('"','""')+'"'
     counts={name:db.execute('SELECT COUNT(*) FROM '+quote(name)).fetchone()[0] for name in names}
     totals=db.execute("SELECT COALESCE(SUM(exp),0),COALESCE(SUM(coins),0),COALESCE(SUM(practice),0) FROM ledger").fetchone()
-    return {'schemaVersion':5,'tables':counts,'ledger':{'exp':totals[0],'coins':totals[1],'practice':totals[2]},'attachments':'not-supported','ownerCredential':'excluded','accountRecovery':'original-password'}
+    return {'schemaVersion':versions[-1],'tables':counts,'ledger':{'exp':totals[0],'coins':totals[1],'practice':totals[2]},'attachments':'not-supported','ownerCredential':'excluded','accountRecovery':'original-password'}
 
 try:
     mode=sys.argv[1]

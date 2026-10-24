@@ -339,3 +339,14 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 所有测试服务已退出，最终只有3000正式预览监听。未删文件/数据库/历史，未清空账号、改密码/等级/密钥、push或部署。尚未替用户创建正式加密备份或选择备份密码，没有切换正式库；原每日调度按既有规则运行。
 - M012必要内置模块边界与本阶段退出条件已达到，之前M012-14～17合并本轮收尾，不再作为开发阻塞；X005插件等长期能力保留未来状态。M013开发/隔离演练和M014自动验收交付已完成，用户人工确认仍待完成。完整原需求的长期功能、真实模型质量、低端设备性能、无障碍全面审计、异地/生产恢复及HTTPS未由本轮认证。
 - 已知范围：Node22/Python3.11+，当前schema v5、数据库64 MiB上限；备份仅当前完整SQLite，无附件/模型密钥/忘记密码重设/自动调度或自动切换，JSONL非防篡改平台。详情 DEPLOYMENT.md M013 章节。下一阶段复核A001后推进AI与授权长期记忆，M015仍需另行授权，不是第二阶段本地开发的前置。
+
+
+## A004 最终验证（2026-10-24，优先于历史记录）
+
+- 基线4cb04dc/Git干净/正式3000正常；137项基线复跑通过。先新增测试，初次2/2失败为缺记忆模块；中间错误和修正见PROGRESS。所有新测试用内存或UUID独立库/模拟模型，不读正式凭证、不做真实模型消费、整库哈希或旧checkout对比。
+- 最终 `npm test` **149/149**，artifacts/a004/tests-verified.log。新增12项覆盖候选/确认/推断、用途、精确到期、并发revision、纠正/删除、原消息保持、HTTP鉴权/跨站/导出/日志、自动候选故障与同步记账故障隔离、撤回期间旧响应/迟到提取拒绝、跨重启UTC提取上限、重开和加密恢复、旧v5包兼容、评估/任务/复盘用途。
+- `npm run build`（含tsc）、`npm run format:check`通过，build-verified.log/format-verified.log；原Three.js 522.51 kB构建提示保留，不能据此声称低端性能已验收。文档检查通过（13份必需文档/63项需求/链接），新增Python脚本AST与git diff --check通过；历史v1–v5 schema冻结断言仍保留，只更新“当前最新版本”为v6及导出新增表期望。
+- `python tests/mvp_browser_suite.py` 原13组全部通过，regression.log及artifacts/mvp-closeout/browser-suite.json：system/identity/skills/rewards/achievements/reports/observations/personal-data/streaming/restored/awakening NONE/D/S；各pageErrors=[]。
+- 新增 `tests/memory_browser.py` **13项通过、pageErrors=[]**，artifacts/a004/browser-final.log与browser/result.json。覆盖LV1空状态、手动确认/用途/有效期、授权对话、自动推断与本人来源、纠正重确认、停用、永久/自定时间、刷新、手机、二次删除、导出保留原消息、到期和提取失败不破坏对话。desktop-memory.png展开表单及mobile.png已查看并修复纵向checkbox和面板内边距。首轮select标签含选项文字导致精确定位失败，补明确aria-label；到期首轮推进100天也使7天会话失效，隔离测试重新登录后通过，没有改产品会话规则。
+- 正式服务已刷新：http://127.0.0.1:3000/#settings。preview.log确认迁移前backup；health=ok/systemReady=true，ready=ready/schemaVersion=6，initialized=true。Chromium只读登录页无异常/失败响应，formal-ui.json/formal-login.png；未登录/重复注册/发奖/发任务/写测试反馈。测试服务核对进程身份后停止，仅保留3000。面板打开返回queued，实际页面已单独验证。
+- 本轮未清空账号、改密码/等级/密钥、删除文件或Git历史、push/部署，也没有正式恢复切库。原每日调度依既有规则运行。真实模型候选与敏感分类/引用准确度、真实评估质量和用户人工验收未完成；累计费用预算仍不是已实现能力。

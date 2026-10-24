@@ -1,4 +1,5 @@
 import { ArrowDownToLine, LogOut, ShieldCheck } from "lucide-react";
+import { MemoryPanel } from "../memory/MemoryPanel.tsx";
 
 import type { PageProps } from "./contracts.ts";
 export function SettingsPage({
@@ -79,6 +80,7 @@ export function SettingsPage({
           </button>
         </div>
       </section>
+      <MemoryPanel />
     </>
   );
 }

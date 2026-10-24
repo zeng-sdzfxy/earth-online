@@ -23,6 +23,7 @@ const tables = [
   "talent_growth",
   "talent_challenges",
   "talent_challenge_steps",
+  "memory_items",
 ];
 
 export function createDataExport(
