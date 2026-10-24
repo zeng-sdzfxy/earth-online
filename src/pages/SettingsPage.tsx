@@ -1,3 +1,4 @@
+import { UsagePanel } from "../ai/UsagePanel.tsx";
 import { ArrowDownToLine, LogOut, ShieldCheck } from "lucide-react";
 import { MemoryPanel } from "../memory/MemoryPanel.tsx";
 
@@ -80,6 +81,7 @@ export function SettingsPage({
           </button>
         </div>
       </section>
+      <UsagePanel />
       <MemoryPanel />
     </>
   );

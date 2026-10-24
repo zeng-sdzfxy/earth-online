@@ -149,6 +149,13 @@ export function createApp(
     res.locals.userId = user.id;
     next();
   });
+  app.get("/api/ai/usage", (_req, res) => {
+    try {
+      res.json(provider.usageSummary?.() ?? { available: false });
+    } catch {
+      res.status(503).json({ error: "费用统计暂不可用，请稍后刷新。" });
+    }
+  });
   const requireFeature =
     (feature: FeatureKey): express.RequestHandler =>
     (_req, res, next) => {

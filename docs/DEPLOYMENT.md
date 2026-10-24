@@ -170,3 +170,25 @@ M013加密工具现支持v5和v6，命令/密码传递/新目录恢复边界保�
 最新schema v8，启动先保存before-v8副本，再同事务追加三表，不改账号/密码/等级/记忆期限。M013备份兼容v5–v8，仍Node22/Python3.11+、64MiB、新目录恢复、原密码/会话保留、不含模型密钥、不切正式库。
 
 正式入口http://127.0.0.1:3000/#reports，成长报告内弱点扫描LV3。独立模拟启动：npm run build后，node --import tsx tests/weakness_browser_server.ts --preview；http://localhost:3118/#reports，密码Weakness-preview-2026，隔离UUID数据库与模拟模型，不加载正式密钥。每次启动新夹具，旧文件保留；不用于评价真实模型质量或正式成长。localhost与正式127.0.0.1分开cookie，不覆盖正式登录。M015上线仍暂不执行。
+
+
+## A001 本机模型配置和费用记录（2026-10-24，最新）
+
+用户确认只统计费用并提醒，不因金额阻断AI。模型密钥仍使用原.data/owner-model.dpapi，下面命令不接受密钥。普通网页宿主只看费用统计，不显示供应商配置。默认模型/地域/超时/输出参数保持原值；本轮没有保存真实配置文件或自动换模型，单价与提醒金额默认null，待所有者填写。
+
+在仓库根目录执行：
+
+```powershell
+node --import tsx scripts/model-settings.ts example
+node --import tsx scripts/model-settings.ts show .data/model-settings.json
+# 把example的JSON内容另存到自选candidate.json，编辑非敏感参数后先校验：
+node --import tsx scripts/model-settings.ts validate .data/model-settings.json candidate.json
+# 明确要应用该配置时再执行，之后重启本地服务：
+node --import tsx scripts/model-settings.ts save .data/model-settings.json candidate.json
+```
+
+show在文件缺失时只显示默认值，不创建文件；validate不写文件，save严格校验、写同目录临时文件再原子替换（失败临时文件可能留存，不删除现有目标）。目标父目录须已存在。参数：region=beijing/singapore/hongkong/virginia、model、timeoutMs=1000–180000、jsonMaxTokens/streamMaxTokens=16–32768、temperature=0–2、enableThinking；inputCnyPerMillion/outputCnyPerMillion单位CNY/百万tokens，null表示未知；monthlyReminderCny为正数或null，null不提醒。jsonMaxTokens同时用于非流式chat。价格需本人据实际模型/地域合同填写，不内置猜测；模型/JSON/思考参数兼容性和地域凭证可用性需实际验证，不能跨地域默认为通用密钥。配置重启生效，凭证加载不会覆盖所选模型。
+
+费用库位于业务库同目录model-usage.sqlite；独立于业务schema v8和奖励账本，只保留运维元数据，无业务正文或密钥。按UTC月/自启用累计，历史不补算，单价改变不重算旧调用。不计缓存优惠/阶梯/额外工具费/其他客户端消费，以供应商账单为准。没有强制上限、自动价格更新或后台费用推送，打开设置并刷新查看提醒。未知费用不参与已知估算总额。
+
+M013业务加密备份及个人JSON不包含model-usage.sqlite或model-settings.json。若需保存完整运维记录，可停止服务后另行复制这两个非密钥文件到本人控制的备份位置；不要把它们误认为已包含在业务恢复中。模型凭证仍不在业务包中。本轮测试临时数据与进程按新授权清理，验证日志/截图保留，真实数据和原预览不纳入测试垃圾清理。

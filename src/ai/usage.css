@@ -1,0 +1,20 @@
+.usage-panel {
+  margin-top: 24px;
+  padding: 24px;
+}
+.usage-panel .panel-heading {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.usage-panel > p {
+  line-height: 1.8;
+  margin: 12px 0;
+}
+.usage-panel .setting-row {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+.usage-panel .tag {
+  display: inline-block;
+  margin-top: 10px;
+}

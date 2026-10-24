@@ -362,3 +362,10 @@ scan输出含summary/limitations和最多5项findings{id,title,observation,refs,
 候选1–5项、每项5–120分钟、方向/难度/总预算/不重复已完成行动由既有schema和publisher再次验证；只替换今日未完成系统任务，不改主线/已完成记录/奖励规则，不立即发奖。批准前目标日期/任务/主线/相关天赋变化或记忆授权过期/撤回，409拒绝并要求重新生成。用户必须看到具体任务/时长/理由后再批准，AI不直接执行。
 
 每UTC日最多保存5次扫描和5个候选，失败不计次，不能当作累计费用预算。空窗口400；窗口预筛超过500任务/1000有效完成/500自评413且不截断分析；非法输入400、未知或非本人404、旧版本/重叠/过时409、额度429、模型未连接503或上游/结构异常502。相同请求键和范围重试复用原结果，跨范围复用键409；模型失败不影响任务或原记录。
+
+
+## A001 费用统计只读接口（2026-10-24，最新）
+
+GET /api/ai/usage：沿用会话认证，未登录401，不受等级限制。provider未启用记录返回{available:false}；读取故障503固定中文提示，无内部路径/SQL。成功返回available/monthKey/timezone=UTC/month/total/monthlyReminderCny/reminderReached/degraded/firstRecordedAt；month与total含calls/estimatedCny/priced/unknown/failed/pending/inputTokens/outputTokens。monthlyReminderCny可null；reminderReached只提醒，不能触发阻断。
+
+费用按请求开始的UTC月份归属，金额为已知项之和，未知不等于0费用；pending也计unknown。接口不返回逐次模型名/地域、提示词、回复、个人内容、凭证或本机路径；不触发外部模型/业务写入。网页没有修改模型配置的API。provider契约增加可选usageSummary，旧mock明确available=false；所有真实json/chat/chatStream复用统一计量。

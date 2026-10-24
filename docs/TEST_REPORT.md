@@ -374,3 +374,21 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 正式v8：preview.log确认before-v8副本已保存，health=ok/systemReady=true、ready=ready/schemaVersion=8、initialized=true；Chromium登录页只读检查pageErrors=[]/failedResponses=[]，formal-ui.json/formal-login.png，没有登录/初始化正式账号或写业务测试。原每日调度依既有规则运行，验证未主动调用真实模型。
 - localhost:3118独立--preview入口和LV3登录已验（demo-ui.json），合成数据/mock、固定独立演示标记，不加载正式库/所有者密钥；页面工具返回queued，实际页面已另验。仅保留3000正式、原3117演示和新3118演示，其他测试服务已退出；不为更新本任务停止原演示。
 - 未清空账号/改密码等级/密钥、删除文件/历史、push/部署，未做整库哈希或旧checkout对比。A001累计费用/完整配置、A002人格/清理、A006报告仍未完成，真实模型质量/用户验收/生产与无障碍全面验证不由模拟检查证明。
+
+
+## A001 验证证据（2026-10-24，最新）
+
+- 起点d110654，Git干净，正式3000 ready v8，原3117/3118在运行；基线174/174（artifacts/a001/baseline.log）。Skill工具/项目技能目录缺失，按AGENTS回退先测试/实现/验证。
+- 新增tests/model-meter.test.ts 14项：配置请求参数/凭证加载不覆盖配置、费用公式/原单价快照/重复结算、提醒不阻断/并发、未知用量/缺价格/非法tokens、流式usage与中断/消费者停止、无配置不发请求、在途重启与UTC跨月、配置原子替换/CLI校验与保存、错误配置下普通任务、计量故障不阻断且degraded、HTTP登录/聚合投影/脱敏。全量188/188，tests-final.log；没有改旧业务断言。
+- red.log保留缺模块首败；type-initial.log保留编辑脚本GBK解码失败导致缺方法，UTF-8补接线后类型通过。build-final.log通过，Three.js原522.51kB提示保留。format:check包含新管理CLI，最终结果见format-verified.log。
+- 原13组python tests/mvp_browser_suite.py全部通过（regression.log），包括系统/身份/技能/奖励/成就/报表/自评/导出/流式/独立恢复与NONE/D/S觉醒；每组pageErrors=[]。
+- 新usage_browser.py最终11项、pageErrors=[]（browser-verified.log、browser/result.json），覆盖明确模拟标记/未登录拒绝、LV1设置、已知/未知及非阻断提醒、提醒后继续调用、失败与业务数据不变、无正文密钥投影、刷新保留、手机无横向溢出、UTC跨月总额保留、读取错误和恢复。desktop.png/mobile.png已查看。初次标题定位重复和测试助手Windows遗留子进程造成旧夹具复用均保留日志；核对3119身份后停止，使用新UUID独立库重跑最终通过。
+- 流式include_usage字段已对照[阿里云官方流式文档](https://www.alibabacloud.com/help/en/model-studio/stream)，仅请求标准用量；供应商实际账单、缓存/阶梯/优惠/附加工具费不由简单token单价估算覆盖。
+- 业务测试全部内存或独立合成数据；本轮末段获用户明确授权后才补真实模型低输出连通验证，结果另记下文。未向正式业务库写入测试记录，不做整库哈希/旧checkout对比，不改原密钥/等级/密码，不push或部署。
+
+
+A001最终预览/真实验证/清理收口：正式3000已加载本轮实现，health=ok/systemReady=true、ready v8、initialized=true；仅只读登录页，pageErrors=[]/failedResponses=[]，未登录或向正式库写测试业务。独立localhost:3119干净模拟登录通过，密码Usage-preview-2026、合成LV1与固定mock，原3117/3118保留。面板打开queued，实际Chromium页面另验，formal-ui.json/demo-ui.json/preview-verified.log留证。
+
+用户随后允许真实模型测试：固定无个人数据提示、输出上限64，共5次请求。首次chat/JSON成功，首次stream失败（real-smoke-first.json）；脱敏诊断HTTP200、DONE和usage均有（real-stream-diagnostic.json），再经统一计量stream复验成功（real-stream-retry.json，输入20/输出1 tokens）。首败原因未确定，不能声称已永久修复网络/上游。单价未设，真实费用未知，非免费结论，真实语义质量仍未验收。未修改现有配置文件/原密钥或自动切模型。
+
+按本轮清理授权，核验绝对路径/本轮创建时间后删除52个临时目标/68个文件（旧UUID夹具、临时meter/settings/invalid库及合成伪凭证），残留目标0；当前演示库、正式数据、原密钥、验证日志/截图保留。已停核实身份的旧3119测试子进程，仅保留3000正式、原3117/3118及新3119可用预览。cleanup-plan/result.json留证。文档检查13份/63项/本地链接通过，最终格式/build/git检查见对应日志；提交摘要展示后本地commit，最终SHA以git log和交付消息为准，不push/部署。

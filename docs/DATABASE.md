@@ -285,3 +285,12 @@ v8只追加weakness_scans、weakness_feedback、weakness_proposals三表，正�
 批准在事务内复核相关目标和记忆令牌，通过原issueQuests发布保存的具体候选；任务/批次/成功消息/候选状态同事务，失败完整回滚，重复批准不重复发布。取消或修改判断不自动回滚已批准历史。记忆撤回/过期阻止新使用和未批候选，旧报告仍按当时快照供查看/导出，不自动重写或作为当前事实。
 
 memory purposes扩展weakness，需本人逐条另勾选，最多4种用途；原JSON授权不变，永久仍NULL。导出version=1业务allowlist新增三表，共26表；完整加密库30表。恢复工具兼容v5–v8，仍恢复到新目录；保留原密码/会话/历史，不自动切正式库或携带模型密钥。
+
+
+## A001 独立费用运维库（2026-10-24，最新）
+
+业务数据库仍schema v8，无业务迁移/新表/历史重算。正常服务在业务库同目录创建model-usage.sqlite（独立SQLite），只有model_calls：id、started_at、finished_at、kind、model、region、input_rate、output_rate、input_tokens、output_tokens、cost_cny、status(pending/succeeded/failed)。不存user_id/提示词/回复/聊天/记忆/密钥；只用于本机所有者费用运维，不发给模型。
+
+调用前插pending；回包/异常/取消在finally按id仅结算一次，原单价快照不重算。输入输出tokens均为非负安全整数、两单价均配置才估算，公式(tokens_in*rate_in+tokens_out*rate_out)/1e6；否则cost_cny=NULL。价格单位CNY/百万tokens。HTTP请求成功与后续AI业务结构验证是不同层，成功传输但业务验证失败仍可能有费。pending在重启后保留未知，不假称上次调用免费或成功；跨月按started_at UTC聚合。
+
+写记录失败不阻断AI，本进程degraded提示统计不完整；读故障503、创建失败available=false。没有自动删除/轮转；用户本轮授权仅清理测试临时库，不自动清理真实费用历史。运维库/模型设置独立于业务JSON和M013加密备份，业务恢复不恢复或重置外部运维库；不把业务恢复说成完整费用恢复。

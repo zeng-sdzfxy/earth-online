@@ -2,6 +2,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
+import { loadModelSettings } from "../ai/settings.ts";
+import { ModelMeter } from "../ai/meter.ts";
+import type { ModelSettings } from "../ai/settings.ts";
 import { BailianClient } from "./bailian.ts";
 const run = promisify(execFile);
 export function windowsPowerShellEnvironment(
@@ -44,14 +47,38 @@ export async function decryptOwnerCredential(path: string) {
 }
 export async function createOwnerProvider(
   path = resolve(".data/owner-model.dpapi"),
+  options: { settingsPath?: string; meterPath?: string } = {},
 ) {
-  const provider = new BailianClient();
+  let settings: ModelSettings | undefined,
+    invalid = false;
+  try {
+    settings = loadModelSettings(
+      options.settingsPath ?? resolve(".data/model-settings.json"),
+    );
+  } catch {
+    invalid = true;
+    console.error(
+      "Model settings invalid; AI disabled until corrected and restarted.",
+    );
+  }
+  let meter: ModelMeter | undefined;
+  if (options.meterPath)
+    try {
+      meter = new ModelMeter(options.meterPath);
+    } catch {
+      console.error(
+        "Model accounting unavailable; costs will not be fully recorded.",
+      );
+    }
+  const provider = new BailianClient(fetch, { settings, meter });
+  if (invalid) provider.disableConfiguration();
   let stamp = 0,
     busy = false;
   const refresh = async () => {
     if (busy) return;
     busy = true;
     try {
+      if (invalid) return;
       const info = await stat(path);
       if (info.mtimeMs !== stamp) {
         const key = await decryptOwnerCredential(path);
@@ -67,5 +94,11 @@ export async function createOwnerProvider(
   await refresh();
   const timer = setInterval(() => void refresh(), 2000);
   timer.unref();
-  return { provider, close: () => clearInterval(timer) };
+  return {
+    provider,
+    close: () => {
+      clearInterval(timer);
+      meter?.close();
+    },
+  };
 }

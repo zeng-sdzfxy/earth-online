@@ -49,7 +49,9 @@ if (
   throw new Error(
     "First setup on a public listener requires SETUP_TOKEN of at least 20 characters.",
   );
-const ownerModel = await createOwnerProvider();
+const ownerModel = await createOwnerProvider(undefined, {
+  meterPath: resolve(dirname(databasePath), "model-usage.sqlite"),
+});
 const app = createApp(store, {
   aiProvider: ownerModel.provider,
   audit: (event) =>
