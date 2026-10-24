@@ -5,6 +5,7 @@ import { DomainError } from "./domain/error.ts";
 import { tokenFrom } from "./http/contracts.ts";
 import { registerGrowthRoutes } from "./http/growth.ts";
 import { registerMemoryRoutes } from "./http/memory.ts";
+import { registerDecisionRoutes } from "./http/decision.ts";
 import { registerIdentityRoutes } from "./http/identity.ts";
 import { registerSystemRoutes } from "./http/system.ts";
 import type { Store } from "./store.ts";
@@ -160,6 +161,8 @@ export function createApp(
   app.use("/api/rewards", requireFeature("rewards"));
   app.use("/api/skills", requireFeature("skills"));
   app.use("/api/attributes", requireFeature("growth"));
+  app.use("/api/decisions", requireFeature("decision"));
+  registerDecisionRoutes(app, store, provider);
   registerSystemRoutes(app, system);
   registerMemoryRoutes(app, store, system);
   registerGrowthRoutes(app, store);

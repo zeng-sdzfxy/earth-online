@@ -350,3 +350,15 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 新增 `tests/memory_browser.py` **13项通过、pageErrors=[]**，artifacts/a004/browser-final.log与browser/result.json。覆盖LV1空状态、手动确认/用途/有效期、授权对话、自动推断与本人来源、纠正重确认、停用、永久/自定时间、刷新、手机、二次删除、导出保留原消息、到期和提取失败不破坏对话。desktop-memory.png展开表单及mobile.png已查看并修复纵向checkbox和面板内边距。首轮select标签含选项文字导致精确定位失败，补明确aria-label；到期首轮推进100天也使7天会话失效，隔离测试重新登录后通过，没有改产品会话规则。
 - 正式服务已刷新：http://127.0.0.1:3000/#settings。preview.log确认迁移前backup；health=ok/systemReady=true，ready=ready/schemaVersion=6，initialized=true。Chromium只读登录页无异常/失败响应，formal-ui.json/formal-login.png；未登录/重复注册/发奖/发任务/写测试反馈。测试服务核对进程身份后停止，仅保留3000。面板打开返回queued，实际页面已单独验证。
 - 本轮未清空账号、改密码/等级/密钥、删除文件或Git历史、push/部署，也没有正式恢复切库。原每日调度依既有规则运行。真实模型候选与敏感分类/引用准确度、真实评估质量和用户人工验收未完成；累计费用预算仍不是已实现能力。
+
+
+## A003 最终验证（2026-10-24，优先于历史记录）
+
+- 起点5947ea3、Git干净，复核AGENTS/交接和正式3000；A004永久选项/NULL已有，不重复实现。按先测试保存决策测试，首跑缺模块失败，artifacts/a003/red.log；4项初测及类型通过，补为11项业务/HTTP/恢复测试。首轮全量143/158的15项失败均为最新schema/导出期望仍v6；保留v1–v5冻结schema与业务断言，只更新当前版本/新增表期望，随后全量通过。页面修改条件后textarea标签的名称含已有文字导致精确定位失败，补显式aria-label后页面通过。
+- 最终 `npm test` **160/160**，tests-final.log；决策11项覆盖完整逐方案输出、immutable版本/重试/旧键范围冲突、LV20/非法输入/无模型、模型缺项/ID错误/额外行动字段拒绝、并发锁/失败恢复/私密上下文排除、HTTP会话/同源/归属/脱敏、保存故障回滚、跨重启/加密恢复、v6备份含永久记忆升级v7、每日成功上限与缓存重试、生成中权限变化、并发修订拒绝旧结果。11项最后增断言复跑decision-final.log通过，未改旧业务断言。
+- `npm run build`（含tsc）、`npm run format:check`通过：build-final.log、format-final.log。原Three.js 522.51 kB提示保留，不认定低端性能完成。文档（13份/63项/链接）、Python AST与git diff --check通过；输出文件均在artifacts/a003。
+- 原13组 `python tests/mvp_browser_suite.py` 全部通过，regression.log及artifacts/mvp-closeout/browser-suite.json，pageErrors=[]；含system/identity/skills/rewards/achievements/reports/observations/personal-data/streaming/restored/NONE/D/S。
+- 新 `tests/decision_browser.py` **14项通过、pageErrors=[]**，browser-second.log与browser/result.json：低等级封印/解锁、2–5方案编辑、四类分析/假设/未知/条件、相同请求不重复、V1/V2输入结果、刷新历史、手机局部滚动、故障保留输入/无残版、证据不足无强推、无任务/奖励/主线变化、导出安全、离线历史、永久记忆确认后刷新。desktop-result.png/mobile-result.png已查看。
+- 正式刷新为v7：preview.log记录迁移前backup，health=ok/systemReady=true、ready=ready/schemaVersion=7、initialized=true；Chromium只读登录页无异常或失败响应，formal-ui.json/formal-login.png，未登录或对正式账号做业务操作。一次验证脚本把viewport传错new_page接口，改至new_context后重新通过；不是产品错误。
+- 独立--preview服务http://localhost:3117/#decision已验证模拟标记、LV20登录和模型mock可用，demo-ui.json/demo-entry.png；localhost与正式127.0.0.1使用不同cookie主机，避免演示登录覆盖正式cookie。该夹具UUID数据/合成等级与模拟模型，不加载正式数据/所有者凭证。只保留3000正式和3117独立演示，其他测试服务已退出；面板打开queued，实际页面另验。
+- 所有测试/恢复均隔离，没有整库哈希/旧checkout对比、删除文件/历史、清空或重复注册正式账号、修改密码/等级/密钥、push或部署。验证未主动调用真实模型，原每日调度依既有规则运行。真实质量/累计费用/完整无障碍与人工验收不在这些模拟证据中。

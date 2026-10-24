@@ -136,6 +136,8 @@ test("version-one export retains business history and excludes all authenticatio
       "talent_challenges",
       "talent_challenge_steps",
       "memory_items",
+      "decision_cases",
+      "decision_versions",
     ]);
     const tasks = result.tables.tasks as { archived: number }[];
     assert.equal(tasks[0].archived, 1);

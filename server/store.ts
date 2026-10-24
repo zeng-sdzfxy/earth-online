@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Dashboard } from "../src/shared.ts";
 import { createAchievements } from "./achievements/service.ts";
 import { createDataExport } from "./data-export/service.ts";
+import { createDecisions } from "./decision/repository.ts";
 import { inspectMigrationState, migrateDatabase } from "./db/migrations.ts";
 import { dateInZone } from "./domain/rules.ts";
 import { createFeedback } from "./feedback/service.ts";
@@ -57,6 +58,11 @@ export function createStore(
     },
   });
   const getUser = identity.getUser;
+  const decisions = createDecisions(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
   const memories = createMemories(db, {
     clock,
     requireUser: getUser,
@@ -102,6 +108,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    decisions,
     memories,
     readiness() {
       const state = inspectMigrationState(db);

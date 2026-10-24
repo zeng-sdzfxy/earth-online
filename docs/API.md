@@ -324,3 +324,20 @@ HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/�
 错误：未登录401、跨站403、格式/用途/过期日期400、未知或非本人记忆404、旧revision或生成期间授权改变409、数量上限429。源消息不允许引用模型回复冒充用户陈述。纠正后重新确认，确认inference不会改变kind。
 
 现有对话完成后后台从本条宿主消息提出最多3条候选，不扫描旧聊天，失败不影响完整回复；每UTC日最多3次提取，重启计数保留。正常对话、初始/后续评估、任务发布/调整和路线复盘只得到对应用途的未过期已确认项。模型返回后复核授权版本/有效期，变化则拒绝保存本次结果；流式已显示文本可能无法收回。
+
+
+## A003 智能决策（2026-10-24）
+
+现有会话认证、JSON/同源写请求和no-store保持，以下全部路由要求LV20。服务内部生成前/保存前复核等级，不改宿主等级。模型凭证继续只由所有者管理。
+
+| 方法 | 路径 | 契约 |
+| --- | --- | --- |
+| GET | /api/decisions | {items,aiReady}；items最近100个问题的最新版本摘要（id/question/version/createdAt） |
+| GET | /api/decisions/:id | {decisionId,versions}，本人案例全部版本倒序；未知/非本人404 |
+| POST | /api/decisions/analyze | {question,options:[{id,title,description}],constraints,horizon,values,requestKey,decisionId?,baseVersion?}；修订时两可选字段必须同时有值 |
+
+输入：question≤300字；2–5方案，id为option-1～5且唯一，title≤80字且不重复、description≤1000字；constraints≤1500、horizon≤120、values≤800，均非空（可明确填写未知）；requestKey为UUID，baseVersion正整数。未知字段拒绝。
+
+成功返回{id,decisionId,version,requestKey,input,result,model,createdAt}。result为summary、assumptions、unknowns、每方案advantages/disadvantages/risks/longTermImpact、recommendation{optionId或null,conditions,reason,nextSteps}。每列表1–5条，逐条≤500字；方案ID须与输入恰好对应且排序一致，未知额外行动字段拒绝。未达到结构契约返回502，不保存残版；允许证据不足不推荐。
+
+401未登录、403未达LV20/跨站、400无效请求、404未知案例、409生成重叠/旧版本/复用键冲突、429当前UTC日10个成功分析上限、503模型未连接、502上游失败或结果无效。相同请求成功重试不再请求模型、不增加版本；保存事务内再次检查版本、去重和次数。无AI执行/应用方案/发奖路由，不自动读聊天或记忆；当前本次用户输入会发送到既有模型。

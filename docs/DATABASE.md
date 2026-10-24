@@ -262,3 +262,13 @@ M013 加密包以 SQLite online backup 的完整内存镜像保存全部表及 s
 - `memory_context`：user_id、generation、fingerprint、cutoff、suggestion_day、suggestion_count。fingerprint仅含授权版本/ID，不存正文；授权变化或到期后重新取模型上下文时截断旧消息上下文，原始消息仍供界面查看。后台提取每UTC日最多3次，失败计次，次数跨重启保留；不等于全模型累计费用预算。
 - 删除是按本人ID和revision逻辑删除当前记忆行，立即退出查询/导出/检索；同步增加generation，使迟到候选/旧模型请求不能再次保存。无向量索引或外部记忆库。原始聊天、已保存/批准的评估/计划、旧备份保留；不承诺磁盘/WAL安全擦除，也不自动改写已经执行的业务历史。
 - 单用户最多100条记忆、40条当前生效记忆。个人JSON仍version=1，业务allowlist追加memory_items（21张业务表），不导出memory_context/密码/会话/密钥。完整加密备份包含v6全部25张表。备份工具兼容v5/v6，旧v5包恢复后保持v5，正常启动时再升v6。
+
+
+## A003 决策版本 / schema v7（2026-10-24）
+
+v7只追加`decision_cases`和`decision_versions`，不改v1–v6表/用户/密码/等级/奖励和记忆有效期。正常启动沿用迁移前online backup，备份名before-v7；迁移仍同事务可回滚。
+
+- decision_cases：id、user_id、created_at；(id,user_id)唯一。
+- decision_versions：id、user_id、decision_id、version、request_key、input_json、result_json、model、created_at；(decision_id,user_id)复合外键约束归属，(decision_id,version)和(user_id,request_key)唯一。输入和输出为完整快照，追加新版本，不覆盖旧版本。
+- 相同请求键/规范化输入/修订范围重试复用已存结果；换条件/范围复用键409。版本号在事务内复核，旧baseVersion不能覆盖新分析。首次案例和首版同事务写入，失败不留下空案例；生成失败不写库，前端保留本次未保存输入。每UTC日最多10个成功保存版本，失败不计数；此限制不是全模型累计费用预算。
+- JSON导出仍version=1，allowlist增加两表，共23张业务表；不导出密码/会话或memory_context。完整加密备份27表，工具兼容v5/v6/v7；旧包恢复后保持原版本，正常应用启动时才升级。永久记忆继续以expires_at=NULL表达，不因升级自动延长/缩短。

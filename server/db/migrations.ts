@@ -93,6 +93,16 @@ export const migrations: readonly Migration[] = [
       CREATE TABLE memory_context(user_id TEXT PRIMARY KEY REFERENCES users(id),generation INTEGER NOT NULL DEFAULT 0,fingerprint TEXT NOT NULL DEFAULT '',cutoff INTEGER NOT NULL DEFAULT 0,suggestion_day TEXT NOT NULL DEFAULT '',suggestion_count INTEGER NOT NULL DEFAULT 0);
     `),
   },
+  {
+    version: 7,
+    name: "versioned decision analysis",
+    up: (db) =>
+      db.exec(`
+      CREATE TABLE decision_cases(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),created_at TEXT NOT NULL,UNIQUE(id,user_id));
+      CREATE TABLE decision_versions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),decision_id TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),request_key TEXT NOT NULL,input_json TEXT NOT NULL,result_json TEXT NOT NULL,model TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(decision_id,user_id) REFERENCES decision_cases(id,user_id),UNIQUE(decision_id,version),UNIQUE(user_id,request_key));
+      CREATE INDEX decision_user ON decision_versions(user_id,created_at);
+    `),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

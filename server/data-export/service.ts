@@ -24,6 +24,8 @@ const tables = [
   "talent_challenges",
   "talent_challenge_steps",
   "memory_items",
+  "decision_cases",
+  "decision_versions",
 ];
 
 export function createDataExport(

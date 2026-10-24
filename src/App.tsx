@@ -17,6 +17,7 @@ import {
   Radar as RadarIcon,
   Settings,
   Sparkles,
+  Scale,
   TrendingUp,
   X,
   Zap,
@@ -30,6 +31,7 @@ import {
 } from "react";
 import { api } from "./api.ts";
 import { Auth } from "./auth/Auth.tsx";
+import { DecisionPage } from "./decision/DecisionPage.tsx";
 import { AchievementsPage } from "./pages/AchievementsPage.tsx";
 import { FeedbackPage } from "./pages/FeedbackPage.tsx";
 import { GrowthPage } from "./pages/GrowthPage.tsx";
@@ -52,6 +54,7 @@ const NAV = [
   { key: "achievements", label: "成就殿堂", icon: Award },
   { key: "rewards", label: "奖励商店", icon: Gift },
   { key: "reports", label: "成长报告", icon: TrendingUp },
+  { key: "decision", label: "智能决策", icon: Scale },
 ] as const;
 type Page = (typeof NAV)[number]["key"] | "feedback" | "settings";
 type ModalKind = "reward" | "assessment" | null;
@@ -329,6 +332,7 @@ export default function App() {
             <ReportsPage {...pageProps} />
           )}
           {page === "feedback" && <FeedbackPage {...pageProps} />}
+          {page === "decision" && !lockedFeature && <DecisionPage />}
           {page === "settings" && <SettingsPage {...pageProps} />}
           <footer className="main-footer">
             <span>
