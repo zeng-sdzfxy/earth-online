@@ -1,0 +1,156 @@
+.weakness-panel {
+  margin-top: 28px;
+  padding: 26px;
+  min-width: 0;
+}
+.weakness-panel h2 {
+  margin: 8px 0 16px;
+  font-size: 21px;
+}
+.weakness-panel h3 {
+  font-size: 16px;
+  margin: 18px 0 12px;
+}
+.weakness-panel h4 {
+  font-size: 13px;
+  margin: 18px 0 8px;
+  color: var(--mint);
+}
+.weakness-controls {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  margin: 22px 0;
+  border: 1px solid #30445d;
+  border-radius: 10px;
+}
+.weakness-controls label {
+  margin: 0;
+}
+.weakness-check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.8;
+}
+.weakness-check input {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  flex-shrink: 0;
+}
+.weakness-controls select {
+  max-width: 260px;
+}
+.weakness-notice {
+  color: var(--mint);
+  padding: 12px 0;
+}
+.weakness-history {
+  padding: 16px 0;
+  border-block: 1px solid #30445d;
+}
+.weakness-history summary,
+.weakness-evidence summary {
+  cursor: pointer;
+  color: #b9d9e8;
+}
+.weakness-history button {
+  display: block;
+  margin: 12px 0;
+  text-align: left;
+}
+.weakness-report {
+  margin-top: 24px;
+}
+.weakness-window,
+.weakness-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.weakness-window {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+.weakness-window h3 {
+  margin: 0;
+  color: #dbe7f8;
+}
+.weakness-summary {
+  font-size: 17px;
+  margin: 18px 0 10px;
+  white-space: pre-wrap;
+}
+.weakness-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 18px 0;
+  color: var(--muted);
+}
+.weakness-facts strong {
+  margin-left: 8px;
+  color: var(--mint);
+  font-size: 20px;
+}
+.weakness-panel ul,
+.weakness-panel ol {
+  padding-left: 20px;
+  line-height: 1.9;
+}
+.weakness-panel li + li {
+  margin-top: 9px;
+}
+.weakness-finding,
+.weakness-proposal {
+  border: 1px solid #30445d;
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.weakness-finding > p {
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+.weakness-evidence {
+  background: #0b1929;
+  border-left: 2px solid #b49c71;
+  padding: 12px 16px;
+  margin-top: 18px;
+  font-size: 12px;
+}
+.weakness-evidence details + details {
+  margin-top: 12px;
+}
+.weakness-actions {
+  margin: 20px 0 14px;
+}
+.weakness-proposal {
+  border-color: #538f8d;
+  background: #86d7ca07;
+}
+.weakness-proposal li > span {
+  display: block;
+  color: var(--mint);
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .weakness-panel {
+    padding: 18px;
+  }
+  .weakness-controls {
+    padding: 14px;
+  }
+  .weakness-actions button {
+    width: 100%;
+  }
+  .weakness-window {
+    align-items: flex-start;
+  }
+}

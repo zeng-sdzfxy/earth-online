@@ -163,3 +163,10 @@ M013加密工具现支持v5和v6，命令/密码传递/新目录恢复边界保�
 最新应用schema v7，沿用启动前before-v7副本及事务追加迁移。完整加密工具兼容v5/v6/v7，既有Node22/Python3.11+、64MiB、独立新目录恢复、保留原密码/不含模型密钥/不自动切库的边界保持。永久记忆仍NULL且可停用/纠正/删除，不批量改变现有记录。
 
 正式入口 http://127.0.0.1:3000/#decision，既有LV20解锁；未达等级不改正式账号。独立演示启动：先npm run build，再node --import tsx tests/decision_browser_server.ts --preview。入口http://localhost:3117/#decision（与正式127.0.0.1使用不同Cookie主机），密码Decision-preview-2026，合成账号LV20，输出明确模拟，不调用真实模型，不读取正式库或所有者密钥。夹具每次启动创建新UUID库，旧文件保留；不能将演示结果写入正式业务。M015上线部署仍暂不执行。
+
+
+## A005 本地v8（2026-10-24）
+
+最新schema v8，启动先保存before-v8副本，再同事务追加三表，不改账号/密码/等级/记忆期限。M013备份兼容v5–v8，仍Node22/Python3.11+、64MiB、新目录恢复、原密码/会话保留、不含模型密钥、不切正式库。
+
+正式入口http://127.0.0.1:3000/#reports，成长报告内弱点扫描LV3。独立模拟启动：npm run build后，node --import tsx tests/weakness_browser_server.ts --preview；http://localhost:3118/#reports，密码Weakness-preview-2026，隔离UUID数据库与模拟模型，不加载正式密钥。每次启动新夹具，旧文件保留；不用于评价真实模型质量或正式成长。localhost与正式127.0.0.1分开cookie，不覆盖正式登录。M015上线仍暂不执行。

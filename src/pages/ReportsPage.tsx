@@ -1,4 +1,5 @@
 import { Report } from "./Report.tsx";
+import { WeaknessPanel } from "../weakness/WeaknessPanel.tsx";
 import type { PageProps } from "./contracts.ts";
 export function ReportsPage({
   data,
@@ -19,7 +20,7 @@ export function ReportsPage({
     <>
       {sectionTitle(
         "停下来，看看走过的路。",
-        "根据真实记录生成的统计复盘，不使用 AI 推断。",
+        "统计基于真实记录；下方弱点扫描是另行授权的 AI 建议。",
       )}
       <div className="tabs">
         {[
@@ -37,6 +38,7 @@ export function ReportsPage({
         ))}
       </div>
       <Report data={data} period={period} onCreate={() => navigate("system")} />
+      <WeaknessPanel approve={mutate} />
     </>
   );
 }

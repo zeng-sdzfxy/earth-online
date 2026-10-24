@@ -1,4 +1,4 @@
-export type MemoryPurpose = "dialogue" | "assessment" | "tasks";
+export type MemoryPurpose = "dialogue" | "assessment" | "tasks" | "weakness";
 export type MemoryKind = "user_statement" | "inference" | "manual";
 export interface MemoryItem {
   id: string;

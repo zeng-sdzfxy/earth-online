@@ -7,6 +7,7 @@ const purposes: { key: MemoryPurpose; label: string }[] = [
   { key: "dialogue", label: "系统对话" },
   { key: "assessment", label: "能力评估" },
   { key: "tasks", label: "任务与路线建议" },
+  { key: "weakness", label: "弱点扫描" },
 ];
 const statuses = {
   pending: "待确认",

@@ -6,6 +6,7 @@ import { tokenFrom } from "./http/contracts.ts";
 import { registerGrowthRoutes } from "./http/growth.ts";
 import { registerMemoryRoutes } from "./http/memory.ts";
 import { registerDecisionRoutes } from "./http/decision.ts";
+import { registerWeaknessRoutes } from "./http/weakness.ts";
 import { registerIdentityRoutes } from "./http/identity.ts";
 import { registerSystemRoutes } from "./http/system.ts";
 import type { Store } from "./store.ts";
@@ -162,6 +163,8 @@ export function createApp(
   app.use("/api/skills", requireFeature("skills"));
   app.use("/api/attributes", requireFeature("growth"));
   app.use("/api/decisions", requireFeature("decision"));
+  app.use("/api/weaknesses", requireFeature("reports"));
+  registerWeaknessRoutes(app, store, provider);
   registerDecisionRoutes(app, store, provider);
   registerSystemRoutes(app, system);
   registerMemoryRoutes(app, store, system);

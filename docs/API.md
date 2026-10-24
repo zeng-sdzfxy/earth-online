@@ -341,3 +341,24 @@ HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/�
 成功返回{id,decisionId,version,requestKey,input,result,model,createdAt}。result为summary、assumptions、unknowns、每方案advantages/disadvantages/risks/longTermImpact、recommendation{optionId或null,conditions,reason,nextSteps}。每列表1–5条，逐条≤500字；方案ID须与输入恰好对应且排序一致，未知额外行动字段拒绝。未达到结构契约返回502，不保存残版；允许证据不足不推荐。
 
 401未登录、403未达LV20/跨站、400无效请求、404未知案例、409生成重叠/旧版本/复用键冲突、429当前UTC日10个成功分析上限、503模型未连接、502上游失败或结果无效。相同请求成功重试不再请求模型、不增加版本；保存事务内再次检查版本、去重和次数。无AI执行/应用方案/发奖路由，不自动读聊天或记忆；当前本次用户输入会发送到既有模型。
+
+
+## A005 扫描与明确批准（2026-10-24）
+
+全部接口要求原会话和LV3，写请求JSON/同源保护、no-store保持；无测试时钟/解锁接口进入正式app。
+
+| 方法 | 路径 | 契约 |
+| --- | --- | --- |
+| GET | /api/weaknesses | {items,aiReady}，最近50次摘要 |
+| GET | /api/weaknesses/:id | 本人历史snapshot/result/feedback/proposals |
+| POST | /api/weaknesses/scan | {days:7或30或90,useMemory:boolean,consent:true,requestKey:UUID} |
+| POST | /api/weaknesses/prepare | {scanId,findingId:'finding-1'～'finding-5',revision:当前判断版本或初始0,requestKey:UUID}，返回具体pending候选 |
+| POST | /api/weaknesses/:id/findings/:finding/reject | {revision}，记录拒绝，废止该观察未批准候选 |
+| POST | /api/weaknesses/proposals/:id/approve | {revision}，批准保存的原候选；重复批准返回已批准状态，不重复发布 |
+| POST | /api/weaknesses/proposals/:id/reject | {revision}，只拒绝未批候选，不改任务 |
+
+scan输出含summary/limitations和最多5项findings{id,title,observation,refs,alternatives,suggestion}；refs必须引用本次快照证据，未知或重复finding ID拒绝，不保存残结果。数据可不足，允许没有观察。仅使用窗口内任务/有效完成/来源self_report记录，勾选时才使用当前另授权weakness用途的记忆；不读聊天/AI自评/其他用途记忆。快照使用用户时区和明确截止点；计划分钟非实际耗时，自评非测量，推断非事实。
+
+候选1–5项、每项5–120分钟、方向/难度/总预算/不重复已完成行动由既有schema和publisher再次验证；只替换今日未完成系统任务，不改主线/已完成记录/奖励规则，不立即发奖。批准前目标日期/任务/主线/相关天赋变化或记忆授权过期/撤回，409拒绝并要求重新生成。用户必须看到具体任务/时长/理由后再批准，AI不直接执行。
+
+每UTC日最多保存5次扫描和5个候选，失败不计次，不能当作累计费用预算。空窗口400；窗口预筛超过500任务/1000有效完成/500自评413且不截断分析；非法输入400、未知或非本人404、旧版本/重叠/过时409、额度429、模型未连接503或上游/结构异常502。相同请求键和范围重试复用原结果，跨范围复用键409；模型失败不影响任务或原记录。

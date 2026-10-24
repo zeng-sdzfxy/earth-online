@@ -19,9 +19,9 @@ export const memoryUpdate = z
     action: z.enum(["confirm", "correct", "disable"]),
     content: content.optional(),
     purposes: z
-      .array(z.enum(["dialogue", "assessment", "tasks"]))
+      .array(z.enum(["dialogue", "assessment", "tasks", "weakness"]))
       .min(1)
-      .max(3)
+      .max(4)
       .optional(),
     expiresAt: z.string().datetime().nullable().optional(),
     sensitive: z.boolean().optional(),

@@ -103,6 +103,16 @@ export const migrations: readonly Migration[] = [
       CREATE INDEX decision_user ON decision_versions(user_id,created_at);
     `),
   },
+  {
+    version: 8,
+    name: "evidence-based weakness scans and approved adjustments",
+    up: (db) =>
+      db.exec(`
+ CREATE TABLE weakness_scans(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,snapshot_json TEXT NOT NULL,result_json TEXT NOT NULL,memory_token TEXT,created_at TEXT NOT NULL,UNIQUE(id,user_id),UNIQUE(user_id,request_key));
+ CREATE TABLE weakness_feedback(user_id TEXT NOT NULL REFERENCES users(id),scan_id TEXT NOT NULL,finding_id TEXT NOT NULL,state TEXT NOT NULL CHECK(state IN ('accepted','rejected')),revision INTEGER NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,scan_id,finding_id),FOREIGN KEY(scan_id,user_id) REFERENCES weakness_scans(id,user_id));
+ CREATE TABLE weakness_proposals(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),scan_id TEXT NOT NULL,finding_id TEXT NOT NULL,request_key TEXT NOT NULL,tasks_json TEXT NOT NULL,target_json TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected')),revision INTEGER NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_key),FOREIGN KEY(scan_id,user_id) REFERENCES weakness_scans(id,user_id));
+ `),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

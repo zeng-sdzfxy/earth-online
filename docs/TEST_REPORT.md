@@ -362,3 +362,15 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 正式刷新为v7：preview.log记录迁移前backup，health=ok/systemReady=true、ready=ready/schemaVersion=7、initialized=true；Chromium只读登录页无异常或失败响应，formal-ui.json/formal-login.png，未登录或对正式账号做业务操作。一次验证脚本把viewport传错new_page接口，改至new_context后重新通过；不是产品错误。
 - 独立--preview服务http://localhost:3117/#decision已验证模拟标记、LV20登录和模型mock可用，demo-ui.json/demo-entry.png；localhost与正式127.0.0.1使用不同cookie主机，避免演示登录覆盖正式cookie。该夹具UUID数据/合成等级与模拟模型，不加载正式数据/所有者凭证。只保留3000正式和3117独立演示，其他测试服务已退出；面板打开queued，实际页面另验。
 - 所有测试/恢复均隔离，没有整库哈希/旧checkout对比、删除文件/历史、清空或重复注册正式账号、修改密码/等级/密钥、push或部署。验证未主动调用真实模型，原每日调度依既有规则运行。真实质量/累计费用/完整无障碍与人工验收不在这些模拟证据中。
+
+
+## A005 最终验证（2026-10-24，优先于历史记录）
+
+- 起点697fbbb，Git干净；160项基线复跑通过。核心授权/窗口/候选范围先经四个简短问题确认。先保存4项测试，首跑缺模块失败red.log；初次3/4，修正把主线动态任务计数当作不变字段的测试，保留主线身份/内容/状态、EXP/币断言后4/4。snapshot复核修正时区精筛和原始行上限，防止先过滤后悄悄截断。最终新增14项业务/HTTP/持久化恢复覆盖，全量174/174，tests-verified.log。
+- 覆盖本地窗口边界、自评来源、撤销/归档取消/今日未到期口径、同意/范围请求键、LV3/同源/归属/脱敏、未知证据拒绝、空/超量无模型调用、候选展示前无业务写入、非法预算/重复标题不落判断、拒绝/版本并发、记忆新用途/撤回/到期、现实约束/任务变化、发布后状态故障整体验证回滚、重复批准、每日上限/缓存、重开/加密恢复及永久授权原密码保留。恢复仅UUID合成库，无正式恢复切库。
+- npm run build（含tsc）与format:check通过，build-verified.log/format-verified.log；Three.js 522.51 kB原提示保持，不证明低端性能。Python AST、文档（13份/63项/链接）和git diff --check通过。
+- 原13组浏览器回归全通过，regression.log、artifacts/mvp-closeout/browser-suite.json，各pageErrors=[]；包括旧报表/对话/身份/恢复/NONE、D、S觉醒。新增weakness_browser.py 16项最终通过、pageErrors=[]，browser-final.log和browser/result.json；包括授权/窗口/证据/替代解释、拒绝/采纳、具体候选拒绝/批准、原完成/主线/钱包、批准幂等、新用途永久记忆、撤回/过时阻止、刷新/导出/手机/离线。桌面/手机截图已查看。
+- 最后复核把已确认主线、时间和现实约束纳入候选输入与目标状态比较，补1项约束变化测试（总174），随后全量与新页面复跑通过。模型只收到扫描快照或具体候选所需条件，不读聊天，也不把其输出自动写成记忆事实。
+- 正式v8：preview.log确认before-v8副本已保存，health=ok/systemReady=true、ready=ready/schemaVersion=8、initialized=true；Chromium登录页只读检查pageErrors=[]/failedResponses=[]，formal-ui.json/formal-login.png，没有登录/初始化正式账号或写业务测试。原每日调度依既有规则运行，验证未主动调用真实模型。
+- localhost:3118独立--preview入口和LV3登录已验（demo-ui.json），合成数据/mock、固定独立演示标记，不加载正式库/所有者密钥；页面工具返回queued，实际页面已另验。仅保留3000正式、原3117演示和新3118演示，其他测试服务已退出；不为更新本任务停止原演示。
+- 未清空账号/改密码等级/密钥、删除文件/历史、push/部署，未做整库哈希或旧checkout对比。A001累计费用/完整配置、A002人格/清理、A006报告仍未完成，真实模型质量/用户验收/生产与无障碍全面验证不由模拟检查证明。

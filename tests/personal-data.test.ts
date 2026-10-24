@@ -138,6 +138,9 @@ test("version-one export retains business history and excludes all authenticatio
       "memory_items",
       "decision_cases",
       "decision_versions",
+      "weakness_scans",
+      "weakness_feedback",
+      "weakness_proposals",
     ]);
     const tasks = result.tables.tasks as { archived: number }[];
     assert.equal(tasks[0].archived, 1);

@@ -272,3 +272,16 @@ v7只追加`decision_cases`和`decision_versions`，不改v1–v6表/用户/密�
 - decision_versions：id、user_id、decision_id、version、request_key、input_json、result_json、model、created_at；(decision_id,user_id)复合外键约束归属，(decision_id,version)和(user_id,request_key)唯一。输入和输出为完整快照，追加新版本，不覆盖旧版本。
 - 相同请求键/规范化输入/修订范围重试复用已存结果；换条件/范围复用键409。版本号在事务内复核，旧baseVersion不能覆盖新分析。首次案例和首版同事务写入，失败不留下空案例；生成失败不写库，前端保留本次未保存输入。每UTC日最多10个成功保存版本，失败不计数；此限制不是全模型累计费用预算。
 - JSON导出仍version=1，allowlist增加两表，共23张业务表；不导出密码/会话或memory_context。完整加密备份27表，工具兼容v5/v6/v7；旧包恢复后保持原版本，正常应用启动时才升级。永久记忆继续以expires_at=NULL表达，不因升级自动延长/缩短。
+
+
+## A005 弱点扫描 / schema v8（2026-10-24）
+
+v8只追加weakness_scans、weakness_feedback、weakness_proposals三表，正常启动前保留before-v8副本，不修改v1–v7、账号/密码/等级/奖励或原记忆期限。
+
+- weakness_scans：id/user_id/request_key/snapshot_json/result_json/memory_token/created_at（memory_token仅授权代次/ID指纹，不是认证凭证）；(id,user_id)和(user_id,request_key)唯一。窗口、时区、截止点、事实计数、原证据、AI结果为历史快照；不把AI观察写回记忆或自评。
+- weakness_feedback：user_id/scan_id/finding_id/state(accepted/rejected)/revision/updated_at，复合主键并关联本人scan；接受只在具体候选生成成功时记下，失败不伪称采纳成功，拒绝记录本人判断且使未批候选失效。
+- weakness_proposals：id/user_id/scan_id/finding_id/request_key/tasks_json/target_json/status(pending/approved/rejected)/revision/created_at；请求键按本人唯一、复合外键归属。target_json只含相关日期/主线/时间预算/天赋/今日任务状态，不做整库哈希。
+
+批准在事务内复核相关目标和记忆令牌，通过原issueQuests发布保存的具体候选；任务/批次/成功消息/候选状态同事务，失败完整回滚，重复批准不重复发布。取消或修改判断不自动回滚已批准历史。记忆撤回/过期阻止新使用和未批候选，旧报告仍按当时快照供查看/导出，不自动重写或作为当前事实。
+
+memory purposes扩展weakness，需本人逐条另勾选，最多4种用途；原JSON授权不变，永久仍NULL。导出version=1业务allowlist新增三表，共26表；完整加密库30表。恢复工具兼容v5–v8，仍恢复到新目录；保留原密码/会话/历史，不自动切正式库或携带模型密钥。

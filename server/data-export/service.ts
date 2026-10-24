@@ -26,6 +26,9 @@ const tables = [
   "memory_items",
   "decision_cases",
   "decision_versions",
+  "weakness_scans",
+  "weakness_feedback",
+  "weakness_proposals",
 ];
 
 export function createDataExport(
