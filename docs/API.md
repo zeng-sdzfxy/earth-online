@@ -288,3 +288,13 @@ M012-11 已实现，待人工验收；M012 整体仍开发中。反馈写入和�
 POST /api/feedback 的 body type/content、201 {ok:true} 与既有认证/CSRF 保持，不受等级封印。内部 store.feedback 也验证身份、suggestion/bug 和 trim 后 3–2000 字；非法身份 401、非法新输入 400。每次明确提交产生新记录，旧 API 无 requestKey，不承诺网络重试幂等；不外发、不开放状态管理。
 
 GET /api/export 继续登录后下载 earth-online-export.json，JSON 的 format/version=1/exportedAt/user/tables 结构和固定 20 业务表保持；读取来自同一 SQLite 快照，更新在后续导出可见。exportedAt 是生成时间，不额外承诺数据库提交时间精度。用户仅 id/nickname/timezone/created_at，排除身份凭证/会话/所有者配置；业务文本和历史字段原样保留。未增加分页、导入或恢复接口。
+
+## M012-12 身份与会话边界（2026-10-24，优先于历史记录）
+
+M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册、密码验证、身份读取和会话创建/过期/撤销迁入 identity 模块，保持原 HTTP、凭证编码和 7 天会话规则，不新增改密、重置或恢复接口。
+
+/api/auth/status、setup、login、logout 请求/响应和公开性保持。安全 User 仅 id/nickname/timezone/created_at；重复初始化 409、错误密码 401、初始化口令/跨站拒绝及原限流沿用。
+
+Cookie earth_session 继续 HttpOnly、SameSite=Strict、Path=/、7 天，生产 Secure。服务端会话在 expires_at > 当前时间才有效，到期等于无效；logout 只撤销请求携带的会话，不清空业务记录或其他有效会话。
+
+内部新注册补 1–24 字昵称（trim）、10–128 位密码和合法时区校验，未知用户 getUser/createSession 返回 401；已有账号的密码验证不新增最小长度要求。合法历史凭证只读验证、不重编码；损坏存储格式按认证失败处理。未新增改密/重置/恢复接口，不改正式密钥。

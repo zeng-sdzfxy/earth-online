@@ -16,7 +16,7 @@
 server/
   index.ts          # 启动、环境校验、静态资源或 Vite 中间件
   app.ts            # API、鉴权、输入校验、安全响应
-  store.ts          # 当前业务与存储实现，M012 待拆分
+  store.ts          # 数据库生命周期、事务与领域模块接线
   db/schema.ts      # v1 表与约束
   domain/rules.ts   # 成就、技能、时区与等级规则
 src/
@@ -32,7 +32,7 @@ tests/
 docs/               # 需求、计划、验证和运维
 ```
 
-当前 store/App 是初版集中实现，属于明确技术债。不能把它描述为所有模块已完全可插拔。
+当前 store 已迁为领域模块组合根；App 仍集中，系统仓库内的其余职责尚需复核。不能把它描述为所有模块已完全可插拔。
 
 ## 3. 目标模块边界
 
@@ -195,3 +195,13 @@ server/feedback/service.ts 的 createFeedback(db,{requireUser,clock}).create 拥
 server/data-export/service.ts 的 createDataExport(db,{clock}).read 拥有固定业务表清单与安全用户字段。先建立 SAVEPOINT 并读取用户以固定快照，再取其余业务表，成功 RELEASE，失败 ROLLBACK TO/RELEASE；兼容已有外层事务。动态 SQL 仅使用模块私有表名，不接收客户端表名。
 
 数据导出不依赖报表等级，不做经济结算/模型调用/历史改写，也不读取凭证文件或认证表；保留旧 SELECT 字段和原行顺序。未来业务 schema 变化须显式审查导出清单。账户/会话仍在 store，后续 M012-12 处理；完整恢复仍归 M013。
+
+## M012-12 身份与会话边界（2026-10-24，优先于历史记录）
+
+M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册、密码验证、身份读取和会话创建/过期/撤销迁入 identity 模块，保持原 HTTP、凭证编码和 7 天会话规则，不新增改密、重置或恢复接口。
+
+createIdentity(db,{clock,transaction,initialize}) 拥有 users/sessions 业务读写。注册在 BEGIN IMMEDIATE 内读取单用户状态、插入用户并调用 initialize(id,attributes)；组合根将 observations.selfReport 和 rewards.initializeDefaults 接入回调，失败全部回滚。回调在模块接线完成后才执行，不在工厂构造时运行。
+
+store.ts 现在负责数据库生命周期、有序迁移、事务和领域模块接线，保留原 Store 方法。身份模块不写任务/经济/自评 SQL，只通过初始化回调协作；HTTP Cookie/CSRF/初始化口令/限流仍留在 app.ts。认证只读，不自动升级凭证；会话只保存摘要，退出只撤销当前会话。
+
+本次不代表全部模块已可插拔；App.tsx 仍集中，systemRepository 中评估/天赋/路线等职责与跨模块契约还需复核。下一步 M012-13 明确剩余范围与集成证据，再决定 M012 退出；M013 备份恢复独立后续。

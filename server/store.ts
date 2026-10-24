@@ -1,3 +1,4 @@
+import { createIdentity } from "./identity/service.ts";
 import { createDataExport } from "./data-export/service.ts";
 import { createFeedback } from "./feedback/service.ts";
 import { createObservations } from "./observations/service.ts";
@@ -8,21 +9,13 @@ import { createQuestPublisher } from "./tasks/publishing.ts";
 import { createLedger } from "./ledger/service.ts";
 import { createTaskOperations } from "./tasks/service.ts";
 import { createRewards } from "./rewards/service.ts";
-import { DomainError } from "./domain/error.ts";
 export { DomainError } from "./domain/error.ts";
 import { createSkills } from "./skills/service.ts";
 import { DatabaseSync } from "node:sqlite";
-import {
-  randomUUID,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual,
-  createHash,
-} from "node:crypto";
 import { migrateDatabase } from "./db/migrations.ts";
 import { systemRepository } from "./system/repository.ts";
 import { dateInZone } from "./domain/rules.ts";
-import type { Dashboard, User } from "../src/shared.ts";
+import type { Dashboard } from "../src/shared.ts";
 
 export function createStore(
   path: string,
@@ -35,14 +28,7 @@ export function createStore(
     db.close();
     throw error;
   }
-  const stamp = () => clock().toISOString();
   const observations = createObservations(db, { clock });
-  type Params = (string | number | null)[];
-  function one<T>(sql: string, ...params: Params): T | undefined {
-    return db.prepare(sql).get(...params) as unknown as T | undefined;
-  }
-  const run = (sql: string, ...params: Params) =>
-    db.prepare(sql).run(...params);
   function transaction<T>(fn: () => T): T {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -54,14 +40,15 @@ export function createStore(
       throw error;
     }
   }
-  function getUser(id: string): User {
-    const user = one<User>(
-      "SELECT id,nickname,timezone,created_at FROM users WHERE id=?",
-      id,
-    );
-    if (!user) throw new DomainError("请重新登录", 401);
-    return user;
-  }
+  const identity = createIdentity(db, {
+    clock,
+    transaction,
+    initialize: (id, attributes) => {
+      observations.selfReport(id, attributes);
+      rewards.initializeDefaults(id);
+    },
+  });
+  const getUser = identity.getUser;
   const today = (id: string) => dateInZone(clock(), getUser(id).timezone);
   const feedback = createFeedback(db, { requireUser: getUser, clock });
   const dataExport = createDataExport(db, { clock });
@@ -108,74 +95,13 @@ export function createStore(
     close() {
       db.close();
     },
-    initialized() {
-      return !!one("SELECT id FROM users LIMIT 1");
-    },
+    initialized: identity.initialized,
     getUser,
-    createUser(input: {
-      nickname: string;
-      password: string;
-      timezone: string;
-      attributes: Record<string, number>;
-    }) {
-      return transaction(() => {
-        if (store.initialized())
-          throw new DomainError("系统已经初始化，请登录", 409);
-        const salt = randomBytes(16).toString("hex");
-        const hash = scryptSync(input.password, salt, 64).toString("hex");
-        const id = randomUUID();
-        run(
-          "INSERT INTO users(id,nickname,password_hash,timezone,created_at) VALUES(?,?,?,?,?)",
-          id,
-          input.nickname,
-          `${salt}:${hash}`,
-          input.timezone,
-          stamp(),
-        );
-        observations.selfReport(id, input.attributes);
-        rewards.initializeDefaults(id);
-        return getUser(id);
-      });
-    },
-    authenticate(password: string) {
-      const user = one<User & { password_hash: string }>(
-        "SELECT * FROM users LIMIT 1",
-      );
-      if (!user) return null;
-      const [salt, expected] = user.password_hash.split(":");
-      if (
-        !timingSafeEqual(
-          scryptSync(password, salt, 64),
-          Buffer.from(expected, "hex"),
-        )
-      )
-        return null;
-      return getUser(user.id);
-    },
-    createSession(userId: string) {
-      const token = randomBytes(32).toString("hex");
-      run(
-        "INSERT INTO sessions VALUES(?,?,?)",
-        createHash("sha256").update(token).digest("hex"),
-        userId,
-        new Date(clock().getTime() + 7 * 86400000).toISOString(),
-      );
-      return token;
-    },
-    sessionUser(token: string) {
-      const session = one<{ user_id: string }>(
-        "SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?",
-        createHash("sha256").update(token).digest("hex"),
-        stamp(),
-      );
-      return session ? getUser(session.user_id) : null;
-    },
-    revokeSession(token: string) {
-      run(
-        "DELETE FROM sessions WHERE token_hash=?",
-        createHash("sha256").update(token).digest("hex"),
-      );
-    },
+    createUser: identity.createUser,
+    authenticate: identity.authenticate,
+    createSession: identity.createSession,
+    sessionUser: identity.sessionUser,
+    revokeSession: identity.revokeSession,
     createGoal: goals.create,
     finishGoal: goals.finish,
     createTask: tasks.createTask,
