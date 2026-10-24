@@ -4,7 +4,7 @@
 
 ## 当前任务
 
-当前最新：M012-12 身份与会话边界已实现，待人工验收；M012 整体开发中，以 HANDOFF.md 顶部及本文末尾 M012-12 为准。
+当前最新：M012-13 模块契约集成验证与剩余范围复核已实现，待人工验收；M012 整体仍开发中，M013 待开始。以 HANDOFF.md 顶部及本文末尾 M012-13 为准。
 
 R008 已实现所有者共享模型、宿主免配置、分级觉醒音效与特效，状态待人工验收。27/27 业务测试、类型/构建/格式检查、NONE/D/S 三组觉醒流程、六档颜色与音频检查及原 21 类浏览器流程通过，页面异常 0。正式预览 systemReady=true；原账号已按授权清除，随后重新注册的新账号保留。 详细证据见文末 R008。下方旧记录仅供历史追溯。
 
@@ -286,3 +286,26 @@ M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册�
 - 项目 .Codex/skills 和 Skill 工具仍缺失，继续常规先测试及 webapp-testing 文件技能。本次 3101/3112 测试进程核对身份后停止、文件保留。无删除文件、清空/重复注册正式账号、修改密钥、push 或部署。
 
 正式预览已恢复并加载本次后端：http://127.0.0.1:3000/#settings。health status=ok、systemReady=true，auth/status 确认已有宿主；登录页只读检查页面异常和失败响应均为空。未登录或操作正式账号，未重建账号/改密码/撤销正式会话。依用户要求，本轮不做整库哈希或旧版本对比。
+
+
+## M012-13 执行中记录（2026-10-24）
+
+恢复基线 674b9f3、工作区干净、正式 3000 正在运行。默认 PowerShell/Node 工具初始化失败，经受控权限执行可用；.Codex/skills 与 Skill 工具缺失，依 AGENTS 回退使用常规先测试流程及 webapp-testing 文件技能，无下载技能。
+
+先保存设计和 5 项契约测试。第一次日志重定向因目录不存在未运行测试，创建 artifacts/m012-13 后实际首跑 3/5：依赖检查发现 app/system service/repository/bailian 的 4 处 store 运行时导入，另一个失败是 SQLite null-prototype 与 HTTP JSON 的对象原型差异。改用 JSON 数据比较而保留全部字段断言；4 处错误类直接导入 domain/error，Store 改 type-only，兼容 re-export 保持同一构造器。聚焦 5/5，全量 126/126，构建含类型/格式通过。
+
+新增 tests/module-contracts.test.ts：真实 HTTP 初始化→评估→觉醒→确认路线→发布→完成/重试→撤销/重做→反馈/目标完成→下载→重开/会话恢复；核对账本/荣誉/自评/默认奖励/批次/历史与奖励不串用。合成触发器使成就写入失败，HTTP 500 脱敏且任务/账本/荣誉整体回滚，解除故障后两次重试只结算一次。未登录/跨站/封印/未知对象拒绝不写业务数据、不额外调用模型。重开后用写入拒绝触发器验证 dashboard 组合和导出只读。AST 检查仅覆盖服务端静态 import 和 DomainError 同一性，不声称完整插件依赖验证。
+
+所有新增数据库在 artifacts/m012-13 UUID 路径，模型为内存模拟；未加载正式密钥或正式登录，未做整库哈希/旧版比较。剩余职责/退出条件已写 ARCHITECTURE 和 PLAN，M012 整体开发中，M013 待开始。
+
+
+## M012-13 最终交付（2026-10-24，优先于历史记录）
+
+M012-13 模块契约集成验证与剩余范围复核已实现，待人工验收；M012 整体仍开发中，M013 待开始。
+
+- npm test：126/126；npm run build（含 tsc --noEmit）、npm run format:check 通过。新增契约 5/5，日志 artifacts/m012-13/{tests-red,contracts-green,tests-final,build,format}.log。Three.js 522.51 kB 构建提示保留，无运行性能结论。
+- python tests/system_browser.py：原 21 类流程全部通过，pageErrors=[]；由 with_server.py 启动全新 UUID 模拟库，无真实模型请求。结果 artifacts/system-browser/result.json，运行日志 artifacts/m012-13/system-browser.log。本次未重跑所有独立身份/觉醒/商城/报表/流式页面脚本，旧结果不当作本轮新证据。
+- with_server.py 报已停止，但实际 3101 子进程仍监听；核对 PID 37816 为 tests/system_browser_server.ts 后停止。测试文件、数据库和缓存保留，未删除。正式 PID 25508 核对为 server/index.ts，确认原数据库存在后刷新本地预览。
+- 正式预览 http://127.0.0.1:3000/#dashboard：health status=ok、systemReady=true、auth/status initialized=true。只读 Chromium 登录页检查 pageErrors=[]、failedResponses=[]，未登录/注册/提交正式业务，截图已查看；artifacts/m012-13/formal-ui.json、formal-login.png。预览面板已请求打开，工具返回 queued，不声称面板已显示。
+- 账号、密码、等级与历史没有被本阶段业务测试操作；原每日调度继续依既有规则运行。未清空/重复注册正式账号、改密钥、push 或部署；无整库哈希/旧版比较，不宣称本轮有正式数据逐项对账证据。
+- 完整职责矩阵及 M012 退出条件见 ARCHITECTURE.md；下一 M012-14 处理系统仓库生命周期，随后 HTTP/前端分域与最终复核。M012 仍开发中，M013 恢复/审计观测待开始；真实模型质量、人工验收、生产/HTTPS、低端设备性能未完成。

@@ -2,7 +2,8 @@ import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { ATTRIBUTES } from "./domain/rules.ts";
-import { DomainError, type Store } from "./store.ts";
+import { DomainError } from "./domain/error.ts";
+import type { Store } from "./store.ts";
 import type { FeatureKey } from "../src/system/contracts.ts";
 import { BailianClient, type AIProvider } from "./system/bailian.ts";
 import {

@@ -2,7 +2,8 @@ import { questPublicationSchema } from "../tasks/publishing.ts";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 import { ATTRIBUTES } from "../../src/shared.ts";
-import { DomainError, type Store } from "../store.ts";
+import { DomainError } from "../domain/error.ts";
+import type { Store } from "../store.ts";
 import type { AIProvider } from "./bailian.ts";
 import type {
   InterviewAnswers,

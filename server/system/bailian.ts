@@ -1,5 +1,5 @@
 import { responseLines } from "../../src/system/stream.ts";
-import { DomainError } from "../store.ts";
+import { DomainError } from "../domain/error.ts";
 export interface AIProvider {
   status(): {
     configured: boolean;

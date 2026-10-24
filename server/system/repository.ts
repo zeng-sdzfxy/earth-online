@@ -13,7 +13,7 @@ import {
   talentGrade,
   type TalentGrade,
 } from "../../src/system/talent.ts";
-import { DomainError } from "../store.ts";
+import { DomainError } from "../domain/error.ts";
 import { dateInZone } from "../domain/rules.ts";
 export function systemRepository(db: DatabaseSync, clock: () => Date) {
   const stamp = () => clock().toISOString();
