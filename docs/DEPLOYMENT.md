@@ -108,3 +108,44 @@ JSON 导出便于读取，不等于可恢复备份。M013 需实现一致性数�
 默认本地运行方式不变。启动先只读检查 schema_versions，拒绝未来/缺号/未登记的非空数据库；不得通过删除版本行、重新建库、降级程序或重置账号绕过错误。
 
 旧版本确有待执行迁移时，先用 SQLite backup 保存 .before-v<目标版本>-<时间>.sqlite，再用统一 runner 在单事务应用全部待执行步骤。备份或迁移失败即中止，不提供部分升级服务；检查日志和保留的旧库，在独立副本处理。当前 v5 正常重启不触发迁移归档或重算历史。本次不提供一键恢复/降级，M013 仍待实现；正式发布仍需另获授权。
+
+
+## M013 本机加密备份与独立恢复（2026-10-24，优先于历史记录）
+
+已有可运行管理工具，不需要部署。使用项目根目录终端，需 Node 22 和 Python 3.11+（sqlite3 serialize/deserialize）；当前验证 Node 22.19.0 / Python 3.11.7。无需新 Python 包。当前 schema v5，数据库上限 64 MiB；超过限制拒绝，不声称已做大库性能验收。
+
+### 创建与核验
+
+```powershell
+New-Item -ItemType Directory -Force .data/backups
+npm run recovery -- backup .data/earth-online.sqlite .data/backups/earth-20261024.eobackup
+npm run recovery -- inspect .data/backups/earth-20261024.eobackup
+```
+
+每次选择新文件名。终端隐藏输入独立备份密码（12–256 字），不把密码写进命令或环境。加密使用随机 salt/nonce、scrypt N=32768/r=8/p=1 和 AES-256-GCM；密码遗失无法解密，无重设后门。用 inspect 再次输入同一密码验证备份可读，并将密码与备份分开由本人妥善保管。自动测试可显式 --password-stdin，通过进程 stdin 提供合成密码；正式操作优先交互输入。
+
+备份完整保留 SQLite 的 23 张当前表、密码哈希、会话摘要、schema/规则版本及全部历史，不是个人 JSON 导出。数据从只读源经 SQLite online backup 进入内存，包含已提交 WAL，排除未提交事务；内存序列化后校验 integrity_check、foreign_key_check 和连续 v1–v5，再加密写入新文件，不生成临时明文数据库，不做整库哈希或旧版比较。
+
+### 恢复演练
+
+```powershell
+npm run recovery -- restore .data/backups/earth-20261024.eobackup .data/restored-20261024
+npm run recovery -- status .data/restored-20261024/earth-online.sqlite
+```
+
+目标目录必须不存在，父目录需已存在；拒绝任何已有文件/目录/链接。解密认证、版本、完整性、外键和元数据复核通过后才创建新目录，写入 earth-online.sqlite 与 recovery-report.json。恢复原密码/账号/历史，不重设密码，不自动注销原会话（沿用原到期时间）。密码哈希和会话摘要属于完整恢复所需数据，不能当个人 JSON 下载公开。
+
+报告 switchPerformed=false：工具不会切换 DATABASE_PATH、停正式服务、覆盖/删除源库或加载模型密钥。如确需切换正式库，先另行明确授权维护窗口，保留当前库并按独立副本的登录、余额、主线、历史结果核验后再切换。本轮只在隔离测试源演练，没有用正式账号/正式库作为恢复试验对象，也没有为用户选择正式备份密码。
+
+备份不含 .data/owner-model.dpapi、环境、证书或其他文件。当前没有已实现的附件存储，因此 metadata attachments=not-supported；未来支持附件时须扩展清单与恢复测试，不能直接声称此工具覆盖附件。跨设备模型凭证需由所有者另外配置，不修改或迁移现有密钥。
+
+### 运维、保留与错误处理
+
+- GET /api/health 保持存活/模型配置状态；GET /api/ready 只读检查数据库及版本可用，200 返回 status=ready/schemaVersion，失败 503 返回 status=not_ready，不含账号和路径；不把此探针描述成磁盘可写或全部业务检查。
+- 正式服务在数据库同目录追加 operations.jsonl；只记录时间、固定操作类别、HTTP 状态与耗时，不记录密码、Cookie、URL 参数、用户正文或模型密钥。失败的审计写入只报固定错误，不撤销已成功的业务。
+- 管理命令在输出所在父目录追加 recovery-audit.jsonl，记录 backup/inspect/restore 的成功或失败和耗时；不存储备份密码与账号正文。日志是本机运维记录，不是防篡改审计平台。
+- 建议每天手动创建备份、至少保留最近 7 份日备份及 4 份周备份，并在本人授权的独立介质另存一份；本轮不创建定时任务、不自动删除/轮转。保留周期是操作建议，不声称自动定时已启用。删除仍须用户明确授权。
+- 目标文件独占创建；磁盘写入/审计失败可能留下新建但不完整的输出，保留现场，不自动删除或覆盖重试。先 inspect；失败产物不算有效备份，换新文件名/新目录重试。Windows mode 参数不等于已配置 NTFS ACL，恢复目录是明文数据库，必须选本人私有目录（建议 .data 内），不要放入公开静态目录。
+- 当前仅支持由本工具创建的当前 v5 加密包；个人 JSON、旧/未来 schema、错误密码、篡改/截断、外键损坏拒绝。保留原文件，先核查兼容性，不清空账号或改版本行绕过。
+
+M015 公开部署按用户最新要求暂不执行；HTTPS、生产代理、自动备份调度、异地可用性及 RPO/RTO 仍无生产验收结论。本轮完成本地备份恢复开发和隔离演练后，下一方向为第二阶段 AI 与长期记忆。

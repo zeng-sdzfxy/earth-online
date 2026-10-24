@@ -1,12 +1,12 @@
 # API 契约与未来接口规划
 
-更新：2026-10-14。当前契约取自 server/app.ts；接口前缀 `/api`。当前未使用 `/api/v1`，正式外部客户端接入前建立版本方案。未来接口单独列出，尚不可调用。
+更新：2026-10-14。当前契约取自 server/app.ts 与 server/http/；接口前缀 `/api`。当前未使用 `/api/v1`，正式外部客户端接入前建立版本方案。未来接口单独列出，尚不可调用。
 
 ## 1. 通用协议
 
 请求/响应 JSON，UTF-8。写操作必须 `Content-Type: application/json`，body≤128KB。Cookie `earth_session`，HttpOnly、SameSite=Strict、Path=/、7 天；生产 Secure。前端与 API 同源。
 
-客户端不传 user_id；服务端从会话定位用户。除 health、auth/status、auth/setup、auth/login、auth/logout 外均需登录。跨站 Origin 或 Sec-Fetch-Site=cross-site 写请求拒绝；服务端脚本可无 Origin，但必须正常身份验证。
+客户端不传 user_id；服务端从会话定位用户。除 health、ready、auth/status、auth/setup、auth/login、auth/logout 外均需登录。跨站 Origin 或 Sec-Fetch-Site=cross-site 写请求拒绝；服务端脚本可无 Origin，但必须正常身份验证。
 
 成功：创建 201，普通查询和修改 200；动作返回 `{ "ok": true }`；创建目标/任务/商品返回 `{ "id": "uuid" }`。失败统一 `{ "error": "中文说明" }`。
 
@@ -298,3 +298,12 @@ M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册�
 Cookie earth_session 继续 HttpOnly、SameSite=Strict、Path=/、7 天，生产 Secure。服务端会话在 expires_at > 当前时间才有效，到期等于无效；logout 只撤销请求携带的会话，不清空业务记录或其他有效会话。
 
 内部新注册补 1–24 字昵称（trim）、10–128 位密码和合法时区校验，未知用户 getUser/createSession 返回 401；已有账号的密码验证不新增最小长度要求。合法历史凭证只读验证、不重编码；损坏存储格式按认证失败处理。未新增改密/重置/恢复接口，不改正式密钥。
+
+
+## M012/M013 收口契约（2026-10-24）
+
+HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/错误及旧接口保持；手动创建目标/任务继续 403。注册用户、自评、默认奖励、欢迎消息与会话现在同事务，任一失败不留下初始化账号，成功仍 201 + 原 Cookie。评估/复评的观察记录、画像/版本与完成提示同事务，缓存重试不重复发提示。
+
+新增 GET /api/ready，无需登录：数据库当前版本可查询时 200 `{ "status":"ready", "schemaVersion":5 }`；不可用/需迁移时 503 `{ "status":"not_ready" }`。经过相同安全响应头和 Cache-Control:no-store，不输出账号/数据库路径，不执行写入或全库扫描。GET /api/health 保持原结构。
+
+完整备份/检查/恢复仅本机 CLI，不增加网页备份下载/恢复/密码重设 API；无对应接口可调用。运维审计只记录固定类别、状态、耗时与时间。个人 `/api/export` 仍 version=1，排除密码/会话，不能代替完整恢复。使用与边界见 DEPLOYMENT.md 的 M013 章节。

@@ -12,8 +12,9 @@
     "start": "tsx server/index.ts --production",
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",
-    "format": "prettier --write src server tests/*.ts vite.config.ts",
-    "format:check": "prettier --check src server tests/*.ts vite.config.ts"
+    "format": "prettier --write src server tests/*.ts vite.config.ts scripts/recovery.ts",
+    "format:check": "prettier --check src server tests/*.ts vite.config.ts scripts/recovery.ts",
+    "recovery": "tsx scripts/recovery.ts"
   },
   "dependencies": {
     "express": "^5.1.0",

@@ -1,21 +1,22 @@
-import { createIdentity } from "./identity/service.ts";
-import { createDataExport } from "./data-export/service.ts";
-import { createFeedback } from "./feedback/service.ts";
-import { createObservations } from "./observations/service.ts";
-import { createGoals } from "./goals/service.ts";
-import { createReports } from "./reports/service.ts";
-import { createAchievements } from "./achievements/service.ts";
-import { createQuestPublisher } from "./tasks/publishing.ts";
-import { createLedger } from "./ledger/service.ts";
-import { createTaskOperations } from "./tasks/service.ts";
-import { createRewards } from "./rewards/service.ts";
-export { DomainError } from "./domain/error.ts";
-import { createSkills } from "./skills/service.ts";
 import { DatabaseSync } from "node:sqlite";
-import { migrateDatabase } from "./db/migrations.ts";
-import { systemRepository } from "./system/repository.ts";
-import { dateInZone } from "./domain/rules.ts";
 import type { Dashboard } from "../src/shared.ts";
+import { createAchievements } from "./achievements/service.ts";
+import { createDataExport } from "./data-export/service.ts";
+import { inspectMigrationState, migrateDatabase } from "./db/migrations.ts";
+import { dateInZone } from "./domain/rules.ts";
+import { createFeedback } from "./feedback/service.ts";
+import { createGoals } from "./goals/service.ts";
+import { createIdentity } from "./identity/service.ts";
+import { createLedger } from "./ledger/service.ts";
+import { createObservations } from "./observations/service.ts";
+import { createReports } from "./reports/service.ts";
+import { createRewards } from "./rewards/service.ts";
+import { createSkills } from "./skills/service.ts";
+import { welcomeMessage } from "./system/messages.ts";
+import { systemRepository } from "./system/repository.ts";
+import { createQuestPublisher } from "./tasks/publishing.ts";
+import { createTaskOperations } from "./tasks/service.ts";
+export { DomainError } from "./domain/error.ts";
 
 export function createStore(
   path: string,
@@ -29,15 +30,21 @@ export function createStore(
     throw error;
   }
   const observations = createObservations(db, { clock });
+  let transactionDepth = 0;
   function transaction<T>(fn: () => T): T {
-    db.exec("BEGIN IMMEDIATE");
+    const nested = transactionDepth > 0;
+    const name = `store_nested_${transactionDepth}`;
+    db.exec(nested ? `SAVEPOINT ${name}` : "BEGIN IMMEDIATE");
+    transactionDepth++;
     try {
       const value = fn();
-      db.exec("COMMIT");
+      db.exec(nested ? `RELEASE ${name}` : "COMMIT");
       return value;
     } catch (error) {
-      db.exec("ROLLBACK");
+      db.exec(nested ? `ROLLBACK TO ${name}; RELEASE ${name}` : "ROLLBACK");
       throw error;
+    } finally {
+      transactionDepth--;
     }
   }
   const identity = createIdentity(db, {
@@ -89,6 +96,12 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    readiness() {
+      const state = inspectMigrationState(db);
+      if (state.pending.length) throw new Error("Database requires migration");
+      db.prepare("SELECT id FROM users LIMIT 1").get();
+      return { status: "ready" as const, schemaVersion: state.current };
+    },
     issueQuests,
     system,
     approveSystemRoute: goals.approveRoute,
@@ -98,6 +111,13 @@ export function createStore(
     initialized: identity.initialized,
     getUser,
     createUser: identity.createUser,
+    registerAccount(input: Parameters<typeof identity.createUser>[0]) {
+      return transaction(() => {
+        const user = identity.createUser(input);
+        system.message(user.id, "system", welcomeMessage(user.nickname));
+        return { user, token: identity.createSession(user.id) };
+      });
+    },
     authenticate: identity.authenticate,
     createSession: identity.createSession,
     sessionUser: identity.sessionUser,

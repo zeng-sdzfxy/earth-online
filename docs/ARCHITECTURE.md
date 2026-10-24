@@ -231,3 +231,16 @@ M012-15 按领域注册 HTTP 路由，保留中间件顺序、身份/CSRF/封印
 5. 全量业务/类型/构建/格式/文档与必要浏览器回归通过，模块矩阵和限制同步，提供可运行预览；用户明确验收后才标已验收。
 
 M012-13 满足本阶段自动交付条件，尚未满足以上第 1/2 项完整拆分及人工确认。最终契约收口为 M012-17，随后按原计划进入 M013。完整备份/账户恢复、审计观测是 M013；生产/HTTPS/部署验收是 M015，JSON 导出不能代替可恢复备份。受控第三方插件及禁用隔离属于 X005，当前没有插件运行时，不声称已验证禁用插件。
+
+
+## M012 收尾与 M013 本地运维边界（2026-10-24，优先于此前待办）
+
+按用户最新指令，之前 M012-14～17 不再作为后续多轮交接，合并本轮收尾。store 仅组合身份/目标/任务/结算/荣誉/自评/投影/导出等端口和数据库事务；system/repository.ts 只接线，实际写入分别在 assessment.ts、talent-repository.ts、routes.ts、messages.ts、scheduling.ts，profile.ts 是只读跨域系统投影。assessment 通过 observations 与消息端口同事务；天赋规则沿用共享定义。SystemService 仅依赖 system/dashboard/issueQuests/approveSystemRoute，不持有整个 Store 写入能力。
+
+HTTP 拆分 http/contracts.ts（请求校验）、identity.ts、system.ts、growth.ts，app 保留安全/认证/等级中间件顺序、服务组合和错误映射。src/App.tsx 保留导航与壳；auth/Auth、ui/components、pages 下的成长/技能/成就/商店/报告/反馈/设置、WorkspaceModal 分域，useWorkspace 独立拥有登录/加载/轮询/请求互斥/401清理/提示状态。不可达旧手动 task/goal 表单代码已移除，服务器禁用契约保留；系统页继续委托已有 SystemConsole。
+
+本轮 M012 的完成范围是当前单用户内置模块的写入拥有者、可检查依赖、路由/页面分域、事务/重试/迁移及回归；X005 第三方插件加载/禁用隔离、可配置职业/新游戏机制不是 M012 退出前提，仍属原长期计划。无需为未来抽象继续无限拆分。待自动回归与人工验收交付完成后，M012 状态为待人工验收，不能代用户标已验收。
+
+M013 在 server/recovery/service.ts 与 sqlite_snapshot.py 实现一致性快照/加密/校验/新目录恢复；使用 Python 3.11+ 标准库进行内存 SQLite online backup/serialize，Node 执行 scrypt/AES-GCM，不引入第三方 Python 依赖，不产生临时明文库。脚本 scripts/recovery.ts 是本机管理入口，密码从遮蔽终端或显式 stdin 读取，不放命令参数/环境，不接入网页恢复权限。当前 schema v5、64 MiB 限制、无附件/模型密钥/密码重设/自动切库。
+
+运行审计是数据库旁的脱敏 JSONL；管理审计在包/目标的父目录，尚非防篡改集中审计。/api/ready 是只读版本与核心表查询，health 保留原语义；不借此宣称磁盘可写/真实模型/生产可用。恢复写入失败保留现场，无删除/覆盖/自动回滚切换。M014 通过恢复后的真实 HTTP/页面与各模块全面回归收口，M015 暂不实施，下一阶段 AI 与长期记忆。

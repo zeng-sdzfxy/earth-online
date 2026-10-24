@@ -1,11 +1,11 @@
-import { mkdirSync, existsSync } from "node:fs";
-import { resolve, dirname } from "node:path";
 import express from "express";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
+import { dirname, resolve } from "node:path";
 import { DatabaseSync, backup } from "node:sqlite";
-import { createStore } from "./store.ts";
-import { inspectMigrationState } from "./db/migrations.ts";
 import { createApp } from "./app.ts";
+import { inspectMigrationState } from "./db/migrations.ts";
+import { createStore } from "./store.ts";
 import { createOwnerProvider } from "./system/owner-model.ts";
 
 const production =
@@ -52,6 +52,12 @@ if (
 const ownerModel = await createOwnerProvider();
 const app = createApp(store, {
   aiProvider: ownerModel.provider,
+  audit: (event) =>
+    appendFileSync(
+      resolve(dirname(databasePath), "operations.jsonl"),
+      JSON.stringify({ time: new Date().toISOString(), ...event }) + "\n",
+      { mode: 0o600 },
+    ),
   production,
   publicOrigin: process.env.PUBLIC_ORIGIN,
   setupToken: process.env.SETUP_TOKEN,

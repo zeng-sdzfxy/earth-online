@@ -1,0 +1,52 @@
+"""SQLite online backup/validation in memory; no temporary plaintext files."""
+import json, sqlite3, sys
+from pathlib import Path
+LIMIT=64*1024*1024
+
+def validate(db):
+    db.execute("PRAGMA query_only=ON")
+    if db.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]:
+        raise ValueError("Integrity check failed")
+    if db.execute("PRAGMA foreign_key_check").fetchall():
+        raise ValueError("Foreign key check failed")
+    versions=[row[0] for row in db.execute("SELECT version FROM schema_versions ORDER BY version")]
+    if versions!=list(range(1,6)):
+        raise ValueError("Only current schema v5 is supported")
+    names=[row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+    required={'users','sessions','schema_versions','tasks','completions','ledger','observations','system_profiles'}
+    if not required.issubset(names):
+        raise ValueError("Missing core tables")
+    quote=lambda name:'"'+name.replace('"','""')+'"'
+    counts={name:db.execute('SELECT COUNT(*) FROM '+quote(name)).fetchone()[0] for name in names}
+    totals=db.execute("SELECT COALESCE(SUM(exp),0),COALESCE(SUM(coins),0),COALESCE(SUM(practice),0) FROM ledger").fetchone()
+    return {'schemaVersion':5,'tables':counts,'ledger':{'exp':totals[0],'coins':totals[1],'practice':totals[2]},'attachments':'not-supported','ownerCredential':'excluded','accountRecovery':'original-password'}
+
+try:
+    mode=sys.argv[1]
+    if mode=='snapshot':
+        source=Path(sys.argv[2]).resolve(strict=True)
+        with sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=5) as src:
+            if src.execute('PRAGMA page_count').fetchone()[0]*src.execute('PRAGMA page_size').fetchone()[0]>LIMIT:
+                raise ValueError('Database exceeds 64 MiB limit')
+            with sqlite3.connect(':memory:') as snapshot:
+                # Online backup includes committed WAL records, excludes uncommitted writes.
+                src.backup(snapshot)
+                snapshot.execute('PRAGMA journal_mode=MEMORY')
+                validate(snapshot)
+                payload=bytearray(snapshot.serialize())
+                # A complete standalone image has no WAL dependency after serialization.
+                payload[18]=1; payload[19]=1
+                if len(payload)>LIMIT: raise ValueError('Database too large')
+                sys.stdout.buffer.write(payload)
+    elif mode=='validate':
+        payload=sys.stdin.buffer.read(LIMIT+1)
+        if len(payload)>LIMIT or not payload.startswith(b'SQLite format 3\x00'):
+            raise ValueError('Invalid SQLite image')
+        with sqlite3.connect(':memory:') as db:
+            db.deserialize(payload)
+            sys.stdout.write(json.dumps(validate(db),separators=(',',':')))
+    else: raise ValueError('Unknown action')
+except Exception:
+    # Never include SQL, user content, credential data, or source paths in errors.
+    sys.stderr.write('SQLite snapshot/validation failed; verify source, schema and integrity.\n')
+    sys.exit(1)

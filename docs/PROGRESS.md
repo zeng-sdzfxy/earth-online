@@ -4,7 +4,7 @@
 
 ## 当前任务
 
-当前最新：M012-13 模块契约集成验证与剩余范围复核已实现，待人工验收；M012 整体仍开发中，M013 待开始。以 HANDOFF.md 顶部及本文末尾 M012-13 为准。
+当前最新：M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为待人工验收；M015 暂不执行，下一方向为第二阶段 AI 与长期记忆。以 HANDOFF.md 顶部及本文末尾最终验证为准。
 
 R008 已实现所有者共享模型、宿主免配置、分级觉醒音效与特效，状态待人工验收。27/27 业务测试、类型/构建/格式检查、NONE/D/S 三组觉醒流程、六档颜色与音频检查及原 21 类浏览器流程通过，页面异常 0。正式预览 systemReady=true；原账号已按授权清除，随后重新注册的新账号保留。 详细证据见文末 R008。下方旧记录仅供历史追溯。
 
@@ -309,3 +309,27 @@ M012-13 模块契约集成验证与剩余范围复核已实现，待人工验收
 - 正式预览 http://127.0.0.1:3000/#dashboard：health status=ok、systemReady=true、auth/status initialized=true。只读 Chromium 登录页检查 pageErrors=[]、failedResponses=[]，未登录/注册/提交正式业务，截图已查看；artifacts/m012-13/formal-ui.json、formal-login.png。预览面板已请求打开，工具返回 queued，不声称面板已显示。
 - 账号、密码、等级与历史没有被本阶段业务测试操作；原每日调度继续依既有规则运行。未清空/重复注册正式账号、改密钥、push 或部署；无整库哈希/旧版比较，不宣称本轮有正式数据逐项对账证据。
 - 完整职责矩阵及 M012 退出条件见 ARCHITECTURE.md；下一 M012-14 处理系统仓库生命周期，随后 HTTP/前端分域与最终复核。M012 仍开发中，M013 恢复/审计观测待开始；真实模型质量、人工验收、生产/HTTPS、低端设备性能未完成。
+
+
+## M012/M013/M014 本轮连续收口（2026-10-24，优先于历史拆分）
+
+恢复基线 3baa110，工作区干净、正式 3000 运行；前次只有只读检查，没有中断中的实现进程。本轮按用户新指令合并 M012 收尾/M013/M014，不推进 M015，之后转第二阶段。项目 Skill 工具与 .Codex/skills 仍缺失，按 AGENTS 回退常规先测试及 webapp-testing 文件技能，无技能下载或子代理。
+
+M012 先保存故障测试，实际 2/2 首次失败：欢迎消息写入失败后初始化账号已提交；评估保存不受完成提示故障影响。实现后通过，补会话写入故障也应一起回滚。systemRepository 拆分 assessment/talent/routes/messages/scheduling/profile 并保留原 API，app 注册三个领域路由，前端 Auth/公共组件/各领域页面/表单/useWorkspace 提取；去掉不可达的旧手动创建表单代码，服务端禁用契约保持。类型检查先发现页面属性对象括号、Auth Progress 和提取表单 data 依赖问题，修正后通过，既有全量 128/128。
+
+M013 先保存 5 项测试，初次测试 SQL 引号语法错误，修正后实际缺 recovery 模块失败；实现后 5/5，补 CLI/恢复后 HTTP/未提交 WAL 后 8/8。SQLite online backup 只读源→内存完整镜像→校验→AES-GCM 新文件；不落临时明文。恢复先验证再独占创建新目录，不重设密码/切正式库/包含模型密钥。CLI 隐藏输入，新增只读 /api/ready 和脱敏 JSONL；ready 首次响应头测试失败，调整到安全中间件之后，保留 no-store/nosniff。
+
+M014 第一批 9 组页面通过；恢复浏览器因内部 dashboard 与 HTTP 等级过滤投影比较失败，修正为恢复前/后同 HTTP 契约，没有改产品权限；修正后恢复页面11项通过。NONE/D 觉醒通过，S 组因运行中 tsconfig 变更触发 Vite 重载后截图超时，待代码稳定后在新 UUID 库复跑；不把超时当成已通过。全量曾达136/136，最终新增会话故障测试及最终验证结果另记下方。运行和错误日志均保留在 artifacts/mvp-closeout。
+
+
+## M012/M013/M014 最终验证与交付（2026-10-24，优先于历史记录）
+
+M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为待人工验收；M015 暂不执行，下一方向为第二阶段 AI 与长期记忆。
+
+- 最终 npm test 137/137：原126项加注册欢迎/会话/评估故障3项和恢复8项；复评提示故障/同问卷重试包含在评估测试内。npm run build（包括整个项目与管理CLI的 tsc --noEmit）、npm run format:check、Python新脚本语法通过。日志 artifacts/mvp-closeout/tests-final.log、build-final.log、format-final.log。Three.js 522.51 kB 体积提示保留，不代表运行性能已验收。
+- 13组浏览器最终通过：system原21流程、identity、skills、rewards、achievements、reports、observations、personal-data、streaming、恢复后页面，以及 awakening NONE/D/S；各脚本 pageErrors=[]。汇总 browser-suite-final.json，逐组日志 *-browser.log；首次失败和重试保留。恢复页面11项检查含原密码、原等级/钱包/历史、0分与练习分离、报告、反馈、实际下载、刷新、手机、退出重登；桌面和手机截图已查看。
+- 恢复测试使用全新 UUID 合成源、加密包与新目录，不用正式库或正式凭证。恢复前/后20表导出与安全用户数据一致，原密码/会话有效，完整23表行数/账本净额元数据复核；已提交WAL进入备份，未提交写入排除。无整库哈希或旧版本比较。
+- 正式本地预览刷新为本次实现：http://127.0.0.1:3000/#settings。health status=ok/systemReady=true，ready status=ready/schemaVersion=5，initialized=true；Chromium只读登录页 pageErrors=[]/failedResponses=[]。formal-ui.json、formal-login.png、preview.log；没有登录、重新注册、发任务或对正式账号做业务测试。新运维日志按正常请求追加，不是正式库测试记录。
+- 所有测试服务已退出，最终只有3000正式预览监听。未删文件/数据库/历史，未清空账号、改密码/等级/密钥、push或部署。尚未替用户创建正式加密备份或选择备份密码，没有切换正式库；原每日调度按既有规则运行。
+- M012必要内置模块边界与本阶段退出条件已达到，之前M012-14～17合并本轮收尾，不再作为开发阻塞；X005插件等长期能力保留未来状态。M013开发/隔离演练和M014自动验收交付已完成，用户人工确认仍待完成。完整原需求的长期功能、真实模型质量、低端设备性能、无障碍全面审计、异地/生产恢复及HTTPS未由本轮认证。
+- 已知范围：Node22/Python3.11+，当前schema v5、数据库64 MiB上限；备份仅当前完整SQLite，无附件/模型密钥/忘记密码重设/自动调度或自动切换，JSONL非防篡改平台。详情 DEPLOYMENT.md M013 章节。下一阶段复核A001后推进AI与授权长期记忆，M015仍需另行授权，不是第二阶段本地开发的前置。

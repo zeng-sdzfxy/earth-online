@@ -319,3 +319,23 @@ M012-13 模块契约集成验证与剩余范围复核已实现，待人工验收
 - 正式预览 http://127.0.0.1:3000/#dashboard：health status=ok、systemReady=true、auth/status initialized=true。只读 Chromium 登录页检查 pageErrors=[]、failedResponses=[]，未登录/注册/提交正式业务，截图已查看；artifacts/m012-13/formal-ui.json、formal-login.png。预览面板已请求打开，工具返回 queued，不声称面板已显示。
 - 账号、密码、等级与历史没有被本阶段业务测试操作；原每日调度继续依既有规则运行。未清空/重复注册正式账号、改密钥、push 或部署；无整库哈希/旧版比较，不宣称本轮有正式数据逐项对账证据。
 - 完整职责矩阵及 M012 退出条件见 ARCHITECTURE.md；下一 M012-14 处理系统仓库生命周期，随后 HTTP/前端分域与最终复核。M012 仍开发中，M013 恢复/审计观测待开始；真实模型质量、人工验收、生产/HTTPS、低端设备性能未完成。
+
+
+## M012/M013/M014 本轮连续收口（2026-10-24，优先于历史拆分）
+
+测试设计/首败与实际修正见 PROGRESS 同标题，证据目录 artifacts/mvp-closeout。M012 覆盖注册欢迎/会话故障整体验证、评估/复评提示与观察同事务，保留原依赖/幂等/版本/错误测试；M013 覆盖 WAL 一致性、原密码/会话/全部导出历史恢复、加密内容不含测试明文、错误密码/认证篡改/截断/未来版本/外键损坏/目标冲突/弱密码/缺源拒绝、无误建源库及只读探针。M014 覆盖真实管理 CLI stdin密码、备份/检查/恢复审计、恢复后真实 HTTP 登录/会话/封印/错误/readiness及日志脱敏，还有恢复后真实浏览器导出/重登/手机。
+
+不执行正式账号业务、真实模型消费、整库哈希或旧版对比。恢复对账只比较合成测试源与其新目录恢复结果，属于本功能的必要验收。当前无正式备份密码选择/正式切库/附件/忘记密码重设、异地或生产演练；文件mode不证明Windows ACL，JSONL不证明防篡改。最终数字/浏览器结果和预览以本标题后续记录为准。
+
+
+## M012/M013/M014 最终验证与交付（2026-10-24，优先于历史记录）
+
+M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为待人工验收；M015 暂不执行，下一方向为第二阶段 AI 与长期记忆。
+
+- 最终 npm test 137/137：原126项加注册欢迎/会话/评估故障3项和恢复8项；复评提示故障/同问卷重试包含在评估测试内。npm run build（包括整个项目与管理CLI的 tsc --noEmit）、npm run format:check、Python新脚本语法通过。日志 artifacts/mvp-closeout/tests-final.log、build-final.log、format-final.log。Three.js 522.51 kB 体积提示保留，不代表运行性能已验收。
+- 13组浏览器最终通过：system原21流程、identity、skills、rewards、achievements、reports、observations、personal-data、streaming、恢复后页面，以及 awakening NONE/D/S；各脚本 pageErrors=[]。汇总 browser-suite-final.json，逐组日志 *-browser.log；首次失败和重试保留。恢复页面11项检查含原密码、原等级/钱包/历史、0分与练习分离、报告、反馈、实际下载、刷新、手机、退出重登；桌面和手机截图已查看。
+- 恢复测试使用全新 UUID 合成源、加密包与新目录，不用正式库或正式凭证。恢复前/后20表导出与安全用户数据一致，原密码/会话有效，完整23表行数/账本净额元数据复核；已提交WAL进入备份，未提交写入排除。无整库哈希或旧版本比较。
+- 正式本地预览刷新为本次实现：http://127.0.0.1:3000/#settings。health status=ok/systemReady=true，ready status=ready/schemaVersion=5，initialized=true；Chromium只读登录页 pageErrors=[]/failedResponses=[]。formal-ui.json、formal-login.png、preview.log；没有登录、重新注册、发任务或对正式账号做业务测试。新运维日志按正常请求追加，不是正式库测试记录。
+- 所有测试服务已退出，最终只有3000正式预览监听。未删文件/数据库/历史，未清空账号、改密码/等级/密钥、push或部署。尚未替用户创建正式加密备份或选择备份密码，没有切换正式库；原每日调度按既有规则运行。
+- M012必要内置模块边界与本阶段退出条件已达到，之前M012-14～17合并本轮收尾，不再作为开发阻塞；X005插件等长期能力保留未来状态。M013开发/隔离演练和M014自动验收交付已完成，用户人工确认仍待完成。完整原需求的长期功能、真实模型质量、低端设备性能、无障碍全面审计、异地/生产恢复及HTTPS未由本轮认证。
+- 已知范围：Node22/Python3.11+，当前schema v5、数据库64 MiB上限；备份仅当前完整SQLite，无附件/模型密钥/忘记密码重设/自动调度或自动切换，JSONL非防篡改平台。详情 DEPLOYMENT.md M013 章节。下一阶段复核A001后推进AI与授权长期记忆，M015仍需另行授权，不是第二阶段本地开发的前置。

@@ -1,13 +1,9 @@
-import { questPublicationSchema } from "../tasks/publishing.ts";
-import { z } from "zod";
 import { randomInt } from "node:crypto";
+import { z } from "zod";
 import { ATTRIBUTES } from "../../src/shared.ts";
-import { DomainError } from "../domain/error.ts";
-import type { Store } from "../store.ts";
-import type { AIProvider } from "./bailian.ts";
 import type {
-  InterviewAnswers,
   InitialAssessment,
+  InterviewAnswers,
   SystemState,
 } from "../../src/system/contracts.ts";
 import {
@@ -15,6 +11,11 @@ import {
   WRITTEN_QUESTIONS,
 } from "../../src/system/questionnaire.ts";
 import { gradeFromRoll, TALENT_RULES } from "../../src/system/talent.ts";
+import { DomainError } from "../domain/error.ts";
+import type { Store } from "../store.ts";
+import { questPublicationSchema } from "../tasks/publishing.ts";
+import type { AIProvider } from "./bailian.ts";
+import { welcomeMessage } from "./messages.ts";
 const direction = z
   .string()
   .refine((key) => ATTRIBUTES.some((a) => a.key === key), "未知成长方向");
@@ -113,7 +114,10 @@ export class SystemService {
   private pending = new Set<string>();
   private chatting = new Set<string>();
   constructor(
-    private store: Store,
+    private store: Pick<
+      Store,
+      "system" | "dashboard" | "issueQuests" | "approveSystemRoute"
+    >,
     readonly provider: AIProvider,
     private draw: () => number = () => randomInt(10000) / 100,
     private clock: () => Date = () => new Date(),
@@ -126,11 +130,7 @@ export class SystemService {
     };
   }
   welcome(userId: string, nickname: string) {
-    this.store.system.message(
-      userId,
-      "system",
-      `${nickname}，终于等到你了。我是陪你成长的系统。先让我了解你的经历与目标，之后我们一起完成能力评估和天赋觉醒。`,
-    );
+    this.store.system.message(userId, "system", welcomeMessage(nickname));
   }
   async assess(userId: string, input: InterviewAnswers, revision = false) {
     const answers = interviewSchema.parse(input),
@@ -166,11 +166,6 @@ export class SystemService {
         result.route = existing?.route ?? result.route;
         this.store.system.saveRevision(userId, answers, result);
       } else this.store.system.saveAssessment(userId, result);
-      this.store.system.message(
-        userId,
-        "system",
-        "宿主初始分析已完成。请查看基础数值并开启天赋觉醒。",
-      );
       return result;
     } finally {
       this.pending.delete(userId);

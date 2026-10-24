@@ -1,0 +1,109 @@
+import express from "express";
+import { z } from "zod";
+import { DomainError } from "../domain/error.ts";
+import type { Store } from "../store.ts";
+import { attributes, goal, task, text } from "./contracts.ts";
+
+export function registerGrowthRoutes(
+  app: express.Express,
+  store: Pick<
+    Store,
+    | "dashboard"
+    | "finishGoal"
+    | "completeTask"
+    | "undoTask"
+    | "archiveTask"
+    | "assess"
+    | "createReward"
+    | "redeem"
+    | "updateSkill"
+    | "feedback"
+    | "exportData"
+  >,
+) {
+  app.get("/api/dashboard", (_req, res) => {
+    const result = store.dashboard(res.locals.userId);
+    if (!result.features.rewards.unlocked) {
+      result.rewards = [];
+      result.redemptions = [];
+    }
+    if (!result.features.skills.unlocked) result.skills = [];
+    if (!result.features.achievements.unlocked) result.achievements = [];
+    if (!result.features.growth.unlocked)
+      result.attributes = result.attributes.map((a) => ({
+        ...a,
+        previous: null,
+      }));
+    if (!result.features.reports.unlocked) result.activity = [];
+    res.json(result);
+  });
+  app.post("/api/goals", (req, _res) => {
+    goal.parse(req.body);
+    throw new DomainError("主线由系统提出，等待宿主确认", 403);
+  });
+  app.post("/api/goals/:id/finish", (req, res) => {
+    store.finishGoal(res.locals.userId, String(req.params.id));
+    res.json({ ok: true });
+  });
+  app.post("/api/tasks", (req, _res) => {
+    task.parse(req.body);
+    throw new DomainError("任务由系统发布，请向系统请求今日任务", 403);
+  });
+  app.post("/api/tasks/:id/complete", (req, res) => {
+    store.completeTask(res.locals.userId, String(req.params.id));
+    res.json({ ok: true });
+  });
+  app.post("/api/tasks/:id/undo", (req, res) => {
+    store.undoTask(res.locals.userId, String(req.params.id));
+    res.json({ ok: true });
+  });
+  app.post("/api/tasks/:id/archive", (req, res) => {
+    store.archiveTask(res.locals.userId, String(req.params.id));
+    res.json({ ok: true });
+  });
+  app.post("/api/attributes", (req, res) => {
+    store.assess(res.locals.userId, attributes.parse(req.body));
+    res.json({ ok: true });
+  });
+  app.post("/api/rewards", (req, res) =>
+    res
+      .status(201)
+      .json(
+        store.createReward(
+          res.locals.userId,
+          z
+            .object({ title: text, cost: z.number().int().min(1).max(100000) })
+            .parse(req.body),
+        ),
+      ),
+  );
+  app.post("/api/rewards/:id/redeem", (req, res) => {
+    const { requestKey } = z
+      .object({ requestKey: z.string().uuid() })
+      .parse(req.body);
+    store.redeem(res.locals.userId, String(req.params.id), requestKey);
+    res.json({ ok: true });
+  });
+  app.post("/api/skills/:key", (req, res) => {
+    const { level } = z
+      .object({ level: z.number().int().min(0).max(5) })
+      .parse(req.body);
+    store.updateSkill(res.locals.userId, String(req.params.key), level);
+    res.json({ ok: true });
+  });
+  app.post("/api/feedback", (req, res) => {
+    const input = z
+      .object({
+        type: z.enum(["suggestion", "bug"]),
+        content: z.string().trim().min(3).max(2000),
+      })
+      .parse(req.body);
+    store.feedback(res.locals.userId, input.type, input.content);
+    res.status(201).json({ ok: true });
+  });
+  app.get("/api/export", (_req, res) => {
+    res
+      .attachment("earth-online-export.json")
+      .json(store.exportData(res.locals.userId));
+  });
+}

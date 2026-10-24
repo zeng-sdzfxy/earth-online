@@ -1,83 +1,23 @@
 import express from "express";
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { ATTRIBUTES } from "./domain/rules.ts";
-import { DomainError } from "./domain/error.ts";
-import type { Store } from "./store.ts";
 import type { FeatureKey } from "../src/system/contracts.ts";
+import { DomainError } from "./domain/error.ts";
+import { tokenFrom } from "./http/contracts.ts";
+import { registerGrowthRoutes } from "./http/growth.ts";
+import { registerIdentityRoutes } from "./http/identity.ts";
+import { registerSystemRoutes } from "./http/system.ts";
+import type { Store } from "./store.ts";
 import { BailianClient, type AIProvider } from "./system/bailian.ts";
-import {
-  SystemService,
-  interviewSchema,
-  interviewDraftSchema,
-} from "./system/service.ts";
+import { SystemService } from "./system/service.ts";
 
-const text = z
-  .string()
-  .trim()
-  .min(1, "请输入内容")
-  .max(160, "内容不能超过 160 字");
-const attributes = z
-  .record(z.string(), z.number().int().min(0).max(100))
-  .refine(
-    (values) =>
-      Object.keys(values).every((key) => ATTRIBUTES.some((a) => a.key === key)),
-    "未知属性",
-  );
-const timezone = z
-  .string()
-  .max(80)
-  .refine((value) => {
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: value });
-      return true;
-    } catch {
-      return false;
-    }
-  }, "无效时区");
-const setup = z.object({
-  nickname: text.max(24),
-  password: z.string().min(10, "密码至少 10 位").max(128),
-  timezone,
-  attributes: attributes.default({}),
-  setupToken: z.string().max(200).optional(),
-});
-const task = z.object({
-  title: text,
-  type: z.enum(["main", "side", "daily"]),
-  difficulty: z.enum(["easy", "normal", "hard"]),
-  attribute: z
-    .string()
-    .refine((key) => ATTRIBUTES.some((a) => a.key === key), "请选择成长方向"),
-  goalId: z.string().uuid().optional(),
-});
-const goal = z.object({
-  title: text,
-  description: z.string().trim().max(2000).default(""),
-  targetDate: z
-    .string()
-    .refine(
-      (value) =>
-        !value ||
-        (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
-          !Number.isNaN(Date.parse(value)) &&
-          new Date(value).toISOString().slice(0, 10) === value),
-      "无效目标日期",
-    )
-    .default(""),
-});
-function tokenFrom(request: express.Request) {
-  return (
-    request.headers.cookie
-      ?.split(";")
-      .map((s) => s.trim())
-      .find((s) => s.startsWith("earth_session="))
-      ?.slice(14) ?? ""
-  );
-}
 export function createApp(
   store: Store,
   options: {
+    audit?: (event: {
+      operation: string;
+      status: number;
+      durationMs: number;
+    }) => void;
     production?: boolean;
     publicOrigin?: string;
     setupToken?: string;
@@ -95,6 +35,32 @@ export function createApp(
   );
   app.locals.runDaily = () => system.runDaily();
   app.disable("x-powered-by");
+  app.use((req, res, next) => {
+    const started = Date.now();
+    res.on("finish", () => {
+      if (options.audit && req.path.startsWith("/api/")) {
+        // Fixed event names; no body, cookies, URL parameters, user text or credentials.
+        const operation = req.path.startsWith("/api/auth/")
+          ? "identity"
+          : req.path === "/api/export"
+            ? "export"
+            : res.statusCode >= 400
+              ? "request_rejected"
+              : "request";
+        try {
+          options.audit({
+            operation,
+            status: res.statusCode,
+            durationMs: Date.now() - started,
+          });
+        } catch {
+          console.error("Operational audit write failed");
+        }
+      }
+    });
+    next();
+  });
+
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
@@ -159,13 +125,6 @@ export function createApp(
       return next(new DomainError("尝试过于频繁，请 15 分钟后重试", 429));
     next();
   });
-  const cookie = {
-    httpOnly: true,
-    sameSite: "strict" as const,
-    secure: !!options.production,
-    path: "/",
-    maxAge: 7 * 86400000,
-  };
   app.get("/api/health", (_req, res) =>
     res.json({
       status: "ok",
@@ -173,45 +132,14 @@ export function createApp(
       systemReady: provider.status().configured,
     }),
   );
-  app.get("/api/auth/status", (req, res) =>
-    res.json({
-      initialized: store.initialized(),
-      user: store.sessionUser(tokenFrom(req)),
-      requiresSetupToken: !!options.setupToken,
-    }),
-  );
-  app.post("/api/auth/setup", (req, res) => {
-    const input = setup.parse(req.body);
-    if (options.setupToken) {
-      const actual = Buffer.from(input.setupToken ?? ""),
-        expected = Buffer.from(options.setupToken);
-      if (
-        actual.length !== expected.length ||
-        !timingSafeEqual(actual, expected)
-      )
-        throw new DomainError("初始化口令错误", 403);
+  app.get("/api/ready", (_req, res) => {
+    try {
+      res.json(store.readiness());
+    } catch {
+      res.status(503).json({ status: "not_ready" });
     }
-    const user = store.createUser(input);
-    system.welcome(user.id, user.nickname);
-    res
-      .cookie("earth_session", store.createSession(user.id), cookie)
-      .status(201)
-      .json({ user });
   });
-  app.post("/api/auth/login", (req, res) => {
-    const { password } = z
-      .object({ password: z.string().min(1).max(128) })
-      .parse(req.body);
-    const user = store.authenticate(password);
-    if (!user) throw new DomainError("密码不正确", 401);
-    res
-      .cookie("earth_session", store.createSession(user.id), cookie)
-      .json({ user });
-  });
-  app.post("/api/auth/logout", (req, res) => {
-    store.revokeSession(tokenFrom(req));
-    res.clearCookie("earth_session", cookie).json({ ok: true });
-  });
+  registerIdentityRoutes(app, store, options);
   app.use("/api", (req, res, next) => {
     const user = store.sessionUser(tokenFrom(req));
     if (!user) return next(new DomainError("请先登录", 401));
@@ -231,208 +159,8 @@ export function createApp(
   app.use("/api/rewards", requireFeature("rewards"));
   app.use("/api/skills", requireFeature("skills"));
   app.use("/api/attributes", requireFeature("growth"));
-  app.get("/api/system/state", (_req, res) =>
-    res.json(system.state(res.locals.userId)),
-  );
-  app.post("/api/system/quests", async (_req, res) =>
-    res.json(await system.publish(res.locals.userId)),
-  );
-  app.post("/api/system/quests/adjust", async (req, res) => {
-    const input = z
-      .object({ reason: z.string().trim().min(2).max(1000) })
-      .parse(req.body);
-    res.json(await system.publish(res.locals.userId, input.reason));
-  });
-  app.post("/api/system/command/stream", async (req, res) => {
-    const { text } = z
-      .object({ text: z.string().trim().min(1).max(2000) })
-      .parse(req.body);
-    const controller = new AbortController();
-    const close = () => {
-      if (!res.writableEnded) controller.abort();
-    };
-    res.on("close", close);
-    res.status(200).set({
-      "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      "X-Accel-Buffering": "no",
-    });
-    res.flushHeaders();
-    const send = (event: unknown) => {
-      if (!res.destroyed) res.write(JSON.stringify(event) + "\n");
-    };
-    const heartbeat = setInterval(() => send({ type: "ping" }), 15000);
-    try {
-      send({ type: "ready" });
-      await system.command(
-        res.locals.userId,
-        text,
-        (delta) => send({ type: "delta", text: delta }),
-        controller.signal,
-      );
-      send({ type: "done" });
-    } catch (error) {
-      if (!controller.signal.aborted)
-        send({
-          type: "error",
-          error:
-            error instanceof DomainError
-              ? error.message
-              : "回复连接中断，已显示内容可能不完整，请重试。",
-        });
-    } finally {
-      clearInterval(heartbeat);
-      res.off("close", close);
-      res.end();
-    }
-  });
-  app.post("/api/system/command", async (req, res) => {
-    const input = z
-      .object({ text: z.string().trim().min(1).max(2000) })
-      .parse(req.body);
-    res.json(await system.command(res.locals.userId, input.text));
-  });
-  app.post("/api/system/interview/draft", (req, res) => {
-    system.saveDraft(res.locals.userId, interviewDraftSchema.parse(req.body));
-    res.json({ ok: true });
-  });
-  app.post("/api/system/interview", async (req, res) =>
-    res.json(
-      await system.assess(res.locals.userId, interviewSchema.parse(req.body)),
-    ),
-  );
-  app.post("/api/system/interview/reassess", async (req, res) =>
-    res.json(
-      await system.assess(
-        res.locals.userId,
-        interviewSchema.parse(req.body),
-        true,
-      ),
-    ),
-  );
-  app.post("/api/system/awaken", (_req, res) =>
-    res.json(system.awaken(res.locals.userId)),
-  );
-  app.post("/api/system/talent/challenge", (_req, res) =>
-    res.json(system.startTalentChallenge(res.locals.userId)),
-  );
-  app.post("/api/system/talent/challenge/record", (req, res) => {
-    const input = z
-      .object({
-        challengeId: z.string().uuid(),
-        proof: z.string().trim().min(20).max(1500),
-      })
-      .parse(req.body);
-    res.json(
-      system.recordTalentStep(
-        res.locals.userId,
-        input.challengeId,
-        input.proof,
-      ),
-    );
-  });
-  app.post("/api/system/route/approve", (req, res) => {
-    const input = z
-      .object({ proposalId: z.string().max(80).default("initial") })
-      .parse(req.body);
-    res.json(system.approveRoute(res.locals.userId, input.proposalId));
-  });
-  app.post("/api/system/route/review", async (req, res) => {
-    const input = z
-      .object({ reason: z.string().trim().min(2).max(1000) })
-      .parse(req.body);
-    res.json(await system.reviewRoute(res.locals.userId, input.reason));
-  });
-  app.post("/api/system/route/reject", (req, res) => {
-    const input = z.object({ proposalId: z.string().max(80) }).parse(req.body);
-    system.rejectRoute(res.locals.userId, input.proposalId);
-    res.json({ ok: true });
-  });
-  app.get("/api/dashboard", (_req, res) => {
-    const result = store.dashboard(res.locals.userId);
-    if (!result.features.rewards.unlocked) {
-      result.rewards = [];
-      result.redemptions = [];
-    }
-    if (!result.features.skills.unlocked) result.skills = [];
-    if (!result.features.achievements.unlocked) result.achievements = [];
-    if (!result.features.growth.unlocked)
-      result.attributes = result.attributes.map((a) => ({
-        ...a,
-        previous: null,
-      }));
-    if (!result.features.reports.unlocked) result.activity = [];
-    res.json(result);
-  });
-  app.post("/api/goals", (req, _res) => {
-    goal.parse(req.body);
-    throw new DomainError("主线由系统提出，等待宿主确认", 403);
-  });
-  app.post("/api/goals/:id/finish", (req, res) => {
-    store.finishGoal(res.locals.userId, String(req.params.id));
-    res.json({ ok: true });
-  });
-  app.post("/api/tasks", (req, _res) => {
-    task.parse(req.body);
-    throw new DomainError("任务由系统发布，请向系统请求今日任务", 403);
-  });
-  app.post("/api/tasks/:id/complete", (req, res) => {
-    store.completeTask(res.locals.userId, String(req.params.id));
-    res.json({ ok: true });
-  });
-  app.post("/api/tasks/:id/undo", (req, res) => {
-    store.undoTask(res.locals.userId, String(req.params.id));
-    res.json({ ok: true });
-  });
-  app.post("/api/tasks/:id/archive", (req, res) => {
-    store.archiveTask(res.locals.userId, String(req.params.id));
-    res.json({ ok: true });
-  });
-  app.post("/api/attributes", (req, res) => {
-    store.assess(res.locals.userId, attributes.parse(req.body));
-    res.json({ ok: true });
-  });
-  app.post("/api/rewards", (req, res) =>
-    res
-      .status(201)
-      .json(
-        store.createReward(
-          res.locals.userId,
-          z
-            .object({ title: text, cost: z.number().int().min(1).max(100000) })
-            .parse(req.body),
-        ),
-      ),
-  );
-  app.post("/api/rewards/:id/redeem", (req, res) => {
-    const { requestKey } = z
-      .object({ requestKey: z.string().uuid() })
-      .parse(req.body);
-    store.redeem(res.locals.userId, String(req.params.id), requestKey);
-    res.json({ ok: true });
-  });
-  app.post("/api/skills/:key", (req, res) => {
-    const { level } = z
-      .object({ level: z.number().int().min(0).max(5) })
-      .parse(req.body);
-    store.updateSkill(res.locals.userId, String(req.params.key), level);
-    res.json({ ok: true });
-  });
-  app.post("/api/feedback", (req, res) => {
-    const input = z
-      .object({
-        type: z.enum(["suggestion", "bug"]),
-        content: z.string().trim().min(3).max(2000),
-      })
-      .parse(req.body);
-    store.feedback(res.locals.userId, input.type, input.content);
-    res.status(201).json({ ok: true });
-  });
-  app.get("/api/export", (_req, res) => {
-    res
-      .attachment("earth-online-export.json")
-      .json(store.exportData(res.locals.userId));
-  });
+  registerSystemRoutes(app, system);
+  registerGrowthRoutes(app, store);
   app.use("/api", (_req, _res, next) =>
     next(new DomainError("接口不存在", 404)),
   );

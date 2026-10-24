@@ -6,5 +6,5 @@
     "allowImportingTsExtensions": true, "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "tests", "vite.config.ts"]
+  "include": ["src", "server", "tests", "scripts/recovery.ts", "vite.config.ts"]
 }
