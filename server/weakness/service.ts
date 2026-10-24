@@ -173,7 +173,10 @@ export class WeaknessService {
       this.pending.delete(id);
     }
   }
-  async prepare(id: string, raw: unknown) {
+  targetState(id: string) {
+    return this.current(id);
+  }
+  async prepare(id: string, raw: unknown, commit?: <T>(work: () => T) => T) {
     this.access(id);
     const request = prepareRequest.parse(raw),
       repo = this.store.weaknesses,
@@ -235,11 +238,13 @@ export class WeaknessService {
       this.checkMemory(id, scan.memoryToken);
       if (JSON.stringify(this.current(id)) !== JSON.stringify(target))
         throw new DomainError("今日任务已变化，请重新生成候选", 409);
-      return repo.saveProposal(id, {
-        ...request,
-        tasks: parsed.data.tasks,
-        target: JSON.stringify(target),
-      });
+      const save = () =>
+        repo.saveProposal(id, {
+          ...request,
+          tasks: parsed.data.tasks,
+          target: JSON.stringify(target),
+        });
+      return commit ? commit(save) : save();
     } finally {
       this.pending.delete(id);
     }

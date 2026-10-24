@@ -1,3 +1,7 @@
+import { ToolService, toolCatalog } from "./tool-auth/service.ts";
+import { WeaknessService } from "./weakness/service.ts";
+import { GrowthReportService } from "./growth-report/service.ts";
+import { preferenceInput, archiveInput } from "./conversation/service.ts";
 import express from "express";
 import { z } from "zod";
 import type { FeatureKey } from "../src/system/contracts.ts";
@@ -156,6 +160,51 @@ export function createApp(
       res.status(503).json({ error: "费用统计暂不可用，请稍后刷新。" });
     }
   });
+  app.get("/api/conversations", (req, res) => {
+    const items = store.conversations.archives(
+      res.locals.userId,
+      req.query.beforeGeneration === undefined
+        ? undefined
+        : z.coerce
+            .number()
+            .int()
+            .nonnegative()
+            .parse(req.query.beforeGeneration),
+    );
+    res.json({
+      preferences: store.conversations.preferences(res.locals.userId),
+      archives: items,
+      archiveNext:
+        items.length === 100 ? Number(items.at(-1)!.generation) : null,
+    });
+  });
+  app.get("/api/conversations/history", (req, res) =>
+    res.json(
+      store.conversations.history(
+        res.locals.userId,
+        z.coerce.number().int().min(0).parse(req.query.generation),
+        req.query.before === undefined
+          ? undefined
+          : z.coerce.number().int().positive().parse(req.query.before),
+      ),
+    ),
+  );
+  app.post("/api/conversations/personality", (req, res) =>
+    res.json(
+      store.conversations.change(
+        res.locals.userId,
+        preferenceInput.parse(req.body),
+      ),
+    ),
+  );
+  app.post("/api/conversations/archive", (req, res) =>
+    res.json(
+      store.conversations.archive(
+        res.locals.userId,
+        archiveInput.parse(req.body),
+      ),
+    ),
+  );
   const requireFeature =
     (feature: FeatureKey): express.RequestHandler =>
     (_req, res, next) => {
@@ -171,7 +220,65 @@ export function createApp(
   app.use("/api/attributes", requireFeature("growth"));
   app.use("/api/decisions", requireFeature("decision"));
   app.use("/api/weaknesses", requireFeature("reports"));
-  registerWeaknessRoutes(app, store, provider);
+  app.use("/api/growth-reports", requireFeature("reports"));
+  const growthReports = new GrowthReportService(store, provider);
+  app.get("/api/growth-reports", (_req, res) =>
+    res.json({ items: store.growthReports.list(res.locals.userId) }),
+  );
+  app.get("/api/growth-reports/:id", (req, res) =>
+    res.json(store.growthReports.detail(res.locals.userId, req.params.id)),
+  );
+  app.post("/api/growth-reports", async (req, res) =>
+    res.json(await growthReports.generate(res.locals.userId, req.body)),
+  );
+  const weakness = new WeaknessService(store, provider),
+    tools = new ToolService(store, provider, weakness);
+  app.use("/api/ai/tools", requireFeature("reports"));
+  app.get("/api/ai/tools", (_req, res) =>
+    res.json({
+      catalog: toolCatalog,
+      items: store.toolRequests.list(res.locals.userId),
+    }),
+  );
+  app.get("/api/ai/tools/:id", (req, res) =>
+    res.json({
+      request: store.toolRequests.detail(res.locals.userId, req.params.id),
+      events: store.toolRequests.events(res.locals.userId, req.params.id),
+    }),
+  );
+  app.post("/api/ai/tools/plan", async (req, res) =>
+    res.json(await tools.plan(res.locals.userId, req.body)),
+  );
+  app.post("/api/ai/tools/:id/approve", async (req, res) =>
+    res.json(
+      await tools.approve(
+        res.locals.userId,
+        req.params.id,
+        z
+          .object({ revision: z.number().int().positive() })
+          .strict()
+          .parse(req.body).revision,
+      ),
+    ),
+  );
+  app.post("/api/ai/tools/:id/decide", (req, res) => {
+    const input = z
+      .object({
+        revision: z.number().int().positive(),
+        action: z.enum(["reject", "revoke"]),
+      })
+      .strict()
+      .parse(req.body);
+    res.json(
+      store.toolRequests.decide(
+        res.locals.userId,
+        req.params.id,
+        input.revision,
+        input.action,
+      ),
+    );
+  });
+  registerWeaknessRoutes(app, store, provider, weakness);
   registerDecisionRoutes(app, store, provider);
   registerSystemRoutes(app, system);
   registerMemoryRoutes(app, store, system);

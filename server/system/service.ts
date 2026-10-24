@@ -1,3 +1,4 @@
+import { personalities } from "../conversation/service.ts";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { ATTRIBUTES } from "../../src/shared.ts";
@@ -124,7 +125,12 @@ export class SystemService {
   constructor(
     private store: Pick<
       Store,
-      "system" | "dashboard" | "issueQuests" | "approveSystemRoute" | "memories"
+      | "system"
+      | "dashboard"
+      | "issueQuests"
+      | "approveSystemRoute"
+      | "memories"
+      | "conversations"
     >,
     readonly provider: AIProvider,
     private draw: () => number = () => randomInt(10000) / 100,
@@ -171,6 +177,7 @@ export class SystemService {
       return;
     }
     const token = this.store.memories.token(userId);
+    const conversation = this.store.conversations.preferences(userId);
     this.suggestionStatus.set(userId, "pending");
     const job = (async () => {
       const raw = await this.modelJson(
@@ -191,6 +198,7 @@ export class SystemService {
         })
         .parse(raw).candidates;
       this.store.memories.assertCurrent(userId, token);
+      this.store.conversations.assertCurrent(userId, conversation);
       for (const candidate of candidates)
         this.store.memories.add(userId, { ...candidate, sourceMessageId });
       this.suggestionStatus.set(userId, "done");
@@ -405,6 +413,7 @@ export class SystemService {
       throw new DomainError("系统正在回应，请稍候。", 409);
     this.chatting.add(userId);
     try {
+      const conversation = this.store.conversations.preferences(userId);
       const value = text.trim();
       this.store.system.message(userId, "user", value);
       if (
@@ -433,7 +442,9 @@ export class SystemService {
       let response = "";
       if (onDelta && this.provider.chatStream) {
         for await (const delta of this.provider.chatStream(
-          instruction + MEMORY_RULES,
+          instruction +
+            MEMORY_RULES +
+            personalities[conversation.personality].instruction,
           context,
           signal,
         )) {
@@ -443,7 +454,9 @@ export class SystemService {
         }
       } else {
         response = await this.provider.chat(
-          instruction + MEMORY_RULES,
+          instruction +
+            MEMORY_RULES +
+            personalities[conversation.personality].instruction,
           context,
         );
         signal?.throwIfAborted();
@@ -453,7 +466,8 @@ export class SystemService {
       this.store.memories.assertCurrent(userId, memory.token);
       if (!response.trim())
         throw new DomainError("系统尚未形成完整回答，请重试。", 502);
-      this.store.system.message(userId, "system", response);
+      this.store.conversations.assertCurrent(userId, conversation);
+      this.store.system.message(userId, "system", response, "ai");
       const source = this.store.system
         .messages(userId)
         .filter((m) => m.role === "user")

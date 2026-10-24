@@ -7,9 +7,9 @@ export function registerWeaknessRoutes(
   app: express.Express,
   store: Store,
   provider: AIProvider,
+  service = new WeaknessService(store, provider),
 ) {
-  const service = new WeaknessService(store, provider),
-    id = z.string().uuid(),
+  const id = z.string().uuid(),
     finding = z.string().regex(/^finding-[1-5]$/),
     rev = z.object({ revision: z.number().int().min(0) }).strict();
   app.get("/api/weaknesses", (_req, res) =>

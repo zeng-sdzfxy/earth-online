@@ -18,3 +18,52 @@
   display: inline-block;
   margin-top: 10px;
 }
+
+.growth-report-panel {
+  overflow-wrap: anywhere;
+}
+.growth-report-panel details {
+  margin: 16px 0;
+}
+.growth-report-panel h3 {
+  margin-top: 20px;
+}
+.growth-report-panel ul {
+  padding-left: 20px;
+}
+.growth-report-panel select {
+  max-width: 100%;
+}
+.growth-report-panel code {
+  white-space: pre-wrap;
+}
+
+.tool-panel {
+  overflow-wrap: anywhere;
+}
+.tool-panel label {
+  display: block;
+  margin: 12px 0;
+}
+.tool-panel textarea {
+  width: 100%;
+  min-height: 80px;
+}
+.tool-panel button {
+  margin: 6px 8px 6px 0;
+}
+.tool-panel select {
+  max-width: 100%;
+}
+.tool-panel h3 {
+  margin-top: 18px;
+}
+.tool-panel details {
+  margin: 16px 0;
+}
+.tool-request {
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}

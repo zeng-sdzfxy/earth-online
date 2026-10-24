@@ -80,7 +80,15 @@ export interface QuestDraft {
 export interface SystemState {
   profile: SystemProfile;
   ai: { configured: boolean };
-  messages: { id: string; role: string; content: string; created_at: string }[];
+  messages: {
+    id: string;
+    role: string;
+    content: string;
+    created_at: string;
+    source?: string;
+    personality?: string;
+    personality_version?: number;
+  }[];
 }
 
 export interface TalentGrowth {

@@ -1,3 +1,5 @@
+import { ToolPanel } from "../tool-auth/ToolPanel.tsx";
+import { GrowthReportPanel } from "../growth-report/GrowthReportPanel.tsx";
 import { Report } from "./Report.tsx";
 import { WeaknessPanel } from "../weakness/WeaknessPanel.tsx";
 import type { PageProps } from "./contracts.ts";
@@ -38,6 +40,8 @@ export function ReportsPage({
         ))}
       </div>
       <Report data={data} period={period} onCreate={() => navigate("system")} />
+      <GrowthReportPanel />
+      <ToolPanel />
       <WeaknessPanel approve={mutate} />
     </>
   );

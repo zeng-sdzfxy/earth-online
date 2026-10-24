@@ -294,3 +294,17 @@ memory purposes扩展weakness，需本人逐条另勾选，最多4种用途；�
 调用前插pending；回包/异常/取消在finally按id仅结算一次，原单价快照不重算。输入输出tokens均为非负安全整数、两单价均配置才估算，公式(tokens_in*rate_in+tokens_out*rate_out)/1e6；否则cost_cny=NULL。价格单位CNY/百万tokens。HTTP请求成功与后续AI业务结构验证是不同层，成功传输但业务验证失败仍可能有费。pending在重启后保留未知，不假称上次调用免费或成功；跨月按started_at UTC聚合。
 
 写记录失败不阻断AI，本进程degraded提示统计不完整；读故障503、创建失败available=false。没有自动删除/轮转；用户本轮授权仅清理测试临时库，不自动清理真实费用历史。运维库/模型设置独立于业务JSON和M013加密备份，业务恢复不恢复或重置外部运维库；不把业务恢复说成完整费用恢复。
+
+
+## v9 对话、报告与受限工具（2026-10-24，最新）
+
+追加迁移9，仅新增6张业务表，不ALTER/删除原system_messages或重写账号/密码/等级/账本/记忆/历史。完整业务SQLite现36表，个人JSON仍version=1，业务导出32表；原v1–v8升级兼容，正常启动前保存before-v9副本。独立费用运维库不在这36表/业务备份内。
+
+- conversation_preferences：user_id主键、generation、personality、revision；无行时默认代0/companion/revision1。切换语气递增revision，归档递增代与revision。
+- conversation_archives：id/user_id/generation/request_key/base_revision/result_json/created_at；本人请求键和代唯一，用于归档原子性与网络重试，不删除原消息。
+- conversation_message_meta：message_id主键指向原消息，user_id/generation/personality/personality_version/source。旧消息无元数据按代0/legacy投影；新消息正文和元数据同SAVEPOINT，角色/来源/语气版本可查，原5列消息格式保留。
+- growth_reports：id/user_id/request_key/days/snapshot_json/result_json/created_at，(user_id,request_key)唯一。冻结当地窗口/截止点/规则/事实和证据，不读聊天记忆；生成结果无任务执行权限。
+- tool_requests：id/user_id/request_key/tool/args_json/reason/context_json/runtime_id/status/revision/expires_at/result_json/created_at/updated_at；(id,user_id)及(user_id,request_key)唯一。runtime_id为本运行实例标识，不是模型密钥或登录凭证；重启/恢复后旧未完成授权投影expired，原记录不删除。
+- tool_events：id/user_id/request_id/event/created_at，复合外键归属本人申请，保留申请/批准/拒绝/撤回/失败/成功审计。未批准不调用执行工作；候选、采纳反馈、工具结果和成功审计同事务，失败回滚。
+
+对话归档保留长期记忆独立授权；记忆撤回/到期仍按既有规则处理。旧报告与已执行工具结果保留快照，不会因后来撤回重写；新请求/候选批准必须重新检查有效性。数据恢复仍到新目录、不自动切正式库；v5–v9加密包兼容，不带模型密钥/费用运维库。

@@ -29,6 +29,12 @@ const tables = [
   "weakness_scans",
   "weakness_feedback",
   "weakness_proposals",
+  "growth_reports",
+  "tool_requests",
+  "tool_events",
+  "conversation_preferences",
+  "conversation_archives",
+  "conversation_message_meta",
 ];
 
 export function createDataExport(

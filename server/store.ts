@@ -1,3 +1,6 @@
+import { createToolRequests } from "./tool-auth/repository.ts";
+import { createGrowthReports } from "./growth-report/repository.ts";
+import { createConversations } from "./conversation/service.ts";
 import { DatabaseSync } from "node:sqlite";
 import type { Dashboard } from "../src/shared.ts";
 import { createAchievements } from "./achievements/service.ts";
@@ -69,6 +72,21 @@ export function createStore(
     clock,
     transaction,
   });
+  const toolRequests = createToolRequests(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
+  const growthReports = createGrowthReports(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
+  const conversations = createConversations(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
   const memories = createMemories(db, {
     clock,
     requireUser: getUser,
@@ -114,6 +132,9 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    conversations,
+    growthReports,
+    toolRequests,
     weaknesses,
     decisions,
     memories,

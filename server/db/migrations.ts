@@ -113,6 +113,19 @@ export const migrations: readonly Migration[] = [
  CREATE TABLE weakness_proposals(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),scan_id TEXT NOT NULL,finding_id TEXT NOT NULL,request_key TEXT NOT NULL,tasks_json TEXT NOT NULL,target_json TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected')),revision INTEGER NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_key),FOREIGN KEY(scan_id,user_id) REFERENCES weakness_scans(id,user_id));
  `),
   },
+  {
+    version: 9,
+    name: "conversation reports and constrained AI tool authorizations",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE tool_requests(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,tool TEXT NOT NULL,args_json TEXT NOT NULL,reason TEXT NOT NULL,context_json TEXT NOT NULL,runtime_id TEXT NOT NULL,status TEXT NOT NULL,revision INTEGER NOT NULL,expires_at TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(id,user_id),UNIQUE(user_id,request_key));
+CREATE TABLE tool_events(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_id TEXT NOT NULL,event TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(request_id,user_id) REFERENCES tool_requests(id,user_id));
+CREATE TABLE growth_reports(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,days INTEGER NOT NULL,snapshot_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_key));
+CREATE TABLE conversation_preferences(user_id TEXT PRIMARY KEY REFERENCES users(id),generation INTEGER NOT NULL,personality TEXT NOT NULL,revision INTEGER NOT NULL);
+CREATE TABLE conversation_archives(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),generation INTEGER NOT NULL,request_key TEXT NOT NULL,base_revision INTEGER NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_key),UNIQUE(user_id,generation));
+CREATE TABLE conversation_message_meta(message_id TEXT PRIMARY KEY REFERENCES system_messages(id),user_id TEXT NOT NULL REFERENCES users(id),generation INTEGER NOT NULL,personality TEXT NOT NULL,personality_version INTEGER NOT NULL,source TEXT NOT NULL);
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

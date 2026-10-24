@@ -392,3 +392,17 @@ A001最终预览/真实验证/清理收口：正式3000已加载本轮实现，h
 用户随后允许真实模型测试：固定无个人数据提示、输出上限64，共5次请求。首次chat/JSON成功，首次stream失败（real-smoke-first.json）；脱敏诊断HTTP200、DONE和usage均有（real-stream-diagnostic.json），再经统一计量stream复验成功（real-stream-retry.json，输入20/输出1 tokens）。首败原因未确定，不能声称已永久修复网络/上游。单价未设，真实费用未知，非免费结论，真实语义质量仍未验收。未修改现有配置文件/原密钥或自动切模型。
 
 按本轮清理授权，核验绝对路径/本轮创建时间后删除52个临时目标/68个文件（旧UUID夹具、临时meter/settings/invalid库及合成伪凭证），残留目标0；当前演示库、正式数据、原密钥、验证日志/截图保留。已停核实身份的旧3119测试子进程，仅保留3000正式、原3117/3118及新3119可用预览。cleanup-plan/result.json留证。文档检查13份/63项/本地链接通过，最终格式/build/git检查见对应日志；提交摘要展示后本地commit，最终SHA以git log和交付消息为准，不push/部署。
+
+
+## 第二阶段最终验证与收口（2026-10-24，最新）
+
+- 起点afa7b9b、Git干净、188/188基线。本轮A002/A006/A007按三个中文确认问题实施，用户要求同话题全部A001–A007后汇报；不按单个模块暂停。原M012历史队列/M015不执行，A001不按金额阻断与其他已确认规则保持。
+- 最终212/212，artifacts/phase2/tests-verified.log；新增24项：A002 3项、A006 2项、阶段集成9项、工具授权3项、工具服务7项。覆盖原密码/永久记忆/聊天保留、历史分页205消息/101归档、语气/归档在途保护、报告日界/净值/快照/证据/并发/空窗/次数、加密恢复、工具参数扩权/批准前无执行/撤回/到期/重启恢复失效/同事务/重试/权限。没有修改冻结旧schema或旧业务断言，只同步当前schema v9/新增表/恢复支持期望。
+- npm run build（含tsc）与format:check通过：build-verified.log/format-verified.log；原Three.js 522.51kB提示保留，不据此认定低端性能完成。文档13份/63项/链接、Python AST、git diff --check结果保留相应日志。
+- 原13组mvp_browser_suite.py全部通过（regression.log），含系统/身份/技能/商城/成就/报表/自评/导出/流式/独立恢复/NONE/D/S。AI专项memory/decision/weakness/usage四组全通过（ai-regression.log、ai-browser-suite.json）；新phase2_browser.py最终21项（browser-final.log、browser/result.json），pageErrors=[]，桌面/手机截图已查看。工具结果修正为执行时快照，后续发布状态不被误读；审计中文标签已复验。
+- 真实模型仅用独立合成数据/原DPAPI内部读取/低输出上限，4次请求通过：流式语气、自动候选提取、报告结构及引用、工具拟定申请；只读批准不额外发模型调用。输入3985/输出1599 tokens、4次费用未知、无失败；real-result.json/real-smoke.log。结构/引用通过不证明语义准确、因果关系、全部模型兼容或供应商账单，未发送正式业务数据或输出密钥。
+- 首次失败留证：conversation-red/report-red/tool-red；自动审批额度不足使一次实现命令未执行，用户继续后核对恢复。报告测试误建第二单用户账号被拒绝，修正独立夹具；初次当前版本/恢复范围/导出名单断言失败逐项修正；页面在重试保存结束前断言，补等待后通过；新增runtime_id首次漏SQL参数导致10项失败，补齐后19项及最终212全部通过（restart-initial/verified.log）。没有把首败冒充完成或绕过审批。
+- 正式正常启动先保存before-v9副本（preview.log），health=ok/systemReady=true、ready schemaVersion=9、initialized=true；Chromium只读登录页pageErrors=[]/failedResponses=[]，formal-ui.json。未登录/注册正式账号或写入测试业务，原每日调度依既有规则继续运行。没有整库哈希/旧checkout对比/改密码等级密钥/push或部署。
+- 统一演示localhost:3120/#reports，密码Phase2-preview-2026，--preview全新UUID合成LV20/固定mock/明确模拟，demo-ui.json验证登录/决策解锁和初始报告/工具列表为空，旧3117/3118/3119已停止；最终只保留3000正式与3120有效演示。面板打开工具返回queued，实际页面另验。node --import tsx tests/phase2_browser_server.ts --preview可重开新合成库。
+- 清理按用户授权、绝对路径和本轮创建时间筛选：898个临时目标/1157文件，残留0；旧测试进程均结束，正式数据/密钥/before-v9备份、验证日志/必要截图及当前演示库保留，cleanup-targets.json/cleanup-result.json留证。一次性验证助手已移除，不清理正式历史或Git记录。
+- A001–A007开发交付完成、均待人工验收，不代签已验收；提醒金额/真实单价仍未填，真实质量/完整无障碍/独立用户和生产验收未完成。更新现有Markdown，展示摘要后本地提交，最终提交以git log/交付消息为准；完成后暂停，不自动进入第三阶段。

@@ -280,3 +280,14 @@ A004用途新增weakness，原三用途不自动扩大；每次扫描另勾选�
 server/ai/settings.ts负责严格非密钥配置校验/原子替换，server/ai/meter.ts负责独立SQLite用量记录与只读聚合；BailianClient在统一传输入口计量，不散落到决策/扫描/记忆/任务模块。owner-model读取本机配置并沿用原DPAPI凭证，凭证刷新不会重设模型参数。index给费用运维库独立路径，业务store不依赖费用库。
 
 配置错误只禁用AI，任务/历史仍可用；计量失败仅警告、保持AI响应。网页只读费用汇总，本机管理CLI才能改模型/单价。阈值只用于提示，不进行配额预占/停机；既有每天成功次数限制继续原语义。四个既有百炼端点不支持任意URL，防止误发送凭证；可替换同协议模型，不宣称任意厂商/模型已实测兼容。
+
+
+## 第二阶段剩余模块边界（2026-10-24，最新）
+
+server/conversation拥有对话代/语气revision/归档与分页，messages负责原消息+元数据原子写。SystemService只拼接固定语气指令，并在模型返回及记忆提取返回后复核对话版本；memory.prompt只选当前代与既有授权截断后的消息，历史显示走独立只读接口，归档不连带改长期记忆。
+
+server/growth-report拥有冻结快照与原子保存，复用weakness/captureSnapshot的当地日期和证据上限，再读取同截止点账本净值。GrowthReportService负责LV3/逐次同意/模型结构与证据/幂等/并发，源数据只在批准范围内；UI在既有ReportsPage分开显示确定性事实、待核实解读与未执行建议，不改变原即时统计。
+
+server/tool-auth以严格discriminatedUnion固定两项工具，ToolService只允许模型复用用户选定参数提出申请；业务明细不进入规划请求。repository拥有一次性授权、期限/运行实例、状态/审计及事务；查询只读，候选复用与HTTP共享的WeaknessService，新增可选commit回调在模型返回后包住saveProposal和工具成功结果，使撤回/过期/故障无部分反馈或候选。无动态函数/SQL/进程/安装工具，也无奖励或主线写权限。
+
+src/conversation、src/growth-report、src/tool-auth放在既有系统对话/成长报告内，沿用项目主题与移动布局。X003自主/等级人格进化、外部搜索/OS工具/插件运行时仍不属于第二阶段；本轮做的是已确认的三种表达语气和两项固定内置工具。

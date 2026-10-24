@@ -369,3 +369,29 @@ scan输出含summary/limitations和最多5项findings{id,title,observation,refs,
 GET /api/ai/usage：沿用会话认证，未登录401，不受等级限制。provider未启用记录返回{available:false}；读取故障503固定中文提示，无内部路径/SQL。成功返回available/monthKey/timezone=UTC/month/total/monthlyReminderCny/reminderReached/degraded/firstRecordedAt；month与total含calls/estimatedCny/priced/unknown/failed/pending/inputTokens/outputTokens。monthlyReminderCny可null；reminderReached只提醒，不能触发阻断。
 
 费用按请求开始的UTC月份归属，金额为已知项之和，未知不等于0费用；pending也计unknown。接口不返回逐次模型名/地域、提示词、回复、个人内容、凭证或本机路径；不触发外部模型/业务写入。网页没有修改模型配置的API。provider契约增加可选usageSummary，旧mock明确available=false；所有真实json/chat/chatStream复用统一计量。
+
+
+## 第二阶段A002/A006/A007接口（2026-10-24，最新）
+
+全部沿用会话认证与同源JSON写保护，输入严格schema、未知/非本人对象拒绝；页面隐藏不能代替权限判断。未登录401，跨站403，非法输入400，未知对象404，版本/状态/范围/过时冲突409，额度429，未配置503，模型/结构/未知证据502。异常不返回凭证或上游正文。
+
+### A002对话
+
+- GET /api/conversations：preferences={generation,personality,revision}，archives最近100组、archiveNext；beforeGeneration可继续加载更早归档。
+- GET /api/conversations/history?generation=N&before=cursor：本人指定代的消息items（最多100、时间正序）、nextCursor，继续加载不截断旧历史；旧未标注消息source/personality=legacy，显示旧记录。
+- POST /api/conversations/personality：{revision,personality:companion|rational|coach}，旧revision409；仅改表达，不扩大权限。新消息增加source、personality、personality_version=1投影，原system_messages内容保留。
+- POST /api/conversations/archive：{revision,requestKey:UUID}，同键/原revision重试复用原结果，跨范围复用键409。事务写归档并递增当前generation/revision，不删除消息/记忆；GET /api/system/state.messages仍最近40条当前代。语气/归档变化使在途回复与自动候选失效，已发送片段无法撤回。
+
+### A006报告
+
+- GET /api/growth-reports：最近100份{id,days,created_at}；GET /api/growth-reports/:id：本人原snapshot/result/id/requestKey/createdAt。
+- POST /api/growth-reports：{days:1|7|30,consent:true,requestKey:UUID}，LV3。使用本次窗口任务/有效完成/账本净值/自评，不读聊天或记忆。snapshot含start/end/timezone/cutoff/ruleVersion=1/facts/evidence；result严格summary/observations[{text,refs}]/nextSteps/limitations，未知refs拒绝。
+- 每UTC日最多成功保存5份，缓存重试先返回，失败不计数、超限不再调用模型。空窗口400，预筛上限500任务/1000有效完成/500自评/2000账本，超量413拒绝，不能悄悄截断。并发同用户生成409；保存失败不留半份报告，旧报告不自动重算，单份JSON下载由前端使用已保存对象生成。
+
+### A007工具授权
+
+- GET /api/ai/tools：固定catalog和本人最近100次申请items；GET /api/ai/tools/:id：{request,events}，无通用动态执行入口。
+- POST /api/ai/tools/plan：{requestKey:UUID,intent:1–1000字,call:{tool,args}}。growth_summary仅args={days:1|7|30}；weakness_candidate仅args={scanId:UUID,findingId:finding-1…5,revision:当前反馈版本}。模型只收到本次intent和选定call，不能扩展工具或参数，输出{tool,args,reason}严格校验后保存pending，尚未执行。
+- POST /api/ai/tools/:id/approve：仅{revision:正整数}，客户端不能夹带执行参数。一次批准运行存储的原call；重复成功批准返回原结果，不重复执行；并发running409。成长查询本地只读返回冻结窗口，不发送业务明细给模型；弱点工具复用原prepare，保存具体pending候选，不发布。
+- POST /api/ai/tools/:id/decide：{revision,action:reject|revoke}。拒绝限pending，撤回pending/running，已执行结果不自动回滚。pending/running超过10分钟或运行实例不同（重启/独立恢复）投影expired并拒绝执行；旧结果/审计可读。
+- request记录tool/args/reason/context/status/revision/expiresAt/result/创建更新时间；状态pending/running/succeeded/rejected/revoked/failed，expired为有效性投影。events记录proposed/approved/succeeded/rejected/revoked/failed类别与时间，不存凭证。候选保存和工具result/succeeded审计同事务；撤回/到期/日期/当前任务/主线/现实限制/所用记忆变化后不写迟到候选或反馈。候选发布继续使用原 /api/weaknesses/proposals/:id/approve。

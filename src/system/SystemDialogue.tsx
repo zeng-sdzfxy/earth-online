@@ -1,3 +1,4 @@
+import { ConversationControls } from "../conversation/ConversationControls.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, MessageSquare } from "lucide-react";
 import { responseLines } from "./stream.ts";
@@ -117,6 +118,14 @@ export default function SystemDialogue({
         对话不会自动成为事实。AI 可提出待确认候选，
         <a href="#settings">管理长期记忆</a>。
       </p>
+      <ConversationControls
+        disabled={pending}
+        onChange={async () => {
+          setReply("");
+          setLocalUser("");
+          await onRefresh();
+        }}
+      />
       <div
         className="system-message-list"
         ref={list}
@@ -130,7 +139,15 @@ export default function SystemDialogue({
             className={`system-message ${m.role === "user" ? "from-host" : ""}`}
             key={m.id}
           >
-            <span>{m.role === "user" ? "宿主" : "系统"}</span>
+            <span>
+              {m.role === "user"
+                ? "宿主"
+                : m.source === "ai"
+                  ? `AI生成 · ${{ companion: "温和陪伴", rational: "简洁理性", coach: "严格督促" }[m.personality ?? "companion"] ?? "旧语气"} v${m.personality_version ?? 1}`
+                  : m.source === "system"
+                    ? "系统通知"
+                    : "系统 · 旧记录"}
+            </span>
             <p>{m.content}</p>
           </div>
         ))}

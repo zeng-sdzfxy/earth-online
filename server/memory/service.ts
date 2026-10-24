@@ -272,9 +272,9 @@ export function createMemories(
         })),
         recentMessages: db
           .prepare(
-            "SELECT id,role,content,created_at FROM system_messages WHERE user_id=? AND rowid>? ORDER BY rowid DESC LIMIT 12",
+            "SELECT id,role,content,created_at FROM system_messages WHERE user_id=? AND rowid>? AND rowid IN (SELECT m.rowid FROM system_messages m LEFT JOIN conversation_message_meta x ON x.message_id=m.id WHERE m.user_id=? AND COALESCE(x.generation,0)=COALESCE((SELECT generation FROM conversation_preferences WHERE user_id=?),0)) ORDER BY rowid DESC LIMIT 12",
           )
-          .all(userId, cutoff)
+          .all(userId, cutoff, userId, userId)
           .reverse(),
       };
     },
