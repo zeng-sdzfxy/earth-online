@@ -64,7 +64,15 @@ module.exports = async function smoke(ctx) {
       assert.deepEqual(context, {
         node: "undefined",
         process: "undefined",
-        api: ["act", "onCommand", "onSpeech", "onStatus", "status"],
+        api: [
+          "act",
+          "inline",
+          "onChat",
+          "onCommand",
+          "onSpeech",
+          "onStatus",
+          "status",
+        ],
       }),
     );
     const character = await win.webContents.executeJavaScript(`(async () => {
@@ -80,10 +88,16 @@ module.exports = async function smoke(ctx) {
       assert.ok(character.top >= 0 && character.bottom <= character.viewport);
     });
     const minimalUI = await win.webContents.executeJavaScript(
-      "({controls:document.querySelectorAll('section,nav,button').length,bubbleHidden:document.querySelector('#reaction').hidden})",
+      "({controls:document.querySelectorAll('section,nav').length,input:!!document.querySelector('#inline-text'),bubbleHidden:document.querySelector('#reaction').hidden})",
     );
-    check("idle pet has no permanent panel or visible speech bubble", () =>
-      assert.deepEqual(minimalUI, { controls: 0, bubbleHidden: true }),
+    check(
+      "idle pet keeps only a direct input without the old control panel",
+      () =>
+        assert.deepEqual(minimalUI, {
+          controls: 0,
+          input: true,
+          bubbleHidden: true,
+        }),
     );
     const rejected = await win.webContents.executeJavaScript(
       "window.pet.act('exec').then(() => false, () => true)",
@@ -235,6 +249,10 @@ module.exports = async function smoke(ctx) {
       process.argv.some((arg) => arg === "--test-service=http://127.0.0.1:3140")
     )
       await require("./chat-smoke.cjs")(ctx, check);
+    if (
+      process.argv.some((arg) => arg === "--test-service=http://127.0.0.1:3140")
+    )
+      await require("./inline-smoke.cjs")(ctx, check);
     ctx.executeAction("size-125");
     const current = win.getBounds();
     recover({ x: current.x + 21, y: current.y - 19 });

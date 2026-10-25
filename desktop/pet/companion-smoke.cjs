@@ -73,12 +73,12 @@ module.exports = async function companionSmoke(ctx, check) {
   );
   fs.copyFileSync(wave, path.join(stateDir, "voice-verified.wav"));
   const lifecycleId = 90001;
-  win.webContents.send("pet:speech", {
+  ctx.speechEvent({
     type: "text",
     id: lifecycleId,
     text: "主人，口型跟随朗读状态。",
   });
-  win.webContents.send("pet:speech", { type: "start", id: lifecycleId });
+  ctx.speechEvent({ type: "start", id: lifecycleId });
   await until(
     async () =>
       String(
@@ -95,9 +95,27 @@ module.exports = async function companionSmoke(ctx, check) {
     path.join(stateDir, "speaking.png"),
     (await win.webContents.capturePage()).toPNG(),
   );
-  win.webContents.send("pet:speech", { type: "clear", id: lifecycleId });
+  await until(
+    () => ctx.replyWindow.window?.isVisible(),
+    "Reply projection did not show",
+  );
+  check(
+    "projection is transparent, read-only and cannot steal input focus",
+    () => {
+      const bubble = ctx.replyWindow.window,
+        prefs = bubble.webContents.getLastWebPreferences();
+      assert.equal(bubble.isFocusable(), false);
+      assert.equal(prefs.sandbox, true);
+      assert.equal(prefs.nodeIntegration, false);
+    },
+  );
+  fs.writeFileSync(
+    path.join(stateDir, "reply-projection.png"),
+    (await ctx.replyWindow.window.webContents.capturePage()).toPNG(),
+  );
+  ctx.speechEvent({ type: "clear", id: lifecycleId });
   await wait(100);
-  const clearedBubble = await js("document.querySelector('#reaction').hidden");
+  const clearedBubble = !ctx.replyWindow.window.isVisible();
   check("cleared speech hides the temporary bubble", () =>
     assert.equal(clearedBubble, true),
   );
@@ -108,7 +126,7 @@ module.exports = async function companionSmoke(ctx, check) {
   executeAction("speak-click");
   await wait(200);
   const text = await js("document.querySelector('#reaction').textContent");
-  const bubbleVisible = await js("!document.querySelector('#reaction').hidden");
+  const bubbleVisible = ctx.replyWindow.window.isVisible();
   check("mute retains a text bubble without spawning speech", () => {
     assert.equal(bubbleVisible, true);
     assert.match(text, /主人/);
@@ -119,7 +137,7 @@ module.exports = async function companionSmoke(ctx, check) {
     );
   });
   await wait(8200);
-  const expiredBubble = await js("document.querySelector('#reaction').hidden");
+  const expiredBubble = !ctx.replyWindow.window.isVisible();
   check("text-only speech bubble expires without leaving a panel", () =>
     assert.equal(expiredBubble, true),
   );

@@ -23,7 +23,7 @@ for (const phase of ["first", "restore"]) {
     {
       cwd: root,
       encoding: "utf8",
-      timeout: 60000,
+      timeout: 90000,
       windowsHide: true,
       env: Object.fromEntries(
         Object.entries(process.env).filter(

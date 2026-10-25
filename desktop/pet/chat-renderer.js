@@ -8,6 +8,7 @@ let state,
   archives = [],
   lastRequest = null,
   visibleRequest = null;
+let remoteGenerating = false;
 const names = {
   companion: "温和陪伴",
   rational: "简洁理性",
@@ -23,10 +24,11 @@ function controls() {
   for (const id of ["tone", "archive", "generation", "disconnect"])
     $(id).disabled = !connected || busy;
   for (const id of ["text", "context"]) $(id).disabled = !current || busy;
-  $("send").disabled = !current || busy || !state.aiReady || !!lastRequest;
+  $("send").disabled =
+    !current || busy || remoteGenerating || !state.aiReady || !!lastRequest;
   $("connect").disabled = connected || busy;
   $("connect").textContent = connected ? "对话已连接" : "连接对话";
-  $("stop").hidden = !busy;
+  $("stop").hidden = !busy && !remoteGenerating;
   $("retry").hidden = busy || !lastRequest || !current;
 }
 async function loadHistory(before) {
@@ -87,6 +89,7 @@ async function loadArchives(before) {
 async function refresh(force = false) {
   const previous = state;
   state = await window.petChat.act("state");
+  remoteGenerating = !!state.generating;
   $("connection").textContent = state.connected
     ? state.aiReady
       ? "已连接 · 可以开始聊天"
@@ -111,7 +114,7 @@ async function refresh(force = false) {
   controls();
 }
 async function run(body) {
-  if (busy) return;
+  if (busy || remoteGenerating) return;
   busy = true;
   lastRequest = { ...body, retry: false };
   visibleRequest = body.requestKey;
@@ -155,6 +158,12 @@ function guarded(fn) {
   };
 }
 window.petChat.onEvent((event) => {
+  if (event.type === "generation") {
+    remoteGenerating = event.active;
+    controls();
+    if (!event.active && !busy)
+      void refresh(true).catch((err) => error(err.message));
+  }
   if (event.type === "delta" && event.requestKey === visibleRequest) {
     $("reply").textContent += event.text;
     $("live").hidden = false;
@@ -166,6 +175,7 @@ $("form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (
     busy ||
+    remoteGenerating ||
     !state?.connected ||
     !state.aiReady ||
     lastRequest ||

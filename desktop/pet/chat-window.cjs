@@ -36,10 +36,11 @@ function validateAction(action, payload) {
     throw Error("对话操作不接受额外参数");
 }
 class PetChatWindow {
-  constructor({ BrowserWindow, session, base, onReply, onStopVoice }) {
+  constructor({ BrowserWindow, session, base, onReply, onStopVoice, onEvent }) {
     this.BrowserWindow = BrowserWindow;
     this.onReply = onReply;
     this.onStopVoice = onStopVoice;
+    this.onEvent = onEvent;
     this.localURL = pathToFileURL(path.join(__dirname, "chat.html")).href;
     this.bridge = new ChatBridge({
       BrowserWindow,
@@ -52,6 +53,7 @@ class PetChatWindow {
     });
   }
   emit(value) {
+    this.onEvent?.(value);
     if (
       this.window &&
       !this.window.isDestroyed() &&
@@ -101,14 +103,13 @@ class PetChatWindow {
     this.window = win;
     win.on("close", () => {
       if (this.window === win) this.closing = true;
-      this.stop();
+      this.stopFor(win);
     });
     win.webContents.on("will-navigate", (event) => event.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("render-process-gone", () => win.close());
     win.on("closed", () => {
-      this.stop();
-      this.onStopVoice();
+      this.stopFor(win);
       if (this.window === win) {
         this.window = null;
         this.closing = false;
@@ -125,14 +126,33 @@ class PetChatWindow {
       .catch(() => win.close());
   }
   stop() {
-    this.active?.controller.abort();
+    const active = this.active;
+    active?.controller.abort();
     this.active = null;
+    if (active)
+      this.emit({
+        type: "generation",
+        active: false,
+        requestKey: active.key,
+        reason: "stopped",
+      });
   }
-  async act(action, payload) {
+  stopFor(owner) {
+    if (this.active?.owner === owner) this.stop();
+    if (this.lastReplyOwner === owner) {
+      this.onStopVoice();
+      this.lastReplyOwner = null;
+    }
+  }
+  async act(action, payload, owner = this.window) {
     const body = validateAction(action, payload);
     if (action === "state") {
       try {
-        return { connected: true, ...(await this.bridge.read()) };
+        return {
+          connected: true,
+          ...(await this.bridge.read()),
+          generating: !!this.active,
+        };
       } catch (error) {
         return { connected: false, error: this.bridge.error || error.message };
       }
@@ -158,12 +178,21 @@ class PetChatWindow {
     }
     if (!this.bridge.connected) throw Error("请先连接白龙对话");
     if (action === "send") {
+      if (!owner || owner.isDestroyed()) throw Error("对话窗口已关闭");
       if (this.active) throw Error("白龙正在回答，请先停止");
+      this.onStopVoice();
       const active = {
         controller: new AbortController(),
         key: body.requestKey,
+        owner,
       };
       this.active = active;
+      this.emit({
+        type: "generation",
+        active: true,
+        requestKey: body.requestKey,
+      });
+      let reason = "failed";
       try {
         const result = await this.bridge.send(
           body,
@@ -173,7 +202,7 @@ class PetChatWindow {
           },
           active.controller.signal,
         );
-        if (this.active !== active || !this.window || this.window.isDestroyed())
+        if (this.active !== active || !owner || owner.isDestroyed())
           throw Error("回复已停止");
         const state = await this.bridge.read();
         if (
@@ -182,14 +211,24 @@ class PetChatWindow {
           state.preferences.generation !== body.generation
         )
           throw Error("对话已变化，请查看历史后重新发送");
+        this.lastReplyOwner = owner;
         this.onReply(result.reply);
+        reason = "done";
         return result;
       } catch (error) {
         if (active.controller.signal.aborted || this.active !== active)
           throw Error("回复已停止");
         throw error;
       } finally {
-        if (this.active === active) this.active = null;
+        if (this.active === active) {
+          this.active = null;
+          this.emit({
+            type: "generation",
+            active: false,
+            requestKey: body.requestKey,
+            reason,
+          });
+        }
       }
     }
     if (action === "tone" || action === "archive") {
@@ -206,4 +245,9 @@ class PetChatWindow {
     this.window?.close();
   }
 }
-module.exports = { PetChatWindow, validateAction };
+function validateInlineAction(action, payload) {
+  if (!["state", "connect", "send", "stop", "stop-voice"].includes(action))
+    throw Error("Forbidden inline action");
+  return validateAction(action, payload);
+}
+module.exports = { PetChatWindow, validateAction, validateInlineAction };

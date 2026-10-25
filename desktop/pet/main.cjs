@@ -18,7 +18,8 @@ const { WindowsSpeech } = require("./speech.cjs");
 const { TaskBridge } = require("./task-bridge.cjs");
 const { Companion, defaultPreferences } = require("./companion.cjs");
 const { SCALES, sizeForScale, movePet } = require("./size.cjs");
-const { PetChatWindow } = require("./chat-window.cjs");
+const { PetChatWindow, validateInlineAction } = require("./chat-window.cjs");
+const { FloatingReply } = require("./reply-window.cjs");
 const {
   placePet,
   parsePosition,
@@ -46,7 +47,7 @@ let preferencesError = false,
   startupEnabled = false,
   startupError = "",
   quitting = false;
-let chatWindow;
+let chatWindow, replyWindow;
 const startupOptions = {
   path: process.execPath,
   args: [`"${path.join(__dirname, "main.cjs")}"`, "--startup"],
@@ -98,10 +99,12 @@ function petBounds(position) {
 function recover(position = win.getBounds()) {
   win.setBounds(petBounds(position));
   savePosition();
+  replyWindow?.paint();
 }
 function show() {
   recover();
   win.show();
+  sendStatus();
 }
 function currentState() {
   return {
@@ -145,6 +148,7 @@ function savePreferences(value) {
   return !preferencesError;
 }
 function speechEvent(value) {
+  if (!quitting) replyWindow?.speech(value);
   if (!quitting && win && !win.isDestroyed() && !win.webContents.isDestroyed())
     win.webContents.send("pet:speech", value);
   sendStatus();
@@ -164,8 +168,16 @@ function sendStatus() {
     !win.isDestroyed() &&
     !win.webContents.isDestroyed() &&
     !win.webContents.isLoadingMainFrame()
-  )
+  ) {
     win.webContents.send("pet:state", currentState());
+    replyWindow?.warning(
+      positionError
+        ? "位置未保存，请检查目录权限"
+        : preferencesError
+          ? "桌宠偏好未保存，请检查目录权限"
+          : "",
+    );
+  }
 }
 function moveDrag() {
   const wasActive = !!drag.active;
@@ -262,7 +274,7 @@ function executeAction(action) {
 }
 function interactionMenu() {
   return [
-    { label: "和她聊天", click: () => executeAction("open-chat") },
+    { label: "聊天历史与设置", click: () => executeAction("open-chat") },
     { label: "停止AI回答", click: () => executeAction("stop-chat") },
     {
       label: "桌宠大小",
@@ -434,15 +446,27 @@ if (!app.requestSingleInstanceLock()) {
         session,
         base: smoke && testOrigin ? testOrigin : "http://127.0.0.1:3000",
         onStopVoice: () => speech.stop(true),
-        onReply: (reply) => {
+        onEvent: (value) => {
           if (
+            !quitting &&
             win &&
             !win.isDestroyed() &&
-            win.isVisible() &&
-            !companion.resting
+            !win.webContents.isDestroyed()
           ) {
-            companion.epoch++;
-            speech.say(reply, preferences.voiceEnabled);
+            win.webContents.send("pet:chat-event", value);
+            replyWindow?.chat(value);
+          }
+        },
+        onReply: (reply) => {
+          if (win && !win.isDestroyed() && win.isVisible()) {
+            replyWindow.streamKey = null;
+            replyWindow.update(reply, "白龙 · AI回答");
+            if (!companion.resting) {
+              replyWindow.nextText = reply;
+              replyWindow.nextLabel = "白龙 · AI回答";
+              companion.epoch++;
+              speech.say(reply, preferences.voiceEnabled);
+            }
           }
         },
       });
@@ -477,6 +501,13 @@ if (!app.requestSingleInstanceLock()) {
           spellcheck: false,
         },
       });
+      replyWindow = new FloatingReply({
+        BrowserWindow,
+        screen,
+        anchor: () => (win && !win.isDestroyed() ? win.getBounds() : null),
+        visible: () => win && !win.isDestroyed() && win.isVisible(),
+        percent: () => preferences.sizePercent,
+      });
       win.webContents.on("will-navigate", (event) => event.preventDefault());
       win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
       win.webContents.session.setPermissionRequestHandler(
@@ -496,6 +527,11 @@ if (!app.requestSingleInstanceLock()) {
         if (!chatWindow.validSender(event))
           throw Error("Forbidden chat sender");
         return chatWindow.act(action, payload);
+      });
+      ipcMain.handle("pet:inline-chat", (event, action, payload) => {
+        if (!validSender(event)) throw Error("Forbidden inline sender");
+        validateInlineAction(action, payload);
+        return chatWindow.act(action, payload, win);
       });
       // A generated local tray icon avoids remote assets and image dependencies.
       const pixels = Buffer.alloc(32 * 32 * 4);
@@ -534,14 +570,22 @@ if (!app.requestSingleInstanceLock()) {
       });
       powerMonitor.on("suspend", () => companion.activity({ suspended: true }));
       win.on("moved", () => {
+        replyWindow?.paint();
         if (drag.active) return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => recover(), 250);
       });
       win.on("close", savePosition);
+      win.on("closed", () => {
+        if (!quitting) app.quit();
+      });
       win.on("blur", endDrag);
       win.on("hide", endDrag);
       win.on("hide", () => companion.activity({ visible: false }));
+      win.on("hide", () => {
+        chatWindow.stopFor(win);
+        replyWindow?.hide();
+      });
       win.on("show", () => companion.activity({ visible: true }));
       win.webContents.on("render-process-gone", () => app.quit());
       await win.loadFile(path.join(__dirname, "index.html"));
@@ -585,6 +629,8 @@ if (!app.requestSingleInstanceLock()) {
           companion,
           startupOptions,
           chatWindow,
+          replyWindow,
+          speechEvent,
         });
     })
     .catch((error) => {
@@ -596,6 +642,7 @@ app.on("before-quit", () => {
   quitting = true;
   bridge?.dispose();
   chatWindow?.dispose();
+  replyWindow?.dispose();
   clearInterval(timer);
   clearInterval(reminderTimer);
   speech?.stop(true);

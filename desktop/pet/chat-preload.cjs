@@ -25,7 +25,8 @@ contextBridge.exposeInMainWorld("petChat", {
       : Promise.reject(Error("Forbidden chat action")),
   onEvent: (handler) => {
     const listener = (_event, value) => {
-      if (value && ["delta", "connection"].includes(value.type)) handler(value);
+      if (value && ["delta", "connection", "generation"].includes(value.type))
+        handler(value);
     };
     ipcRenderer.on("pet:chat-event", listener);
     return () => ipcRenderer.removeListener("pet:chat-event", listener);

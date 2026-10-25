@@ -1,5 +1,15 @@
 # 测试报告与证据
 
+## P004 直接输入与全息回答（2026-10-25，最新）
+
+从fa0263b干净恢复，先核对全部必需文档/Git/3000/3120。新增8项：pet-reply-layout 3（右上优先/靠右翻左、负坐标/多屏DIP/小工作区、200次规范尺寸不累积）、pet-inline-chat 4（无需辅助窗可完成、owner关闭与迟到抑制、跨入口单次锁/真实生命周期、固定IPC不能扩大权限）、pet-inline-view 1（执行实际客户端脚本，模拟元数据延迟，Escape后不能发AI且保留草稿）。layout-red缺模块、owner-red四项失败后实现；cancel-prepare-red模型调用1本应0，增加发送epoch失效后green调用0。最终283/283（tests-verified.log），类型/构建/格式通过，旧Three.js体积提示保留。没有业务API/数据库/模型配置变更。
+
+原生pet:smoke首次61/重启64，native-first.log；首次完整native-full-first.log111/108。随后加强实际键盘验证的native-final.log失败，Contextual inline answer missing：只靠默认表单行为没有从Return事件提交；补明确keydown处理，组合态/isComposing或229不提交后，native-enter.log最终112/109通过。不是把失败换成脚本提交掩盖。真实IME选词仍须本人确认，未冒称物理手工验收。
+
+最终增加预发送取消修复后native-verified.log仍112/109通过，证据artifacts/p001/native-1792935028752/{first,restore}.json；inline-input/reply-right/reply-left/reply-projection截图已查看。覆盖初次原密码合成登录保留草稿不补发、无强制辅助窗、快速两次提交仅1次模型、严格输入焦点保持、真实Return事件、单次上下文复位、右上/左上钳制、只读投影API/纯文本防HTML、关闭历史不误停角色owner、停止/隐藏不补播；原P003提醒、SAPI合成WAV、尺寸/拖动/位置/故障恢复、沙箱和跨进程偏好均保留。投影不可聚焦、鼠标穿透使用原生配置验证；多屏其他DPI仍单位模拟，不当作物理实测。
+
+本轮所有AI为3140独立合成夹具，无新增真实模型调用、图像生成或正式登录/测试写入。P004原1次真实模型证据保持历史身份，未称重跑/质量或账单验收。实际预览改默认角色+输入，不打开辅助聊天窗；3000/3120原服务不重启、schema9及全部账号/密码/等级/聊天/记忆/历史/密钥保留。实际PID/清理/最终提交见PROGRESS最新节；待人工验收，无push部署。
+
 ## P004 白龙真实对话（2026-10-25，最新）
 
 基线3417b82/Git干净，先读AGENTS/交接及必需文档。新增15项：pet-chat 9（默认最小text/空上下文、命令无业务执行、仅当前白龙上下文与归档历史、幂等/标识冲突、取消保留用户输入/显式重试、语气/归档竞态失效、额外权限/未知retry/旧revision拒绝、三语气与超长、并发与过期、105条分页），pet-chat-bridge 4（独立session网络白名单、断开迟到读取、缺done不能完成、输入限界），pet-chat-http 1（auth/Origin/query/严格body/幂等/流式done/归档历史/登录页），pet-chat-view 1（未知价不显示零，已知估算与提醒标注）。最终275/275（artifacts/p004/tests-verified.log），类型/生产构建build-verified.log与format-verified.log通过；保留既有Three.js体积提示。

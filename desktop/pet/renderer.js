@@ -30,9 +30,15 @@ const labels = {
 };
 function failure() {
   notice = "操作失败，请通过托盘重试。";
+  const hint = document.querySelector("#inline-hint");
+  if (hint) {
+    hint.textContent = notice;
+    hint.hidden = false;
+  }
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
     notice = "";
+    if (hint) hint.hidden = true;
     render();
   }, 8000);
   render();

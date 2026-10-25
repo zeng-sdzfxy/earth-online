@@ -1,5 +1,26 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("pet", {
+  inline: (action, payload) =>
+    ["state", "connect", "send", "stop", "stop-voice"].includes(action)
+      ? ipcRenderer
+          .invoke("pet:inline-chat", action, payload)
+          .catch((error) => {
+            throw Error(
+              String(error.message).replace(
+                /^Error invoking remote method 'pet:inline-chat': (?:Error: )?/,
+                "",
+              ),
+            );
+          })
+      : Promise.reject(Error("Forbidden inline action")),
+  onChat: (handler) => {
+    const listener = (_event, value) => {
+      if (value && ["delta", "connection", "generation"].includes(value.type))
+        handler(value);
+    };
+    ipcRenderer.on("pet:chat-event", listener);
+    return () => ipcRenderer.removeListener("pet:chat-event", listener);
+  },
   act: (action) => ipcRenderer.invoke("pet:action", action),
   status: () => ipcRenderer.invoke("pet:status"),
   onStatus: (handler) => {

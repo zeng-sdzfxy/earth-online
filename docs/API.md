@@ -1,5 +1,11 @@
 # API 契约与未来接口规划
 
+## P004 直接输入客户端接口（2026-10-25）
+
+本轮无新增HTTP/业务权限，仍复用下方P004接口。角色preload新增固定`inline(action,payload)`与去事件对象的onChat订阅；主进程`pet:inline-chat`逐次验证角色本地URL/mainFrame，仅state/connect/send/stop/stop-voice，send仍用原严格2000字/requestKey/revision/generation/includeContext契约。历史/语气/归档只在原辅助窗口，内联不能请求任意路由/身份/工具。
+
+两入口共用控制器与一次生成锁，状态带本地generating；generation/delta事件仅用于显示与停止，不作为执行指令。按BrowserWindow归属取消：关闭辅助窗口只取消其请求，不误停角色输入。投影窗preload仅onReply只读文本订阅，最多240字展示/全文提示，无通用IPC/联网。
+
 ## P004 白龙对话（2026-10-25）
 
 以下均需原earth_session。桌宠使用独立于提醒的内存会话；只允许固定同源路径，无query参数（400）、跨站Origin/Sec-Fetch-Site拒绝403，写请求仍需JSON，未登录401。没有调用主站system/command，所以不会按关键词发布任务或读取画像/记忆。

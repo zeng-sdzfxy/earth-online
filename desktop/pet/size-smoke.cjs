@@ -54,7 +54,7 @@ module.exports = async (
       assert.equal(win.webContents.getZoomFactor(), scale / 100);
     });
     const fits = await win.webContents.executeJavaScript(
-      'document.querySelector(".character").getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth && !document.querySelector("section,nav,button")',
+      'document.querySelector(".character").getBoundingClientRect().bottom <= document.querySelector("#inline-form").getBoundingClientRect().top && document.querySelector("#inline-form").getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth && !document.querySelector("section,nav")',
     );
     check(`size ${scale}% fits character without a control panel`, () =>
       assert.equal(fits, true),

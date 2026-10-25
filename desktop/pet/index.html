@@ -28,10 +28,58 @@
         />
       </div>
       <span id="keyboard-hint" aria-hidden="true">⌨</span>
-      <p id="reaction" role="status" aria-live="polite" hidden></p>
+      <p
+        id="reaction"
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></p>
+      <form id="inline-form" class="inline-form" aria-label="与白龙直接对话">
+        <div class="inline-row">
+          <input
+            id="inline-text"
+            type="text"
+            maxlength="2000"
+            autocomplete="off"
+            aria-label="想和白龙说什么"
+            placeholder="和我说句话…"
+          /><button
+            id="inline-send"
+            type="submit"
+            aria-label="发送给AI"
+            title="发送给AI"
+          >
+            ↑</button
+          ><button
+            id="inline-stop"
+            type="button"
+            aria-label="停止生成"
+            title="停止生成"
+            hidden
+          >
+            ■
+          </button>
+        </div>
+        <div class="inline-options">
+          <label title="仅本次附带当前白龙对话最近12条"
+            ><input id="inline-context" type="checkbox" />本次带上文</label
+          ><span></span><button id="inline-connect" type="button">连接</button
+          ><button
+            id="inline-history"
+            type="button"
+            aria-label="历史与设置"
+            title="历史与语气、归档设置"
+          >
+            ⋯
+          </button>
+        </div>
+        <p id="inline-hint" role="status" hidden></p>
+      </form>
       <span id="connection" hidden></span>
       <span id="position" hidden></span>
     </main>
     <script type="module" src="renderer.js"></script>
+    <script type="module" src="inline-renderer.js"></script>
   </body>
 </html>
