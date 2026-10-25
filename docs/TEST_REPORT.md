@@ -1,5 +1,11 @@
 # 测试报告与证据
 
+## UI001 重构设计与基线核对（2026-10-25）
+
+本轮仅需求/设计文档：开始基线 `7b77778`，Git 干净，分支 master；Node v22.19.0、npm 10.9.3 和 Git/PowerShell 在 `D:\地球online` 成功执行，未发现必须改英文目录的证据。正式 3000 与模拟 3120 只读 `/api/health` 均 status=ok/systemReady=true；正式 `/api/ready` 返回 ready/schemaVersion=9。PID47036/17644 保留，不重启服务，不登录正式账号或运行重置脚本。
+
+范围为 [UI001 设计](FRONTEND_REFACTOR.md)，尚无新功能实现；历史 283 项/原生112与109项不是本轮重跑结果。`node scripts/check-docs.mjs` 已退出 0：13 份必需文档、63 项需求覆盖和本地链接通过；`git diff --check` 已退出 0。框架选择待回复，未运行新界面的类型/构建/业务/浏览器/原生测试，不声称视觉或功能验收通过。
+
 ## P004 直接输入与全息回答（2026-10-25，最新）
 
 从fa0263b干净恢复，先核对全部必需文档/Git/3000/3120。新增8项：pet-reply-layout 3（右上优先/靠右翻左、负坐标/多屏DIP/小工作区、200次规范尺寸不累积）、pet-inline-chat 4（无需辅助窗可完成、owner关闭与迟到抑制、跨入口单次锁/真实生命周期、固定IPC不能扩大权限）、pet-inline-view 1（执行实际客户端脚本，模拟元数据延迟，Escape后不能发AI且保留草稿）。layout-red缺模块、owner-red四项失败后实现；cancel-prepare-red模型调用1本应0，增加发送epoch失效后green调用0。最终283/283（tests-verified.log），类型/构建/格式通过，旧Three.js体积提示保留。没有业务API/数据库/模型配置变更。
