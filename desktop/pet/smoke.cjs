@@ -64,7 +64,7 @@ module.exports = async function smoke(ctx) {
       assert.deepEqual(context, {
         node: "undefined",
         process: "undefined",
-        api: ["act", "onCommand", "onStatus", "status"],
+        api: ["act", "onCommand", "onSpeech", "onStatus", "status"],
       }),
     );
     const character = await win.webContents.executeJavaScript(`(async () => {
@@ -230,6 +230,7 @@ module.exports = async function smoke(ctx) {
       assert.notEqual(getState().connection, "offline"),
     );
     await require("./interaction-smoke.cjs")(ctx, check);
+    await require("./companion-smoke.cjs")(ctx, check);
     const current = win.getBounds();
     recover({ x: current.x + 21, y: current.y - 19 });
     await wait(400);

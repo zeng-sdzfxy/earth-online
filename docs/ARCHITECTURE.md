@@ -1,5 +1,15 @@
 # 系统架构与五年以上演进
 
+## P003 本机语音与最小任务连接（2026-10-25）
+
+motion-model.js纯网格变形同时用于实际WebGL和测试；mesh.js以30fps上限变形立绘，停播/隐藏取消RAF，WebGL不可用回退本地img。renderer仅接收固定语音事件/脱敏状态，不接触任务列表或认证Cookie；语音口型跟随start/end，可取消。固定IPC与主frame/本地URL校验继续存在。
+
+speech.cjs创建隐藏WindowsPowerShell运行固定speech.ps1，System.Speech选择安装的中文声线，纯文本经UTF-8 stdin JSON发送，不经shell/SSML，不访问网络或麦克风。替换/停止会终止旧子进程并忽略迟到事件，失败/静音保留文字。测试通过RenderPath写WAV，正常才输出默认音频设备。
+
+task-bridge.cjs专用非持久Electron session隔离原账号连接，固定127.0.0.1:3000页面/接口白名单、权限全拒、远程页无preload。server/pet/tasks.ts只查最小今日id/title投影，不引入新账本/数据库/凭证。companion.cjs与reminders.cjs管理08–22/小时冷却/日内去重与epoch中断，隐藏/休息/离线/睡眠/撤回的迟到读取不播报；先保存去重元数据，失败关闭主动播报。标题只存在读取/本机气泡与语音内存，不写偏好。
+
+preferences包含motionEnabled/voiceEnabled/remindersEnabled/dnd和lastAt/day/ids，位置与缓存仍独立于业务备份。启动选项固定Electron路径+脚本参数，仅用户主动菜单触发setLoginItemSettings；默认只读状态，无安装/签名/更新服务。以下P001/P002内容是历史边界，当前新增任务单一用途按本节；不扩展聊天/长期记忆或自由AI权限。
+
 ## P002 动画/交互边界（2026-10-25）
 
 interaction.js是浏览器与测试共用的纯状态机；单个可取消定时器驱动眨眼/短回应，CSS处理轻微呼吸/姿态，隐藏/减少动画/暂停控制调度，不排队补播。renderer指针捕获与6DIP阈值区分点击/拖动，controls.cjs DragSession只接主进程真实光标，renderer无坐标/任意URL接口；失焦/隐藏/超时结束并投影回工作区。

@@ -33,13 +33,40 @@ main {
   cursor: grab;
   padding: 5px 3px;
   outline-offset: -2px;
+  outline: none;
 }
 .character[data-state="dragging"] {
   cursor: grabbing;
 }
 .character:focus-visible {
-  outline: 1px dashed #e3d5ff;
-  border-radius: 8px;
+  outline: none;
+}
+.caption {
+  position: relative;
+}
+#keyboard-hint {
+  position: absolute;
+  right: 0;
+  top: 0;
+  visibility: hidden;
+  color: #e3d5ff;
+}
+.character-keyboard-focus #keyboard-hint {
+  visibility: visible;
+}
+.character-surface {
+  position: absolute;
+  inset: 5px 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 10px);
+  pointer-events: none;
+}
+.character[data-renderer="mesh"] .character-image {
+  opacity: 0;
+  animation: none;
+}
+.character[data-renderer="image"] .character-surface {
+  display: none;
 }
 .character-image {
   width: 100%;
@@ -64,7 +91,7 @@ main {
 }
 @keyframes pet-breathe {
   50% {
-    transform: translateY(-1px) scale(1.002, 1.008);
+    transform: translateY(-3px) scale(1.008, 1.025);
   }
 }
 @keyframes pet-greet {
@@ -89,6 +116,33 @@ main {
   min-height: 30px;
   font-size: 11px;
   color: #ebdafa;
+  max-height: 54px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.connection-link {
+  padding: 0;
+  margin: 0 0 4px;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  font-size: 11px;
+  color: #dbc6f4;
+}
+.connection-link:disabled {
+  cursor: default;
+  color: #bfb5d0;
+  text-decoration: none;
+}
+#reminder-rule {
+  font-size: 10px;
+  color: #bfb5d0;
+}
+nav {
+  flex-wrap: wrap;
+}
+[hidden] {
+  display: none !important;
 }
 section {
   flex: 0 0 auto;

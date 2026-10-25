@@ -80,6 +80,20 @@ function allowedAction(action) {
     "drag-start",
     "drag-move",
     "drag-end",
+    "speak-click",
+    "stop-speech",
+    "cancel-speech",
+    "toggle-voice",
+    "toggle-reminders",
+    "toggle-dnd",
+    "connect-tasks",
+    "disconnect-tasks",
+    "speak-tasks",
+    "activity-rest",
+    "activity-awake",
+    "activity-visible",
+    "activity-hidden",
+    "toggle-startup",
   ].includes(action);
 }
 module.exports = { placePet, parsePosition, serviceState, allowedAction };

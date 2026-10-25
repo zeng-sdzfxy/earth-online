@@ -1,5 +1,17 @@
 # 测试报告与证据
 
+## P003 语音/提醒与动态反馈（2026-10-25，最新）
+
+从ba4d4cc干净恢复，新增26项测试：pet-tasks 3（今日/当地日期/只读HTTP）、pet-reminders 7（窗口/冷却/去重/新鲜度/抑制）、pet-motion 2（共用真实网格算法/停播/边界）、pet-speech 5（stdin/取消/故障/静音/已结束气泡清理）、pet-companion 6（异步撤回/保存失败/唤醒/空任务）、pet-bridge 3（退出/关闭与迟到读取）。最终npm test 257/257，tests-final.log；build-final.log类型及构建通过，原有Three.js体积提示仍在。
+
+首败保留：red.log缺模块；core-first.log文案今日/今天断言差异后统一；companion-first.log过度间隔重置阻止正常每小时提醒，改由真实suspend/resume显式重置；speech-clear-red.log结束后气泡无法清理，保留lastId修复；bridge-red.log断开/关闭期间旧响应仍能恢复连接，加入generation失效。对应core-verified、companion-verified、speech-clear-green、bridge-verified、logic-verified通过。build-first.log合成provider缺source类型，补test来源后最终构建通过。
+
+原生npm run pet:full-smoke通过首次61项/重启57项（native-first.log；artifacts/p001/native-1792910137891/{first,restore}.json）。验证真实mesh帧变化/焦点无外框、动作与口型/语音事件、真实SAPI合成、静音文字、非持久会话登录/最小投影、启动不补播、任务完成后挑下一项、免打扰/休息/唤醒冷却/日内去重/独立重启、断开401；开机启动API用stub断言2次固定path/args切换，没有改注册表/实际启动项。保留P001/P002透明/托盘/恢复/沙箱/IPC/路由/偏好写失败检查。speaking/greet截图已查看，voice-verified.wav实测22.05kHz单声道19.69秒、PCM峰值4428，测试写文件未播放音箱，不能称听感已验收。
+
+tests/pet_connect_browser.py在3140独立合成库验证桌面700×700/手机390×844：仅原密码登录、错误密码、成功连接、投影只有规定字段、范围参数400、退出后401、无横向溢出、pageerror=[]/外部请求0。browser.log首败是测试退出请求缺JSON头，现有415保护正确拒绝；补测试Content-Type后browser-verified.log及browser-result.json两组通过，connect-mobile.png已查看。没有改生产退出规则。辅助with_server退出遗漏tsx子进程，随后核对命令/端口后清理本轮夹具。
+
+未重复历史17组完整浏览器回归，本轮跑新连接页两组与全量257测试。所有注册/完成/时钟变化发生在artifacts独立库；正式仅health/ready/auth-status和未登录投影保护核验。正式3000原库重启加载路由，schema9/initialized true；3120保留。未修改正式账号/密码/等级/记忆/历史/模型密钥，无业务模型调用。一次内置imagegen口型编辑，提示词/来源见ADR002。Windows UI工具历史helper初始化失败仍不作为物理人工证据；实际听感/开机/多屏/真实睡眠和长期资源待人工验收。格式/文档/清理及提交收口见PROGRESS顶部。
+
 ## P002 动态/交互（2026-10-25，最新）
 
 起点1eeeefc/Git干净，读交接与必需文档，正式3000/模拟3120及原静态预览16476在运行。新增tests/pet-interaction.test.ts十项：自动眨眼返回、旧deadline中断、拖动不点击/保留休息、暂停/系统减少动画、隐藏不补播、取消/非法动作、原生光标差/阈值、拖动超时/取消/非法点、偏好严格解码和固定路由。red.log缺模块首败，随后10项及连同位置19/19通过，最终全量231/231（artifacts/p002/tests-first.log），类型/构建build-first.log与format-verified.log通过，旧Three.js体积提示保留。

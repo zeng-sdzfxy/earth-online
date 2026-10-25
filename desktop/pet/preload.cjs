@@ -9,9 +9,26 @@ contextBridge.exposeInMainWorld("pet", {
   },
   onCommand: (handler) => {
     const listener = (_event, command) => {
-      if (["greet", "rest", "wake"].includes(command)) handler(command);
+      if (
+        ["greet", "rest", "wake", "nod", "tilt", "stretch", "happy"].includes(
+          command,
+        )
+      )
+        handler(command);
     };
     ipcRenderer.on("pet:command", listener);
     return () => ipcRenderer.removeListener("pet:command", listener);
+  },
+  onSpeech: (handler) => {
+    const listener = (_event, value) => {
+      if (
+        value &&
+        ["text", "start", "end", "clear"].includes(value.type) &&
+        Number.isSafeInteger(value.id)
+      )
+        handler(value);
+    };
+    ipcRenderer.on("pet:speech", listener);
+    return () => ipcRenderer.removeListener("pet:speech", listener);
   },
 });

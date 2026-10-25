@@ -1,4 +1,11 @@
-const transient = new Set(["blink", "greet", "happy"]);
+const transient = new Set([
+  "blink",
+  "greet",
+  "happy",
+  "nod",
+  "tilt",
+  "stretch",
+]);
 export class PetInteraction {
   constructor(now = 0) {
     this.state = "idle";
@@ -8,6 +15,7 @@ export class PetInteraction {
     this.until = 0;
     this.nextBlink = now + 5000;
     this.resume = "idle";
+    this.tapIndex = 0;
   }
   configure(settings, now) {
     Object.assign(
@@ -28,12 +36,22 @@ export class PetInteraction {
   command(action, now) {
     switch (action) {
       case "tap":
-        this.state = this.state === "rest" ? "greet" : "happy";
+        this.state =
+          this.state === "rest"
+            ? "greet"
+            : ["happy", "nod", "tilt", "stretch"][this.tapIndex++ % 4];
         this.until = now + 1800;
         break;
       case "greet":
         this.state = "greet";
         this.until = now + 1800;
+        break;
+      case "nod":
+      case "tilt":
+      case "stretch":
+      case "happy":
+        this.state = action;
+        this.until = now + 2000;
         break;
       case "rest":
         this.state = "rest";
@@ -78,6 +96,9 @@ export class PetInteraction {
   view() {
     return {
       state: this.state,
+      resting:
+        this.state === "rest" ||
+        (this.state === "dragging" && this.resume === "rest"),
       animate:
         this.motionEnabled &&
         !this.reducedMotion &&
@@ -95,6 +116,9 @@ export class PetInteraction {
         happy: "在呢！很高兴见到你。",
         rest: "闭目休息中，点我就能唤醒。",
         dragging: "移动到你喜欢的位置吧。",
+        nod: "主人，我在听呢。",
+        tilt: "主人，是在叫我吗？",
+        stretch: "主人，活动一下再继续吧。",
       }[this.state],
     };
   }

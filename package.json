@@ -12,11 +12,12 @@
     "start": "tsx server/index.ts --production",
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",
-    "format": "prettier --write src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts desktop/pet scripts/pet-smoke.mjs",
-    "format:check": "prettier --check src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts desktop/pet scripts/pet-smoke.mjs",
+    "format": "prettier --write src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts desktop/pet scripts/pet-smoke.mjs scripts/pet-full-smoke.mjs",
+    "format:check": "prettier --check src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts desktop/pet scripts/pet-smoke.mjs scripts/pet-full-smoke.mjs",
     "recovery": "tsx scripts/recovery.ts",
     "pet": "electron desktop/pet/main.cjs",
-    "pet:smoke": "node scripts/pet-smoke.mjs"
+    "pet:smoke": "node scripts/pet-smoke.mjs",
+    "pet:full-smoke": "node scripts/pet-full-smoke.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

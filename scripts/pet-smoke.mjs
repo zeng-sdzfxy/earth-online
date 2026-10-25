@@ -15,12 +15,15 @@ for (const phase of ["first", "restore"]) {
       "desktop/pet/main.cjs",
       "--smoke",
       `--state-dir=${dir}`,
+      ...(process.argv.includes("--with-tasks")
+        ? ["--test-service=http://127.0.0.1:3140"]
+        : []),
       ...(phase === "restore" ? ["--restore"] : []),
     ],
     {
       cwd: root,
       encoding: "utf8",
-      timeout: 45000,
+      timeout: 60000,
       windowsHide: true,
       env: Object.fromEntries(
         Object.entries(process.env).filter(

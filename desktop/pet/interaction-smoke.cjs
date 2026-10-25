@@ -17,7 +17,11 @@ module.exports = async function interactionSmoke(ctx, check) {
   const state = () => js("document.querySelector('.character').dataset.state");
   const checkState = async (name, expected) => {
     const actual = await state();
-    check(name, () => assert.equal(actual, expected));
+    check(name, () =>
+      Array.isArray(expected)
+        ? assert.ok(expected.includes(actual))
+        : assert.equal(actual, expected),
+    );
   };
   const key = async (key) => {
     await js(
@@ -148,7 +152,18 @@ module.exports = async function interactionSmoke(ctx, check) {
     clickCount: 1,
   });
   await wait(150);
-  await checkState("native left click triggers a reaction", "happy");
+  await checkState("native left click triggers a reaction", [
+    "happy",
+    "nod",
+    "tilt",
+    "stretch",
+  ]);
+  const focusOutline = await js(
+    "document.querySelector('.character').focus({focusVisible:true});getComputedStyle(document.querySelector('.character')).outlineStyle",
+  );
+  check("character has no rectangular focus outline", () =>
+    assert.equal(focusOutline, "none"),
+  );
   await key("Escape");
   const originalCursor = screen.getCursorScreenPoint;
   let cursor = { x: 100, y: 100 };
@@ -269,7 +284,7 @@ module.exports = async function interactionSmoke(ctx, check) {
     assert.equal(paused.animation, "none");
   });
   await key("Enter");
-  assert.equal(await state(), "happy");
+  assert.ok(["happy", "nod", "tilt", "stretch"].includes(await state()));
   await shot("paused-interaction");
   const file = path.join(stateDir, "preferences.json"),
     backup = path.join(stateDir, "preferences-saved.json");
@@ -296,10 +311,17 @@ module.exports = async function interactionSmoke(ctx, check) {
   await wait(100);
   check("preference write recovers without storing business data", () => {
     assert.equal(getState().preferencesError, false);
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), {
-      version: 1,
-      motionEnabled: false,
-    });
+    const value = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.equal(value.version, 1);
+    assert.equal(value.motionEnabled, false);
+    assert.deepEqual(Object.keys(value).sort(), [
+      "dnd",
+      "motionEnabled",
+      "reminderHistory",
+      "remindersEnabled",
+      "version",
+      "voiceEnabled",
+    ]);
   });
   await key("Escape");
 };

@@ -1,4 +1,5 @@
 import { PetInteraction } from "./interaction.js";
+import { PetMesh } from "./mesh.js";
 const character = document.querySelector(".character");
 const image = document.querySelector(".character-image");
 const reaction = document.querySelector("#reaction");
@@ -8,8 +9,11 @@ const sources = {
   idle: "assets/white-dragon-v1.png",
   blink: "assets/white-dragon-blink-v1.png",
   wave: "assets/white-dragon-wave-v1.png",
+  talk: "assets/white-dragon-talk-v1.png",
 };
 const loaded = new Set(["idle"]);
+const textures = new Map();
+let mesh, activeSpeech, bubbleTimer, mouthTimer, lastResting;
 let timer,
   pointer,
   motionEnabled = true;
@@ -23,15 +27,39 @@ function failure() {
 }
 function render() {
   const view = pet.view();
+  if (lastResting !== view.resting) {
+    lastResting = view.resting;
+    window.pet
+      .act(view.resting ? "activity-rest" : "activity-awake")
+      .catch(failure);
+  }
   character.dataset.state = view.state;
   character.dataset.motion = String(view.animate);
-  const frame = loaded.has(view.frame) ? view.frame : "idle";
+  let frame = loaded.has(view.frame) ? view.frame : "idle";
+  const speaking = !!activeSpeech?.speaking && view.animate && !view.resting;
+  if (
+    speaking &&
+    frame === "idle" &&
+    Math.floor(performance.now() / 150) % 2 === 0 &&
+    loaded.has("talk")
+  )
+    frame = "talk";
   if (image.getAttribute("src") !== sources[frame]) image.src = sources[frame];
-  const reply =
+  const baseReply =
     character.dataset.assetError === "true"
       ? `${view.reply}（部分动作素材未加载）`
       : view.reply;
+  const reply = activeSpeech?.text ?? baseReply;
   if (reaction.textContent !== reply) reaction.textContent = reply;
+  if (mesh && textures.has(frame)) {
+    mesh.setFrame(frame, textures.get(frame));
+    mesh.setView({
+      ...view,
+      state: speaking && view.state === "idle" ? "talk" : view.state,
+    });
+  }
+  clearTimeout(mouthTimer);
+  if (speaking) mouthTimer = setTimeout(render, 150);
 }
 function schedule() {
   clearTimeout(timer);
@@ -50,6 +78,8 @@ function command(action) {
   pet.command(action, performance.now());
   render();
   schedule();
+  if (action === "tap") window.pet.act("speak-click").catch(failure);
+  if (action === "cancel") window.pet.act("cancel-speech").catch(failure);
 }
 function applyState(state) {
   document.querySelector("#connection").textContent =
@@ -69,9 +99,60 @@ function applyState(state) {
     render();
     schedule();
   }
+  document.querySelector('[data-action="toggle-motion"]').textContent =
+    state.motionEnabled ? "动态开" : "动态关";
+  document.querySelector('[data-action="toggle-voice"]').textContent =
+    state.voiceEnabled ? "语音开" : "静音";
+  document.querySelector("#stop-speech").hidden = !state.speech?.busy;
+  const connect = document.querySelector("#task-connection");
+  connect.textContent = state.taskConnection?.connected
+    ? "今日任务已连接"
+    : "连接今日任务提醒";
+  connect.disabled = !!state.taskConnection?.connected;
+  connect.title =
+    state.taskConnection?.error ||
+    "只读今日未完成任务，08:00–22:00每小时最多1次；连接后先等待1小时，不补播。可从菜单读一下今日任务试听。";
+  document.querySelector("#reminder-rule").textContent = state.dnd
+    ? "免打扰中 · 不主动说话"
+    : !state.remindersEnabled
+      ? "主动提醒已关闭"
+      : state.taskConnection?.connected
+        ? "08:00–22:00 · 每小时最多1次"
+        : "使用原密码连接，不重新注册";
+}
+function speechEvent(value) {
+  if (value.type === "text") {
+    clearTimeout(bubbleTimer);
+    activeSpeech = { id: value.id, text: value.text, speaking: false };
+    bubbleTimer = setTimeout(() => {
+      if (activeSpeech?.id === value.id) {
+        activeSpeech = null;
+        render();
+      }
+    }, 8000);
+  } else if (activeSpeech?.id === value.id) {
+    if (value.type === "start") {
+      clearTimeout(bubbleTimer);
+      activeSpeech.speaking = true;
+    } else if (value.type === "clear") {
+      clearTimeout(bubbleTimer);
+      activeSpeech = null;
+    } else if (value.type === "end") {
+      activeSpeech.speaking = false;
+      if (value.error) activeSpeech.text += "（语音暂不可用）";
+      bubbleTimer = setTimeout(() => {
+        if (activeSpeech?.id === value.id) {
+          activeSpeech = null;
+          render();
+        }
+      }, 8000);
+    }
+  }
+  render();
 }
 window.pet.onStatus(applyState);
 window.pet.onCommand(command);
+window.pet.onSpeech(speechEvent);
 window.pet.status().then(applyState).catch(failure);
 pet.configure(
   { reducedMotion: reduced.matches, visible: !document.hidden },
@@ -170,7 +251,37 @@ document.addEventListener("visibilitychange", () => {
   pet.configure({ visible: !document.hidden }, performance.now());
   render();
   schedule();
+  window.pet
+    .act(document.hidden ? "activity-hidden" : "activity-visible")
+    .catch(failure);
 });
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (["Tab", "Enter", " ", "F10"].includes(event.key)) {
+      document.body.classList.add("keyboard-mode");
+      if (document.activeElement === character)
+        document.body.classList.add("character-keyboard-focus");
+    }
+  },
+  true,
+);
+document.addEventListener(
+  "pointerdown",
+  () => {
+    document.body.classList.remove("keyboard-mode", "character-keyboard-focus");
+  },
+  true,
+);
+character.addEventListener("focus", () =>
+  document.body.classList.toggle(
+    "character-keyboard-focus",
+    document.body.classList.contains("keyboard-mode"),
+  ),
+);
+character.addEventListener("blur", () =>
+  document.body.classList.remove("character-keyboard-focus"),
+);
 await Promise.all(
   Object.entries(sources).map(async ([key, src]) => {
     try {
@@ -178,11 +289,17 @@ await Promise.all(
       preload.src = src;
       await preload.decode();
       loaded.add(key);
+      textures.set(key, preload);
     } catch {
       character.dataset.assetError = "true";
     }
   }),
 );
+try {
+  mesh = new PetMesh(character);
+} catch {
+  character.dataset.renderer = "image";
+}
 character.dataset.ready = "true";
 render();
 schedule();

@@ -1,4 +1,5 @@
 import { ToolService, toolCatalog } from "./tool-auth/service.ts";
+import { registerPetConnect, registerPetTasks } from "./http/pet.ts";
 import { WeaknessService } from "./weakness/service.ts";
 import { GrowthReportService } from "./growth-report/service.ts";
 import { preferenceInput, archiveInput } from "./conversation/service.ts";
@@ -147,12 +148,14 @@ export function createApp(
     }
   });
   registerIdentityRoutes(app, store, options);
+  registerPetConnect(app);
   app.use("/api", (req, res, next) => {
     const user = store.sessionUser(tokenFrom(req));
     if (!user) return next(new DomainError("请先登录", 401));
     res.locals.userId = user.id;
     next();
   });
+  registerPetTasks(app, store, options.publicOrigin);
   app.get("/api/ai/usage", (_req, res) => {
     try {
       res.json(provider.usageSummary?.() ?? { available: false });

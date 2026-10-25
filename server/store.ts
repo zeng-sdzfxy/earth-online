@@ -1,4 +1,5 @@
 import { createToolRequests } from "./tool-auth/repository.ts";
+import { createPetTasks } from "./pet/tasks.ts";
 import { createGrowthReports } from "./growth-report/repository.ts";
 import { createConversations } from "./conversation/service.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -132,6 +133,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    petTasks: createPetTasks(db, { requireUser: getUser, clock }),
     conversations,
     growthReports,
     toolRequests,

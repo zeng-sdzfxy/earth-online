@@ -1,5 +1,11 @@
 # API 契约与未来接口规划
 
+## P003 今日任务只读投影（2026-10-25）
+
+`GET /api/pet/tasks/today`使用既有earth_session，未登录401；不接受任何query参数（400），跨站Origin/Sec-Fetch-Site拒绝403，Cache-Control:no-store。响应`{today:"YYYY-MM-DD",timezone:"Asia/Shanghai",asOf:"ISO时间",pending:[{id,title}]}`；只取登录账号当地今天明确安排的未完成任务和旧每日任务，排除归档/已有效完成/别日/未安排主支线。最多500项，超过返回413而非静默截断；不读取聊天/记忆/账本，不执行任何业务写入。schema v9不变。
+
+非API固定页面`GET /pet-connect`、`/pet-connected`与`/pet-connect.js`、`/pet-connect.css`提供桌宠原密码连接UI（严格同源CSP、禁止frame）。表单只POST既有`/api/auth/login`，成功后不解析用户详情，清空密码再导航。桌宠使用非persist内存session，网络仅允许这些固定页面、原登录/退出与今日投影，不复用浏览器Cookie，不保存密码/token。`/pet-connected`是完成提示，本身不表示鉴权，主进程必须再成功读取投影才判定连接。退出沿用JSON POST `/api/auth/logout`并清空本会话，不影响其他会话。桌宠重启需重新连接。
+
 更新：2026-10-14。当前契约取自 server/app.ts 与 server/http/；接口前缀 `/api`。当前未使用 `/api/v1`，正式外部客户端接入前建立版本方案。未来接口单独列出，尚不可调用。
 
 ## 1. 通用协议

@@ -1,5 +1,25 @@
 # 执行进度与恢复记录
 
+## P003 最终验证与实际预览（2026-10-25，待人工验收）
+
+起点ba4d4cc，本轮完整范围已交付：白色虚框修复、网格连续动态/点头歪头伸展/口型、本机中文语音+气泡、今日任务临时只读连接、时段/冷却/去重/免打扰与可选自启动。用户已明确确认语音方式与主动提醒规则。257/257测试（新增26项）、类型/生产构建、格式通过；原生61/57项、桌面/手机连接UI两组通过，截图speaking/greet/connect-mobile已查看。真实SAPI合成22.05kHz/19.69秒、PCM峰值4428；测试写WAV没有播放扬声器，音色和实际听感未人工验收。启动项只stub验证，没有改真实系统配置。首败与修复详见TEST_REPORT顶部，不把历史测试当本轮重跑。
+
+正式原PID37696核对命令后替换为40344，仍原.data/earth-online.sqlite/schema9；health ok/ready9/initialized true、连接页200、未登录投影401。旧桌宠2572核对后替换为45320，当前唯一实际桌宠主进程，启动visible=true（先于正式服务启动时初次health显示offline，之后15秒轮询自动恢复）；artifacts/p003/preview.pid/log/error留证，error为空。3120原PID17644保留；测试3140的with_server遗留tsx子进程20952已核对命令并停止，3140不再监听。没有正式登录/造数据/改密钥，不push部署/整库哈希/旧checkout对比。
+
+HANDOFF/README/PLAN/REQUIREMENTS/FEATURE_LIST/ACCEPTANCE/TEST_REPORT/CHANGELOG/API/ARCHITECTURE/DEPLOYMENT/ADR002已同步；GitHub固定提交研究、一次内置imagegen口型帧与完整提示词落在ADR002。正常使用不调用模型，未读取聊天/长期记忆。P003待人工验收，P004开发中仅此任务用途与本地固定回应，完整AI对话/其他数据授权仍待设计，P005待开始；A001–A007仍待人工验收。
+
+最终文档13份/63项与本地链接、format/diff/源码语法检查通过。清理本轮artifacts/p003的unit/fixture UUID目录与已退出native-1792910137891的Chromium缓存、重复speech WAV，保留voice-verified.wav、全部日志/截图/JSON/素材原件及正式数据/实际预览；准确目标/字节/残留在cleanup-result.json。提交前展示范围摘要，只暂存本轮代码/口型素材/测试/现有Markdown；最终本地提交以git log为准。后续先处理本轮体验反馈，再P004，不要求另开话题。
+
+## P003 语音、任务提醒与动画反馈设计（2026-10-25，开发中）
+
+用户反馈点击白色虚框、动画不明显、点击要说话、主动提示未完成任务，要求GitHub参考并继续。起点ba4d4cc/Git干净；已按要求读取交接/必需文档。确认规则：本机中文语音+气泡；只读今日未完成任务，账号当地08:00–22:00、每小时最多一次，隐藏/休息/免打扰不主动，启动/唤醒不补播。原P002偏好motionEnabled=true，旧动画幅度极小；白色虚线来自.character:focus-visible，需要移除角色外框但保留面板内键盘焦点提示。
+
+本轮完整范围：反馈修复+更明显的分区网格动作/新增点头歪头伸展/说话口型；本机Windows离线女声/静音/停止与气泡；P003今日任务去重/冷却/免打扰/可选自启动；最小只读任务投影与临时桌宠登录。P004只交付任务连接和本地语音，不接AI自由对话/聊天/记忆，P005更新不做。本机已只读确认Microsoft Huihui Desktop zh-CN可用；不配置或调用云语音。
+
+数据边界：新增GET今日任务投影，仅明确安排今天的未完成任务和旧每日任务，不返回账本/观察/聊天/记忆/账号私密字段；原schema v9不变。独立内存Electron会话，通过固定主站连接页本人输入原密码登录，主进程只读任务；不读取浏览器Cookie、不把密码/token写入桌宠文件或renderer、不新建API密钥。重启需重新连接。自动提醒首次连接/启动/唤醒等待完整间隔，只读检查后再发一条，按日/任务去重，声音/任务内容只在本机，不执行任务/发奖；偏好只保存开关、时间和去重ID，不保存标题。开机启动默认不改，只有本人菜单主动切换才调用系统API，测试用stub不动真实启动项。
+
+GitHub通过连接器核对TonyNa-code/desktop-pet f3d2f53480acfc9ff1032d54800085818da903b2、Yanchen-J/DesktopPetLive2D dc4f70111177f760ddf6027b7aaba6ca7417cd3a；参考动作/语音可取消与提醒分离，原有模型/通用工具/记忆机制不搬入。详细来源与不采纳规则随后写入既有ADR002。先写任务投影/冷却去重/动作与语音边界失败测试，再实现；所有造数据/登录/恢复验证使用独立库，不向正式库写测试。
+
 ## P002 最终验证与预览（2026-10-25，待人工验收）
 
 10项新增状态/拖动/偏好/固定路由测试从缺模块红测到通过，全量231/231（artifacts/p002/tests-first.log）；build-first.log含类型构建通过、format-verified.log通过。原生最终首次39项/重启41项，native-isolated.log与artifacts/p001/native-1792906821726/first.json、restore.json；idle/greet/rest/paused-interaction截图已查看。新增真实5秒眨眼/180ms恢复、渲染像素变化、隐藏停播、原生左键/右键/Shift+F10、光标夹具驱动真实窗口位移且不点击、菜单固定6路由（拦截浏览器打开）、暂停偏好跨进程/故障可见与恢复，console errors=[]；原P001检查保持。

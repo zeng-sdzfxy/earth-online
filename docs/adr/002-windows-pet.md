@@ -1,5 +1,23 @@
 # P001 Windows 桌宠技术验证
 
+## 2026-10-25 P003 动态反馈、本机语音与任务提醒
+
+用户确认本机语音+气泡和今日未完成任务提醒时段/频率。当前网格变形比原CSS整体位移更明显：共用motion-model按头部/头发/翼/尾区域赋权，mesh WebGL绘制，30fps上限、脚部稳定、暂停/隐藏停调度，失败退img；点头/歪头/伸展/招手与说话口型可取消。当前仍单张立绘/表情帧的分区网格，不声称Live2D物理骨骼。
+
+语音选Windows本地System.Speech/Huihui，免云服务与额外外发用途。固定脚本通过stdin接纯文本，结束/取消按序列忽略迟到事件；气泡不依赖声卡成功。提醒由主进程每分钟调度，但仅冷却满一小时后只读新鲜今日投影；去重只存ID/日期/时间。原账号登录独立内存session+固定白名单，重启重连；不复制浏览器认证，不新建独立todo库。主动开机启动选项仅本人菜单切换，测试stub未修改系统。
+
+GitHub已核对源文件/固定提交，未运行这些外部项目，未复制代码/角色包：
+
+- [TonyNa-code/desktop-pet speech-text.js](https://github.com/TonyNa-code/desktop-pet/blob/f3d2f53480acfc9ff1032d54800085818da903b2/src/speech-text.js)：参考动作/语音分离、可中断、本机语音失败仍保留文本的组织方式；本项目采用固定Windows SAPI与现有权限边界。
+- [Yanchen-J/DesktopPetLive2D reminders.js](https://github.com/Yanchen-J/DesktopPetLive2D/blob/dc4f70111177f760ddf6027b7aaba6ca7417cd3a/main/reminders.js)：参考提醒定时器/去重与互动的分离；不采用其独立todo数据或更广桌面感知，不迁入第三方Live2D资产。
+- [LorisYounger/VPet](https://github.com/LorisYounger/VPet)：阅读项目说明了解丰富状态方向，当前仅完成明确范围内的少量动作，无运行/兼容性结论。
+
+口型素材`desktop/pet/assets/white-dragon-talk-v1.png`，1024×1536 RGBA，内置image_gen编辑原white-dragon-v1.png、transparent_background=true，生成原件保留。正常使用只读本地PNG，无运行时模型调用。完整提示词：
+
+> Edit this exact transparent full-body adult white dragon woman asset into one speaking-mouth animation frame. Preserve EXACT same 1024x1536 canvas, scale, position, body pose, head angle, hair strands, violet eyes, horns, wings, white and lavender dress, tail, hands and feet. Change ONLY her MOUTH: gently open it a little in a natural mid-speech 'ah' shape, clearly visible but tasteful, no exaggerated expression, no tongue sticking out. Her violet eyes stay open and friendly. This image alternates with the original for a desktop pet speaking animation, so the entire illustration except the mouth must remain aligned as closely as possible. One character only, no new pose, no text, no scene or floor, no glow. Preserve genuine transparent background alpha. Output only the complete full-body PNG frame.
+
+验证边界：257测试、原生61/57、桌面/手机两组连接UI通过；真实SAPI合成WAV非零，但没有播放音箱或物理开机。用户听感/动作审美/真实等待和睡眠/多屏与长期性能仍待验收，P004自由AI对话和P005未交付。以下记录按时间保留。
+
 ## 2026-10-25 P002 动态与交互
 
 用户明确要求动态、可交互，当前P002待人工验收。采用浏览器/测试共用纯状态机、二维表情帧和CSS微动，而非Live2D骨骼。呼吸/眨眼/招手/点击/闭目休息/唤醒/取消/暂停/减少动画，单定时器可取消，隐藏停播不补播；主进程光标差拖动、原生右键/键盘菜单、固定正式系统路由。只持久化本机motionEnabled，不引入业务数据、AI对话或自启动。231项测试与原生39/41项通过；原生自动输入/光标夹具不代替用户物理操作验收。

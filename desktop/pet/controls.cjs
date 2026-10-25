@@ -14,9 +14,17 @@ function actionURL(action) {
 function parsePreferences(text) {
   try {
     const value = JSON.parse(text);
-    return value?.version === 1 && typeof value.motionEnabled === "boolean"
-      ? { motionEnabled: value.motionEnabled }
-      : null;
+    if (value?.version !== 1 || typeof value.motionEnabled !== "boolean")
+      return null;
+    const result = { motionEnabled: value.motionEnabled };
+    for (const key of ["voiceEnabled", "remindersEnabled", "dnd"])
+      if (key in value) {
+        if (typeof value[key] !== "boolean") return null;
+        result[key] = value[key];
+      }
+    if (value.reminderHistory && typeof value.reminderHistory === "object")
+      result.reminderHistory = value.reminderHistory;
+    return result;
   } catch {
     return null;
   }

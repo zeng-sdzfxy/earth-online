@@ -8,11 +8,15 @@ const {
   ipcMain,
   shell,
   powerMonitor,
+  session,
 } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { DragSession, parsePreferences, actionURL } = require("./controls.cjs");
+const { WindowsSpeech } = require("./speech.cjs");
+const { TaskBridge } = require("./task-bridge.cjs");
+const { Companion, defaultPreferences } = require("./companion.cjs");
 const {
   placePet,
   parsePosition,
@@ -30,13 +34,25 @@ app.setPath("userData", path.join(stateDir, "chromium"));
 app.setAppUserModelId("EarthOnline.Pet.P001");
 const positionFile = path.join(stateDir, "position.json");
 const preferencesFile = path.join(stateDir, "preferences.json");
-let motionEnabled = true,
-  preferencesError = false,
-  popupMenu;
+const preferences = defaultPreferences();
+let preferencesError = false,
+  popupMenu,
+  speech,
+  bridge,
+  companion,
+  reminderTimer,
+  startupEnabled = false,
+  startupError = "",
+  quitting = false;
+const startupOptions = {
+  path: process.execPath,
+  args: [`"${path.join(__dirname, "main.cjs")}"`, "--startup"],
+};
 try {
-  motionEnabled =
-    parsePreferences(fs.readFileSync(preferencesFile, "utf8"))?.motionEnabled ??
-    true;
+  Object.assign(
+    preferences,
+    parsePreferences(fs.readFileSync(preferencesFile, "utf8")) ?? {},
+  );
 } catch {}
 const drag = new DragSession();
 const localURL = pathToFileURL(path.join(__dirname, "index.html")).href;
@@ -79,10 +95,66 @@ function show() {
   win.show();
 }
 function currentState() {
-  return { connection, positionError, preferencesError, motionEnabled };
+  return {
+    connection,
+    positionError,
+    preferencesError,
+    motionEnabled: preferences.motionEnabled,
+    voiceEnabled: preferences.voiceEnabled,
+    remindersEnabled: preferences.remindersEnabled,
+    dnd: preferences.dnd,
+    speech: speech?.status() ?? {
+      available: false,
+      busy: false,
+      voice: "",
+      error: "",
+    },
+    taskConnection: {
+      connected: bridge?.connected ?? false,
+      error: bridge?.error ?? "未连接今日任务",
+      connecting: !!bridge?.window,
+      nextAt: companion?.schedule.nextAt ?? null,
+      timezone: bridge?.timezone ?? "Asia/Shanghai",
+    },
+    startupEnabled,
+    startupError,
+  };
+}
+function savePreferences(value) {
+  try {
+    fs.writeFileSync(
+      preferencesFile + ".tmp",
+      JSON.stringify({ version: 1, ...value }),
+    );
+    fs.renameSync(preferencesFile + ".tmp", preferencesFile);
+    preferencesError = false;
+  } catch {
+    preferencesError = true;
+  }
+  sendStatus();
+  return !preferencesError;
+}
+function speechEvent(value) {
+  if (!quitting && win && !win.isDestroyed() && !win.webContents.isDestroyed())
+    win.webContents.send("pet:speech", value);
+  sendStatus();
+}
+function characterCommand(command) {
+  if (command === "rest") companion?.activity({ resting: true });
+  else companion?.activity({ resting: false });
+  if (command === "rest") speech?.stop(true);
+  win.webContents.send("pet:command", command);
+  if (["greet", "nod", "tilt", "stretch", "happy"].includes(command))
+    companion?.click();
 }
 function sendStatus() {
-  if (win && !win.isDestroyed() && !win.webContents.isLoadingMainFrame())
+  if (
+    !quitting &&
+    win &&
+    !win.isDestroyed() &&
+    !win.webContents.isDestroyed() &&
+    !win.webContents.isLoadingMainFrame()
+  )
     win.webContents.send("pet:state", currentState());
 }
 function moveDrag() {
@@ -102,17 +174,7 @@ function executeAction(action) {
   if (action === "hide") win.hide();
   else if (action === "quit") app.quit();
   else if (action === "toggle-motion") {
-    motionEnabled = !motionEnabled;
-    try {
-      fs.writeFileSync(
-        preferencesFile + ".tmp",
-        JSON.stringify({ version: 1, motionEnabled }),
-      );
-      fs.renameSync(preferencesFile + ".tmp", preferencesFile);
-      preferencesError = false;
-    } catch {
-      preferencesError = true;
-    }
+    companion.setFlag("motionEnabled", !preferences.motionEnabled);
     updateMenu();
     sendStatus();
     return currentState();
@@ -121,11 +183,61 @@ function executeAction(action) {
     popupMenu?.closePopup(win);
     popupMenu = Menu.buildFromTemplate(interactionMenu());
     popupMenu.popup({ window: win });
-  } else if (action === "drag-start")
+  } else if (action === "drag-start") {
+    companion.epoch++;
+    speech.stop(true);
     drag.begin(win.getBounds(), screen.getCursorScreenPoint(), Date.now());
-  else if (action === "drag-move") moveDrag();
+  } else if (action === "drag-move") moveDrag();
   else if (action === "drag-end") return endDrag();
-  else if (actionURL(action)) return shell.openExternal(actionURL(action));
+  else if (action === "speak-click") {
+    companion.epoch++;
+    return companion.click();
+  } else if (action === "stop-speech" || action === "cancel-speech")
+    speech.stop(action === "cancel-speech");
+  else if (
+    action === "toggle-voice" ||
+    action === "toggle-reminders" ||
+    action === "toggle-dnd"
+  ) {
+    const key = {
+      "toggle-voice": "voiceEnabled",
+      "toggle-reminders": "remindersEnabled",
+      "toggle-dnd": "dnd",
+    }[action];
+    companion.setFlag(key, !preferences[key]);
+    updateMenu();
+    sendStatus();
+  } else if (action === "connect-tasks") bridge.connect();
+  else if (action === "disconnect-tasks") {
+    companion.reset();
+    speech.stop(true);
+    return bridge.disconnect().then(() => sendStatus());
+  } else if (action === "speak-tasks") {
+    show();
+    if (!bridge.connected) bridge.connect();
+    else return companion.readNow();
+  } else if (action === "activity-rest" || action === "activity-awake")
+    companion.activity({ resting: action === "activity-rest" });
+  else if (action === "activity-visible" || action === "activity-hidden")
+    companion.activity({
+      visible: action === "activity-visible" && win.isVisible(),
+    });
+  else if (action === "toggle-startup") {
+    try {
+      app.setLoginItemSettings({
+        ...startupOptions,
+        name: "EarthOnlinePet",
+        openAtLogin: !startupEnabled,
+        enabled: !startupEnabled,
+      });
+      startupEnabled = app.getLoginItemSettings(startupOptions).openAtLogin;
+      startupError = "";
+    } catch {
+      startupError = "开机启动设置未保存";
+    }
+    updateMenu();
+    sendStatus();
+  } else if (actionURL(action)) return shell.openExternal(actionURL(action));
 }
 function interactionMenu() {
   return [
@@ -133,13 +245,56 @@ function interactionMenu() {
       ["greet", "招手打招呼"],
       ["rest", "闭目休息"],
       ["wake", "唤醒"],
+      ["nod", "点点头"],
+      ["tilt", "歪头看看"],
+      ["stretch", "伸个懒腰"],
     ].map(([command, label]) => ({
       label,
-      click: () => win.webContents.send("pet:command", command),
+      click: () => characterCommand(command),
     })),
     {
-      label: motionEnabled ? "暂停动画" : "恢复动画",
+      label: preferences.motionEnabled ? "暂停动画" : "恢复动画",
       click: () => executeAction("toggle-motion"),
+    },
+    {
+      label: preferences.voiceEnabled ? "关闭语音" : "开启语音",
+      click: () => executeAction("toggle-voice"),
+    },
+    { label: "停止朗读", click: () => executeAction("stop-speech") },
+    {
+      label: "今日任务提醒",
+      submenu: [
+        {
+          label: bridge?.connected
+            ? "已连接今日任务"
+            : "连接今日任务（原账号）",
+          click: () => executeAction("connect-tasks"),
+        },
+        { label: "读一下今日任务", click: () => executeAction("speak-tasks") },
+        { label: "主动提醒：08:00–22:00，每小时最多1次", enabled: false },
+        {
+          label: "开启主动任务提醒",
+          type: "checkbox",
+          checked: preferences.remindersEnabled,
+          click: () => executeAction("toggle-reminders"),
+        },
+        {
+          label: "免打扰",
+          type: "checkbox",
+          checked: preferences.dnd,
+          click: () => executeAction("toggle-dnd"),
+        },
+        {
+          label: "断开任务连接",
+          click: () => executeAction("disconnect-tasks"),
+        },
+      ],
+    },
+    {
+      label: "开机启动桌宠",
+      type: "checkbox",
+      checked: startupEnabled,
+      click: () => executeAction("toggle-startup"),
     },
     { type: "separator" },
     ...[
@@ -169,6 +324,7 @@ async function poll() {
     connection = "offline";
   } finally {
     polling = false;
+    companion?.activity({ online: connection !== "offline" });
     sendStatus();
   }
 }
@@ -217,6 +373,32 @@ if (!app.requestSingleInstanceLock()) {
   app
     .whenReady()
     .then(async () => {
+      speech = new WindowsSpeech({
+        onEvent: speechEvent,
+        renderDirectory: smoke ? stateDir : undefined,
+      });
+      const testOrigin = process.argv
+        .find((arg) => arg.startsWith("--test-service="))
+        ?.slice(15);
+      bridge = new TaskBridge({
+        BrowserWindow,
+        session,
+        base: smoke && testOrigin ? testOrigin : "http://127.0.0.1:3000",
+        onChange: () => {
+          companion?.reset();
+          sendStatus();
+          if (!quitting && tray && !tray.isDestroyed()) updateMenu();
+        },
+      });
+      companion = new Companion({
+        bridge,
+        speech,
+        preferences,
+        save: savePreferences,
+      });
+      try {
+        startupEnabled = app.getLoginItemSettings(startupOptions).openAtLogin;
+      } catch {}
       win = new BrowserWindow({
         ...placePet(
           readPosition(),
@@ -288,9 +470,13 @@ if (!app.requestSingleInstanceLock()) {
         });
       }
       powerMonitor.on("resume", () => {
+        companion.activity({ suspended: false });
+        companion.reset();
+        speech.stop(true);
         recover();
         void poll();
       });
+      powerMonitor.on("suspend", () => companion.activity({ suspended: true }));
       win.on("moved", () => {
         if (drag.active) return;
         clearTimeout(saveTimer);
@@ -299,10 +485,14 @@ if (!app.requestSingleInstanceLock()) {
       win.on("close", savePosition);
       win.on("blur", endDrag);
       win.on("hide", endDrag);
+      win.on("hide", () => companion.activity({ visible: false }));
+      win.on("show", () => companion.activity({ visible: true }));
       win.webContents.on("render-process-gone", () => app.quit());
       await win.loadFile(path.join(__dirname, "index.html"));
       win.show();
       await poll();
+      await speech.init();
+      sendStatus();
       console.log(
         JSON.stringify({
           event: "pet-ready",
@@ -313,6 +503,7 @@ if (!app.requestSingleInstanceLock()) {
         }),
       );
       timer = setInterval(poll, 15000);
+      reminderTimer = setInterval(() => void companion.tick(), 60000);
       if (smoke)
         await require("./smoke.cjs")({
           app,
@@ -331,6 +522,10 @@ if (!app.requestSingleInstanceLock()) {
           getPopup: () => popupMenu,
           stateDir,
           getState: currentState,
+          speech,
+          bridge,
+          companion,
+          startupOptions,
         });
     })
     .catch((error) => {
@@ -339,7 +534,11 @@ if (!app.requestSingleInstanceLock()) {
     });
 }
 app.on("before-quit", () => {
+  quitting = true;
+  bridge?.dispose();
   clearInterval(timer);
+  clearInterval(reminderTimer);
+  speech?.stop(true);
   clearTimeout(saveTimer);
   savePosition();
   tray?.destroy();

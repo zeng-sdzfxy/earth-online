@@ -1,5 +1,15 @@
 # 本地运行、预览与服务器部署准备
 
+## P003 本机语音/任务连接运行（2026-10-25）
+
+新版仍`npm run pet`，本机需Windows自带System.Speech和已安装中文声线；当前检测Microsoft Huihui Desktop zh-CN，缺少时只显示气泡，不自动下载声线/调用外部服务。声音走默认音频设备，静音/停止可从面板/菜单操作；音色由Windows提供，不保证拟真动漫声线。
+
+主服务需加载本轮代码以提供`/pet-connect`与`/api/pet/tasks/today`；已用原路径`.data/earth-online.sqlite`重启3000，schema仍9，未切库/改密钥。3120模拟保留。点击连接按钮在专用窗口输原密码，不重新注册、不在聊天提供密码；退出桌宠后内存会话失效，重开手动连接。正常启动没有主动说话/补播；可手动读一下，自动需满一小时且当地08–22、可见/非休息/非免打扰。
+
+`.data/pet/preferences.json` version1兼容旧motionEnabled，新增voiceEnabled/remindersEnabled/dnd及reminderHistory lastAt/day/ids，不含任务标题/密码/token。原子保存失败可见并抑制自动提醒；位置/偏好不是业务M013备份内容。开机启动默认不改，仅菜单主动切换注册固定当前Electron路径+main.cjs；移动项目后需本人重新切换，实际开机尚未验证。
+
+`npm run pet:full-smoke`自动启停3140独立合成服务、原生两个独立进程，语音只写WAV、启动项stub，不触碰正式库/真实启动设置；`tests/pet_connect_browser.py`配合with_server测试连接UI。测试产物在artifacts/p003与p001/native-*，清理确认已退出的本轮夹具/缓存，保留截图/日志/必要语音证据。实际预览与3000/3120保留。无生产部署、安装包、签名或自动更新。
+
 ## P002 动态桌宠本机偏好（2026-10-25）
 
 启动仍npm run pet，无需重启主服务。角色左键/Enter/空格互动、拖动移动，右键/菜单/Shift+F10打开操作；托盘也可进入互动与主系统菜单。暂停动画保存在.data/pet/preferences.json（version=1、motionEnabled布尔），原子替换，重启保持；读损坏文件回默认开启，写失败界面明确提示。系统减少动画优先于本机动画开启，当前无声音/通知/自启动。
