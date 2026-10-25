@@ -96,6 +96,11 @@ module.exports = async function companionSmoke(ctx, check) {
     (await win.webContents.capturePage()).toPNG(),
   );
   win.webContents.send("pet:speech", { type: "clear", id: lifecycleId });
+  await wait(100);
+  const clearedBubble = await js("document.querySelector('#reaction').hidden");
+  check("cleared speech hides the temporary bubble", () =>
+    assert.equal(clearedBubble, true),
+  );
   const beforeMute = fs
     .readdirSync(stateDir)
     .filter((n) => /^speech-.*\.wav$/.test(n)).length;
@@ -103,7 +108,9 @@ module.exports = async function companionSmoke(ctx, check) {
   executeAction("speak-click");
   await wait(200);
   const text = await js("document.querySelector('#reaction').textContent");
+  const bubbleVisible = await js("!document.querySelector('#reaction').hidden");
   check("mute retains a text bubble without spawning speech", () => {
+    assert.equal(bubbleVisible, true);
     assert.match(text, /主人/);
     assert.equal(speech.busy, false);
     assert.equal(
@@ -111,6 +118,11 @@ module.exports = async function companionSmoke(ctx, check) {
       beforeMute,
     );
   });
+  await wait(8200);
+  const expiredBubble = await js("document.querySelector('#reaction').hidden");
+  check("text-only speech bubble expires without leaving a panel", () =>
+    assert.equal(expiredBubble, true),
+  );
   executeAction("toggle-voice");
   const oldSet = app.setLoginItemSettings,
     oldGet = app.getLoginItemSettings,

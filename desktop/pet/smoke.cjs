@@ -72,19 +72,18 @@ module.exports = async function smoke(ctx) {
       if (!img) throw new Error('Missing character illustration');
       await img.decode();
       const bounds = img.getBoundingClientRect();
-      const panel = document.querySelector('section').getBoundingClientRect();
       return { width: img.naturalWidth, height: img.naturalHeight, top: bounds.top,
-        bottom: bounds.bottom, panelTop: panel.top, panelBottom: panel.bottom, viewport: innerHeight };
+        bottom: bounds.bottom, viewport: innerHeight };
     })()`);
-    check(
-      "full-body local character loads without clipping or covering controls",
-      () => {
-        assert.ok(character.width > 0 && character.height > character.width);
-        assert.ok(
-          character.top >= 0 && character.bottom <= character.panelTop + 1,
-        );
-        assert.ok(character.panelBottom <= character.viewport);
-      },
+    check("full-body local character loads without clipping", () => {
+      assert.ok(character.width > 0 && character.height > character.width);
+      assert.ok(character.top >= 0 && character.bottom <= character.viewport);
+    });
+    const minimalUI = await win.webContents.executeJavaScript(
+      "({controls:document.querySelectorAll('section,nav,button').length,bubbleHidden:document.querySelector('#reaction').hidden})",
+    );
+    check("idle pet has no permanent panel or visible speech bubble", () =>
+      assert.deepEqual(minimalUI, { controls: 0, bubbleHidden: true }),
     );
     const rejected = await win.webContents.executeJavaScript(
       "window.pet.act('exec').then(() => false, () => true)",

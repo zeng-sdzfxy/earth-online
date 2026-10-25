@@ -27,32 +27,10 @@
           draggable="false"
         />
       </div>
-      <section>
-        <p class="caption">
-          白龙少女 <span>EARTH ONLINE</span
-          ><span id="keyboard-hint" aria-hidden="true">⌨</span>
-        </p>
-        <p id="reaction" role="status" aria-live="polite">正在准备互动…</p>
-        <p id="connection" role="status">正在连接主系统</p>
-        <p id="position" role="status">拖动角色移动 · 托盘可找回</p>
-        <button
-          class="connection-link"
-          id="task-connection"
-          data-action="connect-tasks"
-        >
-          连接今日任务提醒
-        </button>
-        <p id="reminder-rule">08:00–22:00 · 每小时最多1次</p>
-        <nav aria-label="桌宠控制">
-          <button data-action="open-system">主系统</button>
-          <button data-action="toggle-motion">动态开</button>
-          <button data-action="toggle-voice">语音开</button>
-          <button data-action="menu">菜单</button>
-          <button id="stop-speech" data-action="stop-speech" hidden>
-            停止朗读
-          </button>
-        </nav>
-      </section>
+      <span id="keyboard-hint" aria-hidden="true">⌨</span>
+      <p id="reaction" role="status" aria-live="polite" hidden></p>
+      <span id="connection" hidden></span>
+      <span id="position" hidden></span>
     </main>
     <script type="module" src="renderer.js"></script>
   </body>

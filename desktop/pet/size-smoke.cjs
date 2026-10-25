@@ -54,9 +54,9 @@ module.exports = async (
       assert.equal(win.webContents.getZoomFactor(), scale / 100);
     });
     const fits = await win.webContents.executeJavaScript(
-      'document.querySelector("nav").getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth',
+      'document.querySelector(".character").getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth && !document.querySelector("section,nav,button")',
     );
-    check(`size ${scale}% leaves controls visible`, () =>
+    check(`size ${scale}% fits character without a control panel`, () =>
       assert.equal(fits, true),
     );
     fs.writeFileSync(

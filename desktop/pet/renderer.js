@@ -13,7 +13,13 @@ const sources = {
 };
 const loaded = new Set(["idle"]);
 const textures = new Map();
-let mesh, activeSpeech, bubbleTimer, mouthTimer, lastResting;
+let mesh,
+  activeSpeech,
+  bubbleTimer,
+  mouthTimer,
+  lastResting,
+  notice = "",
+  noticeTimer;
 let timer,
   pointer,
   motionEnabled = true;
@@ -23,7 +29,13 @@ const labels = {
   offline: "主系统离线 · 仍可互动",
 };
 function failure() {
-  reaction.textContent = "操作失败，请通过托盘重试。";
+  notice = "操作失败，请通过托盘重试。";
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    notice = "";
+    render();
+  }, 8000);
+  render();
 }
 function render() {
   const view = pet.view();
@@ -49,8 +61,9 @@ function render() {
     character.dataset.assetError === "true"
       ? `${view.reply}（部分动作素材未加载）`
       : view.reply;
-  const reply = activeSpeech?.text ?? baseReply;
+  const reply = activeSpeech?.text ?? (notice || baseReply);
   if (reaction.textContent !== reply) reaction.textContent = reply;
+  reaction.hidden = !activeSpeech?.text && !notice;
   if (mesh && textures.has(frame)) {
     mesh.setFrame(frame, textures.get(frame));
     mesh.setView({
@@ -93,32 +106,16 @@ function applyState(state) {
         : reduced.matches
           ? "遵循系统减少动画设置"
           : "左键互动 · 拖动移动 · 右键菜单";
+  const warning = state.positionError || state.preferencesError;
+  if (warning) notice = document.querySelector("#position").textContent;
+  else if (notice.includes("未保存")) notice = "";
   if (motionEnabled !== state.motionEnabled) {
     motionEnabled = state.motionEnabled;
     pet.configure({ motionEnabled }, performance.now());
     render();
     schedule();
   }
-  document.querySelector('[data-action="toggle-motion"]').textContent =
-    state.motionEnabled ? "动态开" : "动态关";
-  document.querySelector('[data-action="toggle-voice"]').textContent =
-    state.voiceEnabled ? "语音开" : "静音";
-  document.querySelector("#stop-speech").hidden = !state.speech?.busy;
-  const connect = document.querySelector("#task-connection");
-  connect.textContent = state.taskConnection?.connected
-    ? "今日任务已连接"
-    : "连接今日任务提醒";
-  connect.disabled = !!state.taskConnection?.connected;
-  connect.title =
-    state.taskConnection?.error ||
-    "只读今日未完成任务，08:00–22:00每小时最多1次；连接后先等待1小时，不补播。可从菜单读一下今日任务试听。";
-  document.querySelector("#reminder-rule").textContent = state.dnd
-    ? "免打扰中 · 不主动说话"
-    : !state.remindersEnabled
-      ? "主动提醒已关闭"
-      : state.taskConnection?.connected
-        ? "08:00–22:00 · 每小时最多1次"
-        : "使用原密码连接，不重新注册";
+  render();
 }
 function speechEvent(value) {
   if (value.type === "text") {
@@ -163,13 +160,6 @@ reduced.addEventListener("change", () => {
   render();
   schedule();
 });
-document
-  .querySelectorAll("button[data-action]")
-  .forEach((button) =>
-    button.addEventListener("click", () =>
-      window.pet.act(button.dataset.action).catch(failure),
-    ),
-  );
 character.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || pointer) return;
   event.preventDefault();

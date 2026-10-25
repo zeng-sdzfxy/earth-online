@@ -1,5 +1,15 @@
 # 执行进度与恢复记录
 
+## 移除桌宠常驻控制面板（2026-10-25，待人工验收）
+
+起点7eff7b6/Git干净，读AGENTS与必需文档并核对原桌宠43880、3000 PID40344/3120 PID17644。用户截图要求移除整块控制区：明确按待机仅角色、临时说话气泡、设置转原右键/Shift+F10/托盘实现；保持尺寸/拖动/语音/今日任务权限。项目Skill工具缺失回退规则继续，沿用frontend-design文件技能与先设计/测试工作流。
+
+先跑原生红测确认controls=8、气泡常驻不符合要求；移除DOM/绑定后native-first首次60/重启63项通过，包含无常驻面板、8秒自动隐藏、取消立即隐藏、四档大小/120次拖动/菜单/语音与错误保存回归。idle/speaking截图已查看，证据目录artifacts/p001/native-1792912833116，日志artifacts/pet-minimal。本轮语法/格式/diff和13份/63项文档及链接检查通过；仅界面反馈不重复业务260项/生产构建，历史验证不冒充本轮重跑。
+
+原43880已核对命令后替换为新版，最新PID在artifacts/pet-minimal/preview.pid，实际预览已打开；3000/3120不重启，正式schema9/账号/密码/等级/聊天/记忆/全部历史/密钥保持，不调用模型/push/部署。重启临时任务会话需本人原密码重新连接，连接入口改右键「今日任务提醒→连接今日任务（原账号）」。已同步HANDOFF/README/PLAN/FEATURE_LIST/REQUIREMENTS/ACCEPTANCE/TEST_REPORT/CHANGELOG；旧面板操作按最新菜单替代。
+
+清理仅本轮两个已退出native目录Chromium缓存/重复speech WAV，保留必要voice-verified.wav、全部日志/JSON/截图/素材和正式/有效预览；清理清单见artifacts/pet-minimal/cleanup-result.json。展示摘要后本地提交，以git log为准，仍待人工验收。后续先处理界面反馈，再恢复P004，不要求另开话题。
+
 ## 桌宠拖动尺寸与手动大小反馈（2026-10-25，待人工验收）
 
 从08aa523干净恢复，读取AGENTS/交接/必需文档，3000 PID40344、3120 PID17644及桌宠45320核对；项目Skill工具/.Codex/skills仍缺失，按既有回退采用系统排查、设计先行、测试先于实现，适用frontend-design文件技能沿用现有界面。确认根因：本机150%DPI，隔离原生probe连续40次setPosition使261×441变301×481；显式规范尺寸setBounds不累计。先加失败回归，再让拖动每次明确规范宽高，菜单四档75/100/125/150、网页zoom同步和sizePercent偏好兼容保存，位置恢复保留所选大小；不放开任意renderer尺寸/坐标。
