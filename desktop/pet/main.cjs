@@ -17,6 +17,7 @@ const { DragSession, parsePreferences, actionURL } = require("./controls.cjs");
 const { WindowsSpeech } = require("./speech.cjs");
 const { TaskBridge } = require("./task-bridge.cjs");
 const { Companion, defaultPreferences } = require("./companion.cjs");
+const { SCALES, sizeForScale, movePet } = require("./size.cjs");
 const {
   placePet,
   parsePosition,
@@ -84,10 +85,16 @@ function savePosition() {
     positionError = true;
   }
 }
-function recover(position = win.getBounds()) {
-  win.setBounds(
-    placePet(position, screen.getAllDisplays(), screen.getPrimaryDisplay().id),
+function petBounds(position) {
+  return placePet(
+    position,
+    screen.getAllDisplays(),
+    screen.getPrimaryDisplay().id,
+    sizeForScale(preferences.sizePercent),
   );
+}
+function recover(position = win.getBounds()) {
+  win.setBounds(petBounds(position));
   savePosition();
 }
 function show() {
@@ -100,6 +107,7 @@ function currentState() {
     positionError,
     preferencesError,
     motionEnabled: preferences.motionEnabled,
+    sizePercent: preferences.sizePercent,
     voiceEnabled: preferences.voiceEnabled,
     remindersEnabled: preferences.remindersEnabled,
     dnd: preferences.dnd,
@@ -160,7 +168,7 @@ function sendStatus() {
 function moveDrag() {
   const wasActive = !!drag.active;
   const target = drag.update(screen.getCursorScreenPoint(), Date.now());
-  if (target) win.setPosition(target.x, target.y);
+  if (target) movePet(win, target, petBounds(target));
   else if (wasActive && !drag.active) recover();
 }
 function endDrag() {
@@ -173,7 +181,14 @@ function endDrag() {
 function executeAction(action) {
   if (action === "hide") win.hide();
   else if (action === "quit") app.quit();
-  else if (action === "toggle-motion") {
+  else if (SCALES.some((scale) => action === `size-${scale}`)) {
+    endDrag();
+    preferences.sizePercent = Number(action.slice(5));
+    win.webContents.setZoomFactor(preferences.sizePercent / 100);
+    recover();
+    savePreferences(preferences);
+    updateMenu();
+  } else if (action === "toggle-motion") {
     companion.setFlag("motionEnabled", !preferences.motionEnabled);
     updateMenu();
     sendStatus();
@@ -241,6 +256,15 @@ function executeAction(action) {
 }
 function interactionMenu() {
   return [
+    {
+      label: "桌宠大小",
+      submenu: SCALES.map((scale) => ({
+        label: `${scale}%`,
+        type: "radio",
+        checked: preferences.sizePercent === scale,
+        click: () => executeAction(`size-${scale}`),
+      })),
+    },
     ...[
       ["greet", "招手打招呼"],
       ["rest", "闭目休息"],
@@ -404,6 +428,7 @@ if (!app.requestSingleInstanceLock()) {
           readPosition(),
           screen.getAllDisplays(),
           screen.getPrimaryDisplay().id,
+          sizeForScale(preferences.sizePercent),
         ),
         title: "地球 Online · 桌宠技术预览",
         frame: false,
@@ -489,6 +514,7 @@ if (!app.requestSingleInstanceLock()) {
       win.on("show", () => companion.activity({ visible: true }));
       win.webContents.on("render-process-gone", () => app.quit());
       await win.loadFile(path.join(__dirname, "index.html"));
+      win.webContents.setZoomFactor(preferences.sizePercent / 100);
       win.show();
       await poll();
       await speech.init();

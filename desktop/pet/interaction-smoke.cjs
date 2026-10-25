@@ -319,6 +319,7 @@ module.exports = async function interactionSmoke(ctx, check) {
       "motionEnabled",
       "reminderHistory",
       "remindersEnabled",
+      "sizePercent",
       "version",
       "voiceEnabled",
     ]);

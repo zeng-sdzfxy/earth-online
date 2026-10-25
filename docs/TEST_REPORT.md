@@ -1,5 +1,15 @@
 # 测试报告与证据
 
+## 拖动不放大与四档大小（2026-10-25，最新）
+
+基线08aa523/Git干净；独立artifacts/pet-size/probe.cjs在真实Electron/150%DPI复现：初始261×441，40次setPosition回读301×481，40次明确260×440 setBounds回读261×441（probe.json）。根因是位置API重复使用原生舍入宽高。改为主进程从所选比例计算规范宽高，每次位置更新明确setBounds，绝不反馈原生尺寸；固定四档与WebContents zoom同步，偏好与位置分别保存，业务API/DB不变。
+
+tests/pet-size.test.ts先缺模块失败（red.log），实现后3/3（green.log）：200次舍入模拟不增长、四档/工作区恢复/固定白名单、旧配置兼容与无界值回100%。最终全量260/260，tests-final.log；build-final.log和format-final.log通过，原有构建体积提示仍在。
+
+原生native-red.log：120次拖动从261×441至380×560失败，已复现原bug；native-first.log修复后260/261的正常舍入被过严相等断言拒绝，改为相对设定尺寸±1DIP（不允许累计）。native-second.log首次57项/独立重启60项通过；artifacts/p001/native-1792911871429/{first,restore}.json记录120次移动/四档尺寸和内容zoom/控件无裁切/125%重启保存，以及原语音、动态、隔离、位置与故障回归。本轮pet:smoke未启用3140任务夹具，不把历史full-smoke61/57说成本轮重跑。size-75/150截图已查看。
+
+未调用模型/生成素材/改启动项，未重启3000/3120、未登录或写正式业务库。尺寸只保存在本机pet偏好；正式桌宠替换后临时任务连接需本人重连。截图/日志/必要WAV保留，临时缓存按精确目标清理。真实鼠标手工/多屏不同物理DPI仍待人工验收。最终预览/清理/文档与本地提交见PROGRESS顶部。
+
 ## P003 语音/提醒与动态反馈（2026-10-25，最新）
 
 从ba4d4cc干净恢复，新增26项测试：pet-tasks 3（今日/当地日期/只读HTTP）、pet-reminders 7（窗口/冷却/去重/新鲜度/抑制）、pet-motion 2（共用真实网格算法/停播/边界）、pet-speech 5（stdin/取消/故障/静音/已结束气泡清理）、pet-companion 6（异步撤回/保存失败/唤醒/空任务）、pet-bridge 3（退出/关闭与迟到读取）。最终npm test 257/257，tests-final.log；build-final.log类型及构建通过，原有Three.js体积提示仍在。

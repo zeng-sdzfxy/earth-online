@@ -17,6 +17,8 @@ function parsePreferences(text) {
     if (value?.version !== 1 || typeof value.motionEnabled !== "boolean")
       return null;
     const result = { motionEnabled: value.motionEnabled };
+    if ("sizePercent" in value)
+      result.sizePercent = require("./size.cjs").parseScale(value.sizePercent);
     for (const key of ["voiceEnabled", "remindersEnabled", "dnd"])
       if (key in value) {
         if (typeof value[key] !== "boolean") return null;

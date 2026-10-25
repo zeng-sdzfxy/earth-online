@@ -7,6 +7,7 @@ const {
 function defaultPreferences() {
   return {
     motionEnabled: true,
+    sizePercent: 100,
     voiceEnabled: true,
     remindersEnabled: true,
     dnd: false,

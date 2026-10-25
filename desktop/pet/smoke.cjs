@@ -229,8 +229,10 @@ module.exports = async function smoke(ctx) {
     check("real loopback health recovers", () =>
       assert.notEqual(getState().connection, "offline"),
     );
+    await require("./size-smoke.cjs")(ctx, check);
     await require("./interaction-smoke.cjs")(ctx, check);
     await require("./companion-smoke.cjs")(ctx, check);
+    ctx.executeAction("size-125");
     const current = win.getBounds();
     recover({ x: current.x + 21, y: current.y - 19 });
     await wait(400);

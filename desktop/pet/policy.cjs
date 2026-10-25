@@ -18,19 +18,19 @@ function parsePosition(text) {
     return null;
   }
 }
-function placePet(saved, displays, primaryId) {
+function placePet(saved, displays, primaryId, size = SIZE) {
   if (!displays.length) throw new Error("No displays");
   const primary = displays.find((d) => d.id === primaryId) || displays[0];
   const point = validPoint(saved)
     ? saved
     : {
-        x: primary.workArea.x + primary.workArea.width - SIZE.width - 16,
-        y: primary.workArea.y + primary.workArea.height - SIZE.height - 16,
+        x: primary.workArea.x + primary.workArea.width - size.width - 16,
+        y: primary.workArea.y + primary.workArea.height - size.height - 16,
       };
   const candidates = displays.map((d) => {
     const area = d.workArea;
-    const width = Math.min(SIZE.width, area.width);
-    const height = Math.min(SIZE.height, area.height);
+    const width = Math.min(size.width, area.width);
+    const height = Math.min(size.height, area.height);
     // Windows can round a native window extent up by a DIP at fractional scale.
     const insetX = area.width >= width + 4 ? 2 : 0;
     const insetY = area.height >= height + 4 ? 2 : 0;
@@ -94,6 +94,10 @@ function allowedAction(action) {
     "activity-visible",
     "activity-hidden",
     "toggle-startup",
+    "size-75",
+    "size-100",
+    "size-125",
+    "size-150",
   ].includes(action);
 }
 module.exports = { placePet, parsePosition, serviceState, allowedAction };

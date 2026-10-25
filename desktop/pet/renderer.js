@@ -87,7 +87,7 @@ function applyState(state) {
   document.querySelector("#position").textContent = state.positionError
     ? "位置未保存，请检查目录权限"
     : state.preferencesError
-      ? "动画偏好未保存，请检查目录权限"
+      ? "桌宠偏好未保存，请检查目录权限"
       : !state.motionEnabled
         ? "动画已暂停 · 点击仍可回应"
         : reduced.matches
