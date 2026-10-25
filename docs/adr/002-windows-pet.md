@@ -1,5 +1,19 @@
 # P001 Windows 桌宠技术验证
 
+## 2026-10-25 P002 动态与交互
+
+用户明确要求动态、可交互，当前P002待人工验收。采用浏览器/测试共用纯状态机、二维表情帧和CSS微动，而非Live2D骨骼。呼吸/眨眼/招手/点击/闭目休息/唤醒/取消/暂停/减少动画，单定时器可取消，隐藏停播不补播；主进程光标差拖动、原生右键/键盘菜单、固定正式系统路由。只持久化本机motionEnabled，不引入业务数据、AI对话或自启动。231项测试与原生39/41项通过；原生自动输入/光标夹具不代替用户物理操作验收。
+
+补充两张表情：desktop/pet/assets/white-dragon-blink-v1.png、white-dragon-wave-v1.png，均1024×1536RGBA。内置image_gen编辑原立绘，transparent_background=true、referenced_image_paths只含原white-dragon-v1.png；保留生成原件及既有立绘，不用Python编辑。正常运行只加载本地素材。完整提示词如下。
+
+闭眼帧：
+
+> Edit this exact transparent full-body adult white dragon woman illustration into ONE matching closed-eye animation frame. Preserve the EXACT canvas size, framing, scale, position, head/body silhouette, horns, hair, clothing, arms, wings, tail and feet, colors and line art of the supplied original. The ONLY change is that BOTH violet eyes are now gently fully closed, with fine curved eyelids, giving a peaceful relaxed expression. Keep the same small smile and identical head angle. This frame will be swapped over the original for blinking and closed-eye rest, so maintaining exact alignment is critical. Do not change the pose or redraw other body parts. Preserve the genuine transparent alpha outside the character; do not add backdrop, floor, shadow, glow, checkerboard, text or additional subjects. Output one full-body PNG character frame only.
+
+招手帧：
+
+> Create ONE matching greeting animation keyframe by editing this exact transparent full-body adult white dragon woman asset. Preserve the SAME 1024 by 1536 portrait canvas, same scale, head position, body position, feet, elegant adult proportions, white hair, violet eyes, ivory dragon horns, pale lavender wings, white scaled tail, white and lavender dress and fine anime line art. Change ONLY her greeting expression and the arm on the LEFT side of the image: raise that forearm so her open hand is beside her shoulder in a friendly relaxed small wave, five natural fingers, palm facing the viewer. Keep the other arm in its original pose. Give her a cheerful small smile and bright violet open eyes. Keep both feet and all horns, wing tips and tail complete and within the canvas. This will alternate with the original desktop-pet pose, so preserve alignment of the head, torso, legs and silhouette elsewhere as closely as possible. One character only, true transparent alpha outside the character; no scene, no background color or gradient, no floor shadow, no glow, no text, no UI, no borders or extra props. Polished anime game sprite, not chibi, not a child.
+
 ## 2026-10-25 外观反馈：白龙少女静态立绘
 
 用户要求「二次元美女，参考抖音GPT二次元白龙形象」。搜索到的[GPT龙娘参考项目](https://github.com/ThomasXu2026/GPT_dragon_girl_pet)描述白发、紫瞳、龙角、浅紫龙翼与鳞尾，但没有确认用户所指的具体抖音视频。只采用这个宽泛视觉方向，未复制代码或第三方图片；使用内置imagegen生成原创成年女性正常比例全身图，真实透明RGBA保留，保存desktop/pet/assets/white-dragon-v1.png。正常桌宠只加载本地PNG，不联网取图、不启动图像生成或业务模型调用。

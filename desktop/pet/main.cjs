@@ -12,6 +12,7 @@ const {
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { DragSession, parsePreferences, actionURL } = require("./controls.cjs");
 const {
   placePet,
   parsePosition,
@@ -28,6 +29,16 @@ fs.mkdirSync(stateDir, { recursive: true });
 app.setPath("userData", path.join(stateDir, "chromium"));
 app.setAppUserModelId("EarthOnline.Pet.P001");
 const positionFile = path.join(stateDir, "position.json");
+const preferencesFile = path.join(stateDir, "preferences.json");
+let motionEnabled = true,
+  preferencesError = false,
+  popupMenu;
+try {
+  motionEnabled =
+    parsePreferences(fs.readFileSync(preferencesFile, "utf8"))?.motionEnabled ??
+    true;
+} catch {}
+const drag = new DragSession();
 const localURL = pathToFileURL(path.join(__dirname, "index.html")).href;
 let win,
   tray,
@@ -67,6 +78,83 @@ function show() {
   recover();
   win.show();
 }
+function currentState() {
+  return { connection, positionError, preferencesError, motionEnabled };
+}
+function sendStatus() {
+  if (win && !win.isDestroyed() && !win.webContents.isLoadingMainFrame())
+    win.webContents.send("pet:state", currentState());
+}
+function moveDrag() {
+  const wasActive = !!drag.active;
+  const target = drag.update(screen.getCursorScreenPoint(), Date.now());
+  if (target) win.setPosition(target.x, target.y);
+  else if (wasActive && !drag.active) recover();
+}
+function endDrag() {
+  if (!drag.active) return false;
+  moveDrag();
+  const moved = drag.end();
+  recover();
+  return moved;
+}
+function executeAction(action) {
+  if (action === "hide") win.hide();
+  else if (action === "quit") app.quit();
+  else if (action === "toggle-motion") {
+    motionEnabled = !motionEnabled;
+    try {
+      fs.writeFileSync(
+        preferencesFile + ".tmp",
+        JSON.stringify({ version: 1, motionEnabled }),
+      );
+      fs.renameSync(preferencesFile + ".tmp", preferencesFile);
+      preferencesError = false;
+    } catch {
+      preferencesError = true;
+    }
+    updateMenu();
+    sendStatus();
+    return currentState();
+  } else if (action === "menu") {
+    endDrag();
+    popupMenu?.closePopup(win);
+    popupMenu = Menu.buildFromTemplate(interactionMenu());
+    popupMenu.popup({ window: win });
+  } else if (action === "drag-start")
+    drag.begin(win.getBounds(), screen.getCursorScreenPoint(), Date.now());
+  else if (action === "drag-move") moveDrag();
+  else if (action === "drag-end") return endDrag();
+  else if (actionURL(action)) return shell.openExternal(actionURL(action));
+}
+function interactionMenu() {
+  return [
+    ...[
+      ["greet", "招手打招呼"],
+      ["rest", "闭目休息"],
+      ["wake", "唤醒"],
+    ].map(([command, label]) => ({
+      label,
+      click: () => win.webContents.send("pet:command", command),
+    })),
+    {
+      label: motionEnabled ? "暂停动画" : "恢复动画",
+      click: () => executeAction("toggle-motion"),
+    },
+    { type: "separator" },
+    ...[
+      ["open-system", "指挥中心"],
+      ["open-growth", "成长与属性"],
+      ["open-tasks", "今日任务"],
+      ["open-achievements", "成就"],
+      ["open-shop", "商店"],
+      ["open-settings", "设置"],
+    ].map(([action, label]) => ({ label, click: () => executeAction(action) })),
+    { type: "separator" },
+    { label: "隐藏桌宠", click: () => executeAction("hide") },
+    { label: "退出桌宠", click: () => executeAction("quit") },
+  ];
+}
 async function poll() {
   if (polling) return;
   polling = true;
@@ -81,6 +169,7 @@ async function poll() {
     connection = "offline";
   } finally {
     polling = false;
+    sendStatus();
   }
 }
 function menuTemplate() {
@@ -104,10 +193,7 @@ function menuTemplate() {
         },
       })),
     },
-    {
-      label: "打开主系统",
-      click: () => shell.openExternal("http://127.0.0.1:3000/#dashboard"),
-    },
+    { label: "互动与主系统", submenu: interactionMenu() },
     { type: "separator" },
     { label: "退出桌宠", click: () => app.quit() },
   ];
@@ -166,15 +252,12 @@ if (!app.requestSingleInstanceLock()) {
       win.webContents.session.setPermissionCheckHandler(() => false);
       ipcMain.handle("pet:status", (event) => {
         if (!validSender(event)) throw new Error("Forbidden sender");
-        return { connection, positionError };
+        return currentState();
       });
       ipcMain.handle("pet:action", (event, action) => {
         if (!validSender(event) || !allowedAction(action))
           throw new Error("Forbidden action");
-        if (action === "hide") win.hide();
-        if (action === "quit") app.quit();
-        if (action === "open-system")
-          return shell.openExternal("http://127.0.0.1:3000/#dashboard");
+        return executeAction(action);
       });
       // A generated local tray icon avoids remote assets and image dependencies.
       const pixels = Buffer.alloc(32 * 32 * 4);
@@ -209,10 +292,13 @@ if (!app.requestSingleInstanceLock()) {
         void poll();
       });
       win.on("moved", () => {
+        if (drag.active) return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => recover(), 250);
       });
       win.on("close", savePosition);
+      win.on("blur", endDrag);
+      win.on("hide", endDrag);
       win.webContents.on("render-process-gone", () => app.quit());
       await win.loadFile(path.join(__dirname, "index.html"));
       win.show();
@@ -240,8 +326,11 @@ if (!app.requestSingleInstanceLock()) {
           readPosition,
           poll,
           menuTemplate,
+          interactionMenu,
+          executeAction,
+          getPopup: () => popupMenu,
           stateDir,
-          getState: () => ({ connection, positionError }),
+          getState: currentState,
         });
     })
     .catch((error) => {

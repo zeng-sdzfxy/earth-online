@@ -25,10 +25,19 @@ module.exports = async function smoke(ctx) {
     checks.push(name);
   };
   const errors = [];
+  // Test-only isolation: physical desktop input must not alter timed assertions.
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.setFocusable(false);
   win.webContents.on("console-message", (details) => {
     if (details.level === "error") errors.push(details.message);
   });
   try {
+    await win.webContents.executeJavaScript(`new Promise((resolve, reject) => {
+      const start = Date.now(); const timer = setInterval(() => {
+        if (document.querySelector('.character').dataset.ready === 'true') { clearInterval(timer); resolve(); }
+        else if (Date.now() - start > 5000) { clearInterval(timer); reject(new Error('Renderer not ready')); }
+      }, 30);
+    })`);
     check("native transparent and visible window", () => {
       assert.equal(win.isVisible(), true);
       // Electron returns RGB here; actual transparency is checked from capturePage alpha below.
@@ -36,6 +45,11 @@ module.exports = async function smoke(ctx) {
       assert.equal(win.isAlwaysOnTop(), true);
       assert.equal(win.isResizable(), false);
     });
+    await win.webContents.executeJavaScript(`window.__petInputTrace=[];
+      for (const type of ['pointerdown','pointerup','keydown']) document.addEventListener(type, e => {
+        if(type !== 'keydown' || ['Enter',' ','Escape','F10'].includes(e.key))
+          window.__petInputTrace.push({type, trusted:e.isTrusted, key:type==='keydown'?e.key:null, state:document.querySelector('.character').dataset.state});
+      },true);`);
     const prefs = win.webContents.getLastWebPreferences();
     check("sandboxed local renderer", () => {
       assert.equal(prefs.sandbox, true);
@@ -50,7 +64,7 @@ module.exports = async function smoke(ctx) {
       assert.deepEqual(context, {
         node: "undefined",
         process: "undefined",
-        api: ["act", "status"],
+        api: ["act", "onCommand", "onStatus", "status"],
       }),
     );
     const character = await win.webContents.executeJavaScript(`(async () => {
@@ -183,12 +197,21 @@ module.exports = async function smoke(ctx) {
         throw new Error("synthetic offline");
       };
       await poll();
-      await win.webContents.executeJavaScript("refresh()");
+      await wait(100);
       const offline = await win.webContents.executeJavaScript(
         "document.querySelector('#connection').textContent",
       );
       check("offline label and controls survive", () =>
         assert.match(offline, /离线/),
+      );
+      await win.webContents.executeJavaScript(
+        "document.querySelector('.character').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))",
+      );
+      const offlineReaction = await win.webContents.executeJavaScript(
+        "document.querySelector('.character').dataset.state",
+      );
+      check("offline keyboard interaction remains available", () =>
+        assert.equal(offlineReaction, "happy"),
       );
       global.fetch = async () => ({
         ok: true,
@@ -202,10 +225,11 @@ module.exports = async function smoke(ctx) {
       global.fetch = originalFetch;
     }
     await poll();
-    await win.webContents.executeJavaScript("refresh()");
+    await wait(100);
     check("real loopback health recovers", () =>
       assert.notEqual(getState().connection, "offline"),
     );
+    await require("./interaction-smoke.cjs")(ctx, check);
     const current = win.getBounds();
     recover({ x: current.x + 21, y: current.y - 19 });
     await wait(400);
@@ -289,6 +313,9 @@ module.exports = async function smoke(ctx) {
             workArea: d.workArea,
           })),
           error: error.stack,
+          inputs: await win.webContents.executeJavaScript(
+            "window.__petInputTrace || []",
+          ),
         },
         null,
         2,

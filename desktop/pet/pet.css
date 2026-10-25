@@ -25,11 +25,21 @@ main {
   position: relative;
   flex: 1;
   min-height: 0;
-  -webkit-app-region: drag;
   display: grid;
   place-items: center;
   overflow: hidden;
   user-select: none;
+  touch-action: none;
+  cursor: grab;
+  padding: 5px 3px;
+  outline-offset: -2px;
+}
+.character[data-state="dragging"] {
+  cursor: grabbing;
+}
+.character:focus-visible {
+  outline: 1px dashed #e3d5ff;
+  border-radius: 8px;
 }
 .character-image {
   width: 100%;
@@ -38,6 +48,47 @@ main {
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
+  transform-origin: 50% 92%;
+}
+.character[data-motion="true"] .character-image {
+  animation: pet-breathe 4s ease-in-out infinite;
+}
+.character[data-state="rest"][data-motion="true"] .character-image {
+  animation-duration: 6s;
+}
+.character[data-state="greet"][data-motion="true"] .character-image {
+  animation: pet-greet 0.6s ease-in-out 3;
+}
+.character[data-state="happy"][data-motion="true"] .character-image {
+  animation: pet-happy 0.6s ease-in-out 3;
+}
+@keyframes pet-breathe {
+  50% {
+    transform: translateY(-1px) scale(1.002, 1.008);
+  }
+}
+@keyframes pet-greet {
+  25% {
+    transform: rotate(-0.8deg);
+  }
+  75% {
+    transform: rotate(0.8deg);
+  }
+}
+@keyframes pet-happy {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .character .character-image {
+    animation: none !important;
+  }
+}
+#reaction {
+  min-height: 30px;
+  font-size: 11px;
+  color: #ebdafa;
 }
 section {
   flex: 0 0 auto;

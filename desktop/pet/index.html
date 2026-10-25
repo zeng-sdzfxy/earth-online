@@ -12,7 +12,14 @@
   </head>
   <body>
     <main aria-label="桌宠技术预览">
-      <div class="character" aria-label="拖动白龙少女移动桌宠">
+      <div
+        class="character"
+        role="button"
+        tabindex="0"
+        aria-label="与白龙少女互动；拖动移动，右键打开菜单"
+        data-state="idle"
+        data-motion="false"
+      >
         <img
           class="character-image"
           src="assets/white-dragon-v1.png"
@@ -22,15 +29,17 @@
       </div>
       <section>
         <p class="caption">白龙少女 <span>EARTH ONLINE</span></p>
+        <p id="reaction" role="status" aria-live="polite">正在准备互动…</p>
         <p id="connection" role="status">正在连接主系统</p>
         <p id="position" role="status">拖动角色移动 · 托盘可找回</p>
         <nav aria-label="桌宠控制">
           <button data-action="open-system">打开主系统</button>
           <button data-action="hide" title="通过托盘重新显示">隐藏</button>
           <button data-action="quit">退出</button>
+          <button data-action="menu">菜单</button>
         </nav>
       </section>
     </main>
-    <script src="renderer.js"></script>
+    <script type="module" src="renderer.js"></script>
   </body>
 </html>

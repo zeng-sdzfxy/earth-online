@@ -66,6 +66,20 @@ function serviceState(body) {
     : "offline";
 }
 function allowedAction(action) {
-  return ["hide", "quit", "open-system"].includes(action);
+  return [
+    "hide",
+    "quit",
+    "open-system",
+    "open-growth",
+    "open-tasks",
+    "open-achievements",
+    "open-shop",
+    "open-settings",
+    "menu",
+    "toggle-motion",
+    "drag-start",
+    "drag-move",
+    "drag-end",
+  ].includes(action);
 }
 module.exports = { placePet, parsePosition, serviceState, allowedAction };
