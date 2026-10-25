@@ -1,11 +1,18 @@
 import type express from "express";
 import type { Store } from "../store.ts";
 import { DomainError } from "../domain/error.ts";
-const page = (body: string) =>
-  `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>连接白龙桌宠</title><link rel="stylesheet" href="/pet-connect.css"></head><body><main><h1>连接今日任务</h1>${body}</main></body></html>`;
+const page = (body: string, title = "连接今日任务") =>
+  `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>连接白龙桌宠</title><link rel="stylesheet" href="/pet-connect.css"></head><body><main><h1>${title}</h1>${body}</main></body></html>`;
 export function registerPetConnect(app: express.Express) {
   app.use(
-    ["/pet-connect", "/pet-connected", "/pet-connect.js", "/pet-connect.css"],
+    [
+      "/pet-connect",
+      "/pet-connected",
+      "/pet-connect.js",
+      "/pet-connect.css",
+      "/pet-chat-connect",
+      "/pet-chat-connected",
+    ],
     (_req, res, next) => {
       res.setHeader(
         "Content-Security-Policy",
@@ -21,6 +28,28 @@ export function registerPetConnect(app: express.Express) {
       .send(
         page(
           `<p>仅将今日未完成任务用于本机语音和气泡提醒，不读取聊天、记忆或账本，不发送给外部模型。</p><p>使用现有账号密码，无需重新注册。退出桌宠后需重新连接。</p><form id="connect"><label>原账号密码 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">登录并连接今日任务</button></form><p id="result" role="status"></p><script src="/pet-connect.js"></script>`,
+        ),
+      ),
+  );
+  app.get("/pet-chat-connect", (_req, res) =>
+    res
+      .setHeader("Cache-Control", "no-store")
+      .type("html")
+      .send(
+        page(
+          `<p>连接白龙AI对话。发送时，本次输入及你单次选择的白龙对话上下文会交给当前AI；聊天保存在主系统，不读取其他聊天、长期记忆、任务或账本。</p><p>使用原账号密码，不重新注册；此连接独立于今日任务提醒。登录不会自动发送AI。</p><form id="connect" data-next="/pet-chat-connected"><label>原账号密码 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">登录并连接白龙对话</button></form><p id="result" role="status"></p><script src="/pet-connect.js"></script>`,
+          "连接白龙对话",
+        ),
+      ),
+  );
+  app.get("/pet-chat-connected", (_req, res) =>
+    res
+      .setHeader("Cache-Control", "no-store")
+      .type("html")
+      .send(
+        page(
+          "<p>登录成功，正在连接白龙对话，此窗口随后自动关闭。</p>",
+          "连接白龙对话",
         ),
       ),
   );
@@ -44,7 +73,7 @@ export function registerPetConnect(app: express.Express) {
       .setHeader("Cache-Control", "no-store")
       .type("application/javascript")
       .send(
-        `document.querySelector('#connect').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),result=document.querySelector('#result');button.disabled=true;result.textContent='正在连接…';try{const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:form.elements.password.value})});if(!response.ok){result.textContent=response.status===401?'密码不正确，请使用原账号密码。':'暂时无法登录，请稍后重试。';return;}form.elements.password.value='';location.replace('/pet-connected');}catch{result.textContent='主系统连接失败，请稍后重试。';}finally{button.disabled=false;}});`,
+        `document.querySelector('#connect').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),result=document.querySelector('#result');button.disabled=true;result.textContent='正在连接…';try{const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:form.elements.password.value})});if(!response.ok){result.textContent=response.status===401?'密码不正确，请使用原账号密码。':'暂时无法登录，请稍后重试。';return;}form.elements.password.value='';location.replace(form.dataset.next==='/pet-chat-connected'?'/pet-chat-connected':'/pet-connected');}catch{result.textContent='主系统连接失败，请稍后重试。';}finally{button.disabled=false;}});`,
       ),
   );
 }

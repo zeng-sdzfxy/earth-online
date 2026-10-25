@@ -49,6 +49,7 @@ export function createMessages(db: DatabaseSync, clock: () => Date) {
           source,
         );
         db.exec("RELEASE write_system_message");
+        return id;
       } catch (e) {
         db.exec(
           "ROLLBACK TO write_system_message; RELEASE write_system_message",

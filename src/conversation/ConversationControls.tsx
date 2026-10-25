@@ -203,11 +203,13 @@ export function ConversationControls({
                     <small>
                       {m.role === "user"
                         ? "宿主"
-                        : m.source === "ai"
-                          ? "AI生成"
-                          : m.source === "system"
-                            ? "系统通知"
-                            : "旧记录"}{" "}
+                        : m.source === "pet-ai"
+                          ? "白龙 · AI生成"
+                          : m.source === "ai"
+                            ? "AI生成"
+                            : m.source === "system"
+                              ? "系统通知"
+                              : "旧记录"}{" "}
                       · {names[m.personality] ?? m.personality}{" "}
                       {m.personality_version ? `v${m.personality_version}` : ""}{" "}
                       · {new Date(m.created_at).toLocaleString()}

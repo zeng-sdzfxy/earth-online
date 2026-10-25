@@ -1,4 +1,18 @@
-# 第三阶段 P003 · 本机语音与今日任务提醒
+# 第三阶段 P004 · 白龙真实对话
+
+## P004 最新恢复入口（2026-10-25，优先于全部历史）
+
+**P004本轮范围开发交付，待人工验收。** 基线3417b82/Git干净，最终提交以git log为准。右键/Shift+F10或托盘「和她聊天」打开简洁输入窗，独立原密码连接；真实流式回答、停止生成/朗读、手动失败重试、历史分页、三语气/确认归档、本机语音与临时气泡已接入。角色继续无常驻面板。完整回答留在历史，朗读/角色气泡最多前240字，仍为Windows本机女声。
+
+- 不调用主站system/command（它有画像/记忆/发布任务能力）；新PetChatService默认只收本次输入，单次勾选才附当前generation白龙最近12条。不读取其他主站聊天/任务/画像/长期记忆，不提取记忆/执行工具/发奖。三语气只改表达，其他数据用途/工具仍须独立授权。
+- 复用原provider/计量、conversation偏好/revision/全局归档和system_messages（pet-user/pet-ai来源），schema仍v9。归档同时开启主站/白龙新对话，保留全部历史/独立长期记忆，旧generation退出上下文；主站模型最近消息排除pet来源，全部历史仍可查看/导出/备份。
+- 聊天与任务提醒使用两个独立非persist session和固定白名单，不借用Cookie；远程登录无preload，本地聊天固定IPC核对窗口/URL/mainFrame，AI纯文本显示。重启分别重连，登录/历史查询不调用模型。
+- 停止/关闭/断开抑制迟到回答和声音；用户输入保留，未完成片段不保存为完整AI。requestKey为本进程10分钟/最多512项缓存，重复完成不重复调用，失败显式retry复用输入；未知/过期/重启retry拒绝，先查历史再手动新发，不保证跨重启持久幂等。上游已收内容/可能费用不能撤回，非流式provider无法保证停止上游计算。
+- 275/275（新增15）逻辑/HTTP/桥接测试，类型/构建/格式通过；最终原生94/91（artifacts/p004/native-final.log，artifacts/p001/native-1792914968924/{first,restore}.json，chat-history/chat-narrow截图）。520/390浏览器布局两组（stub桥接，仅版式）通过，含长片段/错误、无横溢/发送可见，不代替原生IPC。真实模型仅1次独立合成调用/11段/完整30字，独立usage unknown1/priced0，不代表语义质量或账单准确度验收。首败与证据见TEST_REPORT顶部。
+
+实际新版桌宠/聊天窗预览PID见artifacts/p004/preview.pid；3000原库重启加载新路由，schema9/原账号密码/等级/全部聊天/记忆/历史/密钥保留，3120原模拟继续。最终服务核验、清理和提交见PROGRESS顶部；未正式登录/写测试数据、不切正式库、不push/部署、不整库哈希或旧checkout比较。A001–A007及P001–P004仍待人工验收，P005待开始。
+
+人工入口：右键「和她聊天」→「连接对话」输原密码→默认只输入一句发送→完整回答/停止→单次勾选上下文接续→语气/确认归档/旧历史。不要创建正式假任务。下一步先处理对话反馈，再按计划设计P005兼容/更新，发布/部署另授权。接续：继续D:\地球online，从HANDOFF顶部P004恢复，核对Git/3000/3120/桌宠与聊天窗，先处理反馈；保留全部正式数据，独立测试，先设计测试、验证文档摘要后本地提交，不push部署，可在当前话题继续。
 
 ## 仅角色界面反馈（2026-10-25，最新）
 
@@ -196,7 +210,7 @@ A001累计费用预算/完整模型配置、A002人格/历史清理仍有缺口�
 - 用户本轮「继续开发后面的功能，然后这个长期记忆允许设置为永久」。核对既有永久选项/NULL后，不重复实现或批量改期，只补发现提示并复验。按原计划选择A003完整交付，没有无限拆分或新开话题。
 - 智能决策：导航入口，LV20封印；输入问题/2–5方案/约束/时间/价值，比较优势/劣势/风险/长期影响，列出假设/未知、条件性推荐与验证步骤；可不推荐。修改条件生成新版本，原输入/结果保留，重复请求不重存，旧版本和并发冲突拒绝，失败不留下空案例、表单保留。只使用本次填写条件，不读聊天/长期记忆、不扩授权，不执行行动/改主线/任务或发奖。
 - v7只追加decision_cases/decision_versions，启动前保存before-v7副本；不改账号/密码/等级/模型密钥/记忆有效期。JSON仍version=1、23张业务表；完整27表，备份恢复兼容v5/v6/v7，不自动切正式库。旧v6含永久记忆包恢复并打开v7已通过，全部合成隔离数据。
-- 最终160/160测试、类型构建/格式、原13组浏览器与新增14项决策/永久记忆页面检查通过，pageErrors=[]；文档（13份/63项/链接）、Python AST和git diff --check通过。证据artifacts/a003/tests-final.log、decision-final.log、build-final.log、format-final.log、regression.log、browser-second.log和browser/result.json。桌面/手机已查看；首次失败及修正见PROGRESS/TEST_REPORT。
+- 最终160/160测试、类型构建/格式、原13组浏览器与新增15项决策/永久记忆页面检查通过，pageErrors=[]；文档（13份/63项/链接）、Python AST和git diff --check通过。证据artifacts/a003/tests-final.log、decision-final.log、build-final.log、format-final.log、regression.log、browser-second.log和browser/result.json。桌面/手机已查看；首次失败及修正见PROGRESS/TEST_REPORT。
 - 正式http://127.0.0.1:3000/#decision，沿用LV20，原密码登录；设置记忆http://127.0.0.1:3000/#settings，展开记忆→用途→有效期选永久→确认。health=ok/systemReady=true、ready=ready/schemaVersion=7、initialized=true；只读登录页无页面异常/失败响应（formal-ui.json），未登录/重建正式账号或写测试业务。原每日调度照常。
 - 独立模拟http://localhost:3117/#decision，密码Decision-preview-2026，LV20合成账号且明确模拟，不调用真实模型/读取正式数据或所有者密钥。入口和登录已实际验证demo-ui.json，localhost与正式127.0.0.1分开cookie；只保留3000正式和3117演示。可用node --import tsx tests/decision_browser_server.ts --preview重开，创建新UUID夹具、旧文件保留。面板打开queued，实际页面另验。
 
@@ -211,7 +225,7 @@ A001已有适配/90秒超时/输出上限/固定错误与HTTP日志脱敏，累�
 ## 后续接续提示词
 
 ```text
-继续开发 D:\地球online，从 docs/HANDOFF.md 顶部恢复。A003智能决策已完整交付待人工验收：160项测试、原13组浏览器与新增14项页面检查、类型构建/格式/文档通过；正式3000为v7，localhost:3117为独立模拟LV20体验。A004永久记忆已复验，不自动批量改期。先读AGENTS/HANDOFF/README/PLAN/PROGRESS/REQUIREMENTS/FEATURE_LIST/ACCEPTANCE/TEST_REPORT并核对Git/端口/日志，先处理A003/A004反馈，再按第二阶段原计划选择一个完整功能。A001累计预算/完整配置和A002历史管理/人格仍有缺口，不能重复已有适配/流式或假装完成；A005/A006尚未实施，新增记忆用途/核心规则先短问确认。保留账号、密码、等级、记忆和全部历史，不清空/重复注册/向正式库写测试、不改密钥、不push/部署、不整库哈希或旧checkout对比。M012历史队列不恢复，M015暂不做。在同一话题先测试、实现、验证、更新现有Markdown、展示摘要后本地提交并提供可运行预览，完整交付一个大功能后再暂停。
+继续开发 D:\地球online，从 docs/HANDOFF.md 顶部恢复。A003智能决策已完整交付待人工验收：160项测试、原13组浏览器与新增15项页面检查、类型构建/格式/文档通过；正式3000为v7，localhost:3117为独立模拟LV20体验。A004永久记忆已复验，不自动批量改期。先读AGENTS/HANDOFF/README/PLAN/PROGRESS/REQUIREMENTS/FEATURE_LIST/ACCEPTANCE/TEST_REPORT并核对Git/端口/日志，先处理A003/A004反馈，再按第二阶段原计划选择一个完整功能。A001累计预算/完整配置和A002历史管理/人格仍有缺口，不能重复已有适配/流式或假装完成；A005/A006尚未实施，新增记忆用途/核心规则先短问确认。保留账号、密码、等级、记忆和全部历史，不清空/重复注册/向正式库写测试、不改密钥、不push/部署、不整库哈希或旧checkout对比。M012历史队列不恢复，M015暂不做。在同一话题先测试、实现、验证、更新现有Markdown、展示摘要后本地提交并提供可运行预览，完整交付一个大功能后再暂停。
 ```
 
 ---

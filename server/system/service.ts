@@ -470,7 +470,7 @@ export class SystemService {
       this.store.system.message(userId, "system", response, "ai");
       const source = this.store.system
         .messages(userId)
-        .filter((m) => m.role === "user")
+        .filter((m) => m.role === "user" && m.source !== "pet-user")
         .at(-1);
       if (source) {
         try {

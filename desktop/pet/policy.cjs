@@ -94,6 +94,8 @@ function allowedAction(action) {
     "activity-visible",
     "activity-hidden",
     "toggle-startup",
+    "open-chat",
+    "stop-chat",
     "size-75",
     "size-100",
     "size-125",

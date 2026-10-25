@@ -1,5 +1,17 @@
 # 测试报告与证据
 
+## P004 白龙真实对话（2026-10-25，最新）
+
+基线3417b82/Git干净，先读AGENTS/交接及必需文档。新增15项：pet-chat 9（默认最小text/空上下文、命令无业务执行、仅当前白龙上下文与归档历史、幂等/标识冲突、取消保留用户输入/显式重试、语气/归档竞态失效、额外权限/未知retry/旧revision拒绝、三语气与超长、并发与过期、105条分页），pet-chat-bridge 4（独立session网络白名单、断开迟到读取、缺done不能完成、输入限界），pet-chat-http 1（auth/Origin/query/严格body/幂等/流式done/归档历史/登录页），pet-chat-view 1（未知价不显示零，已知估算与提醒标注）。最终275/275（artifacts/p004/tests-verified.log），类型/生产构建build-verified.log与format-verified.log通过；保留既有Three.js体积提示。
+
+红测与修复：service-red、bridge-red缺模块；service-first/http-first/bridge-first通过。native-first关闭后立即重开命中了旧窗口closing状态，末尾null.close失败；真实窗口管理增加closing/reopen/disposed机制，closed后才重建，native-second首次92/重启89通过。layout-red发现520×720发送按钮bottom748.375超出视口，改flex历史滚动区/输入固定，并清理归档后不相关的live片段；layout-verified两组520/390通过，含长片段/错误状态、无横向溢出/发送可见、pageErrors=[]。版式脚本使用stub桥接，不替代原生真实IPC/HTTP。usage-view-red先缺模块，提取同一实际显示函数，补无已知计价时费用待确认，275项全量通过。
+
+最终npm run pet:full-smoke首次94项/独立重启91项（native-final.log；artifacts/p001/native-1792914968924/{first,restore}.json、chat-history/chat-narrow图）。覆盖真实原密码合成登录、独立非persist会话/无远程preload、发送主frame隔离、登录不调用模型、最小与单次上下文、流式显示/完整才朗读、HTML纯文本、失败手动重试不重复用户消息、停止/关闭抑制迟到AI、语气/确认归档/旧历史只读、关闭立即重开无重放、窄原生窗口布局；原P003提醒、四档大小/120次拖动/透明/托盘/位置/偏好写失败/语音WAV/沙箱回归保留。最终主界面仍无常驻面板。原生截图和最终窄版浏览器截图已查看，程序化输入不代替本人实际操作。
+
+真实模型仅执行tests/pet_chat_real.ts一次：独立artifacts/p004/real-22255a6f-3e58-46a8-b024-dea6bc521483/synthetic.sqlite与usage.sqlite，复用现有密钥只读加载，无正式数据库。real.log/result.json记录1次调用/11段/完整30字、两条历史，unknown=1/priced=0；无记忆提取或其他AI调用，不作为语义质量/账单准确度验收。测试用SAPI写WAV未播放扬声器，音色仍待本人。
+
+最后仅CLI --chat用于打开真实输入窗，并检查可运行预览；默认启动仍只有角色。正式3000使用原库重启新路由、health ok/systemReady true/ready schema9/initialized true，连接页200、未登录chat/state401；3120原模拟保留。新桌宠37380已打开「和白龙少女聊天」，PID/日志在artifacts/p004，正式PID47036；没有正式登录/造数据/改密钥。清理本轮独立临时库与已退出native缓存/重复WAV，保留必要usage/日志/截图/原件和有效预览，清单与提交见PROGRESS顶部。A001–A007及桌宠仍待人工验收，P005未交付，无push/部署。
+
 ## 移除常驻面板（2026-10-25，最新）
 
 从7eff7b6干净恢复，用户截图明确要求移除下方整块控制区。先调整原生断言：待机section/nav/button数量0且气泡hidden，red.log实际controls=8/bubbleHidden=false失败。随后移除面板DOM及按钮事件/状态绑定，保留不可见状态文本用于错误/离线契约验证；角色占窗口，临时气泡独立叠放，不占常驻面板位置。大小、语音、任务连接等继续固定原生菜单，不改权限/API/业务数据库。

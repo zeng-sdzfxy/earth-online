@@ -1,6 +1,12 @@
 const { validateSnapshot } = require("./reminders.cjs");
 class TaskBridge {
-  constructor({ BrowserWindow, session, base, onChange = () => {} }) {
+  constructor({
+    BrowserWindow,
+    session,
+    base,
+    onChange = () => {},
+    purpose = "tasks",
+  }) {
     const url = new URL(base);
     if (
       url.protocol !== "http:" ||
@@ -17,9 +23,17 @@ class TaskBridge {
     this.timezone = "Asia/Shanghai";
     this.error = "未连接今日任务";
     this.generation = 0;
-    this.session = session.fromPartition(`pet-task-session-${process.pid}`, {
-      cache: false,
-    });
+    this.chatPurpose = purpose === "chat";
+    this.connectPath = this.chatPurpose ? "/pet-chat-connect" : "/pet-connect";
+    this.connectedPath = this.chatPurpose
+      ? "/pet-chat-connected"
+      : "/pet-connected";
+    this.session = session.fromPartition(
+      `pet-${this.chatPurpose ? "chat" : "task"}-session-${process.pid}`,
+      {
+        cache: false,
+      },
+    );
     this.session.setPermissionRequestHandler((_web, _permission, done) =>
       done(false),
     );
@@ -28,15 +42,32 @@ class TaskBridge {
       let allowed = false;
       try {
         const target = new URL(details.url);
-        const paths = [
-          "/pet-connect",
-          "/pet-connected",
-          "/pet-connect.js",
-          "/pet-connect.css",
-          "/api/auth/login",
-          "/api/auth/logout",
-          "/api/pet/tasks/today",
-        ];
+        const paths = this.chatPurpose
+          ? [
+              this.connectPath,
+              this.connectedPath,
+              "/pet-connect.js",
+              "/pet-connect.css",
+              "/api/auth/login",
+              "/api/auth/logout",
+              ...[
+                "state",
+                "stream",
+                "history",
+                "archives",
+                "preferences",
+                "archive",
+              ].map((p) => "/api/pet/chat/" + p),
+            ]
+          : [
+              "/pet-connect",
+              "/pet-connected",
+              "/pet-connect.js",
+              "/pet-connect.css",
+              "/api/auth/login",
+              "/api/auth/logout",
+              "/api/pet/tasks/today",
+            ];
         allowed =
           target.origin === this.base &&
           paths.includes(target.pathname) &&
@@ -88,7 +119,9 @@ class TaskBridge {
     const window = new this.BrowserWindow({
       width: 520,
       height: 500,
-      title: "连接今日任务 · 使用原账号",
+      title: this.chatPurpose
+        ? "连接白龙对话 · 使用原账号"
+        : "连接今日任务 · 使用原账号",
       autoHideMenuBar: true,
       show: false,
       webPreferences: {
@@ -106,7 +139,7 @@ class TaskBridge {
         const url = new URL(target);
         if (
           url.origin !== this.base ||
-          !["/pet-connect", "/pet-connected"].includes(url.pathname)
+          ![this.connectPath, this.connectedPath].includes(url.pathname)
         )
           event.preventDefault();
       } catch {
@@ -114,7 +147,7 @@ class TaskBridge {
       }
     });
     window.webContents.on("did-navigate", async (_event, target) => {
-      if (target === this.base + "/pet-connected")
+      if (target === this.base + this.connectedPath)
         try {
           await this.read();
           if (!window.isDestroyed()) window.close();
@@ -131,7 +164,7 @@ class TaskBridge {
       this.onChange();
     });
     window
-      .loadURL(this.base + "/pet-connect")
+      .loadURL(this.base + this.connectPath)
       .then(() => {
         if (!window.isDestroyed()) window.show();
       })

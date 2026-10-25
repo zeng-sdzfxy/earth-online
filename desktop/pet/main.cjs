@@ -18,6 +18,7 @@ const { WindowsSpeech } = require("./speech.cjs");
 const { TaskBridge } = require("./task-bridge.cjs");
 const { Companion, defaultPreferences } = require("./companion.cjs");
 const { SCALES, sizeForScale, movePet } = require("./size.cjs");
+const { PetChatWindow } = require("./chat-window.cjs");
 const {
   placePet,
   parsePosition,
@@ -45,6 +46,7 @@ let preferencesError = false,
   startupEnabled = false,
   startupError = "",
   quitting = false;
+let chatWindow;
 const startupOptions = {
   path: process.execPath,
   args: [`"${path.join(__dirname, "main.cjs")}"`, "--startup"],
@@ -181,7 +183,11 @@ function endDrag() {
 function executeAction(action) {
   if (action === "hide") win.hide();
   else if (action === "quit") app.quit();
-  else if (SCALES.some((scale) => action === `size-${scale}`)) {
+  else if (action === "open-chat") chatWindow.open();
+  else if (action === "stop-chat") {
+    chatWindow.stop();
+    speech.stop(true);
+  } else if (SCALES.some((scale) => action === `size-${scale}`)) {
     endDrag();
     preferences.sizePercent = Number(action.slice(5));
     win.webContents.setZoomFactor(preferences.sizePercent / 100);
@@ -256,6 +262,8 @@ function executeAction(action) {
 }
 function interactionMenu() {
   return [
+    { label: "和她聊天", click: () => executeAction("open-chat") },
+    { label: "停止AI回答", click: () => executeAction("stop-chat") },
     {
       label: "桌宠大小",
       submenu: SCALES.map((scale) => ({
@@ -391,8 +399,9 @@ function validSender(event) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_event, argv) => {
     if (win) show();
+    if (argv?.includes("--chat")) chatWindow?.open();
   });
   app
     .whenReady()
@@ -419,6 +428,23 @@ if (!app.requestSingleInstanceLock()) {
         speech,
         preferences,
         save: savePreferences,
+      });
+      chatWindow = new PetChatWindow({
+        BrowserWindow,
+        session,
+        base: smoke && testOrigin ? testOrigin : "http://127.0.0.1:3000",
+        onStopVoice: () => speech.stop(true),
+        onReply: (reply) => {
+          if (
+            win &&
+            !win.isDestroyed() &&
+            win.isVisible() &&
+            !companion.resting
+          ) {
+            companion.epoch++;
+            speech.say(reply, preferences.voiceEnabled);
+          }
+        },
       });
       try {
         startupEnabled = app.getLoginItemSettings(startupOptions).openAtLogin;
@@ -465,6 +491,11 @@ if (!app.requestSingleInstanceLock()) {
         if (!validSender(event) || !allowedAction(action))
           throw new Error("Forbidden action");
         return executeAction(action);
+      });
+      ipcMain.handle("pet:chat", (event, action, payload) => {
+        if (!chatWindow.validSender(event))
+          throw Error("Forbidden chat sender");
+        return chatWindow.act(action, payload);
       });
       // A generated local tray icon avoids remote assets and image dependencies.
       const pixels = Buffer.alloc(32 * 32 * 4);
@@ -528,6 +559,7 @@ if (!app.requestSingleInstanceLock()) {
           displayCount: screen.getAllDisplays().length,
         }),
       );
+      if (!smoke && process.argv.includes("--chat")) chatWindow.open();
       timer = setInterval(poll, 15000);
       reminderTimer = setInterval(() => void companion.tick(), 60000);
       if (smoke)
@@ -552,6 +584,7 @@ if (!app.requestSingleInstanceLock()) {
           bridge,
           companion,
           startupOptions,
+          chatWindow,
         });
     })
     .catch((error) => {
@@ -562,6 +595,7 @@ if (!app.requestSingleInstanceLock()) {
 app.on("before-quit", () => {
   quitting = true;
   bridge?.dispose();
+  chatWindow?.dispose();
   clearInterval(timer);
   clearInterval(reminderTimer);
   speech?.stop(true);

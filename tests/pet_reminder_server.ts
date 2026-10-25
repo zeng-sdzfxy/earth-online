@@ -26,15 +26,39 @@ const tasks = [
     attribute: "learning",
   }),
 );
+const chatCalls: { text: string; context: unknown }[] = [];
+const failures = new Set<string>();
 const provider = {
   status: () => ({
-    configured: false,
+    configured: true,
     model: "test",
     region: "test",
     source: "test",
   }),
   chat: async () => {
     throw Error("No real model in pet tests");
+  },
+  async *chatStream(_instruction: string, context: any, signal?: AbortSignal) {
+    chatCalls.push({ text: context.text, context });
+    if (context.text.includes("[fail-once]") && !failures.has(context.text)) {
+      failures.add(context.text);
+      throw Error("Synthetic first failure");
+    }
+    const answer = context.text.includes("[html]")
+      ? "<img src=x onerror=alert(1)> 这只是文字。"
+      : "主人，我们先做一个十分钟的小步骤。你可以按自己的节奏决定，这只是建议。";
+    if (context.text.includes("[slow]")) {
+      yield "正在慢慢思考";
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        signal?.throwIfAborted();
+      }
+    }
+    for (const text of answer.match(/.{1,8}/gu) ?? []) {
+      signal?.throwIfAborted();
+      yield text;
+      await new Promise((r) => setTimeout(r, 25));
+    }
   },
   json: async () => {
     throw Error("No real model in pet tests");
@@ -44,6 +68,7 @@ const app = createApp(store, { aiProvider: provider });
 app.get("/test/state", (_req, res) =>
   res.json({ now: now.getTime(), taskIds: tasks.map((t) => t.id), dir }),
 );
+app.get("/test/chat-calls", (_req, res) => res.json(chatCalls));
 app.post("/test/time", (req, res) => {
   const time = Number(req.body.now);
   if (!Number.isFinite(time)) return res.status(400).end();

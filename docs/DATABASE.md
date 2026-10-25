@@ -1,6 +1,12 @@
 # 数据库设计、约束与迁移
 
-更新：2026-10-14。现有实现：`server/db/schema.ts` 与 `server/store.ts`。数据库当前 schema 版本 5（下方表字典含历史基线与后续迁移）。未来表明确标为设计，不能据此假定接口可用。
+## P004 白龙消息来源（2026-10-25）
+
+schema仍v9，无新表/迁移。复用system_messages与conversation_message_meta，新增来源字符串pet-user（用户发给白龙）与pet-ai（完整AI回答），generation/personality/personality_version沿用原偏好快照。保存用户输入与成功回答；未完成片段只在当前输入窗显示，不冒充完整AI历史。旧来源/聊天/长期记忆不变。
+
+白龙历史/上下文只筛这两个来源；主站memory.prompt最近消息排除这两个来源，避免白龙输入未经单独用途选择进入其他模型上下文。主站全部聊天历史仍可查看，来源显示白龙AI生成。归档全局generation保持，所有历史继续导出/备份，不复制到桌宠配置。requestKey临时缓存不持久化到业务库，重启后未知retry拒绝，须先核对历史。下方旧版本数字属于历史基线，当前以v9为准。
+
+历史基线更新：2026-10-14。现有实现：`server/db/migrations.ts` 与 `server/store.ts`。数据库当前 schema 版本 9（下方表字典含历史基线与后续迁移）。未来表明确标为设计，不能据此假定接口可用。
 
 ## 1. 持久化与基本类型
 

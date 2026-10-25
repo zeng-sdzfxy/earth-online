@@ -1,5 +1,18 @@
 # API 契约与未来接口规划
 
+## P004 白龙对话（2026-10-25）
+
+以下均需原earth_session。桌宠使用独立于提醒的内存会话；只允许固定同源路径，无query参数（400）、跨站Origin/Sec-Fetch-Site拒绝403，写请求仍需JSON，未登录401。没有调用主站system/command，所以不会按关键词发布任务或读取画像/记忆。
+
+- `GET /api/pet/chat/state`：preferences `{generation,revision,personality}`、aiReady、现有模型usage摘要；没有账号、任务、主站消息或密钥。未知用量返回available:false，不阻断AI。
+- `POST /api/pet/chat/stream`：严格body `{requestKey:UUID,text:1..2000字,revision:正整数,generation:非负整数,includeContext:boolean=false,retry:boolean=false}`；拒绝memories/userId/工具等额外字段。NDJSON ready/ping/delta/done/error，done带完整reply。默认模型context仅`text,recentMessages:[]`，单次选择includeContext才附当前generation最近12条pet-user/pet-ai，不包含本条重复用户输入。回答最多12000字，空/超长/中断不保存为完整AI，用户输入保留；每用户同时一条生成，忙409。
+- `POST /api/pet/chat/history`：`{generation,before?:正整数cursor}`，仅白龙来源，分页100条、nextCursor；归档只读，不能越过当前generation。`POST /api/pet/chat/archives`：`{before?:generation}`分页100个归档元数据、nextCursor，不返回其他来源消息。
+- `POST /api/pet/chat/preferences`与`/archive`：复用原preferenceInput/archiveInput和全局revision，三语气/归档规则相同；归档同时开启主站和白龙新generation，保留全部聊天及独立长期记忆。生成期间版本变化使结果失效。没有桌宠记忆读取/提取或任务执行接口。
+
+requestKey在服务本进程按用户/原内容校验，最多512项、非pending保留10分钟。完成重发返回缓存且不重复模型/历史；失败后显式retry复用用户输入并新调用模型。未知/重启/过期retry拒绝409，客户端先查看历史再手动新发；不保证跨服务重启的全局持久幂等，不自动重发。流断开触发AbortSignal；已经交给上游的输入和可能费用不能撤回。provider无chatStream时只能等待其请求结束，界面/持久化仍抑制迟到结果。
+
+`GET /pet-chat-connect`、`/pet-chat-connected`为原密码登录/提示页，严格CSP、无native preload；复用固定登录JS/CSS。成功提示页面不是鉴权，主进程再读state成功才连接。聊天与今日任务两个session/cookie互不复用，断开聊天不启停任务提醒；重启桌宠需本人分别重新连接，登录本身不调用模型。
+
 ## P003 今日任务只读投影（2026-10-25）
 
 `GET /api/pet/tasks/today`使用既有earth_session，未登录401；不接受任何query参数（400），跨站Origin/Sec-Fetch-Site拒绝403，Cache-Control:no-store。响应`{today:"YYYY-MM-DD",timezone:"Asia/Shanghai",asOf:"ISO时间",pending:[{id,title}]}`；只取登录账号当地今天明确安排的未完成任务和旧每日任务，排除归档/已有效完成/别日/未安排主支线。最多500项，超过返回413而非静默截断；不读取聊天/记忆/账本，不执行任何业务写入。schema v9不变。

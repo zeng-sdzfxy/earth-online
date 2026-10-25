@@ -1,5 +1,6 @@
 import { ToolService, toolCatalog } from "./tool-auth/service.ts";
 import { registerPetConnect, registerPetTasks } from "./http/pet.ts";
+import { registerPetChat } from "./http/pet-chat.ts";
 import { WeaknessService } from "./weakness/service.ts";
 import { GrowthReportService } from "./growth-report/service.ts";
 import { preferenceInput, archiveInput } from "./conversation/service.ts";
@@ -156,6 +157,7 @@ export function createApp(
     next();
   });
   registerPetTasks(app, store, options.publicOrigin);
+  registerPetChat(app, store, provider, options.publicOrigin);
   app.get("/api/ai/usage", (_req, res) => {
     try {
       res.json(provider.usageSummary?.() ?? { available: false });

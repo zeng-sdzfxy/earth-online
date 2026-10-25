@@ -1,5 +1,15 @@
 # 系统架构与五年以上演进
 
+## P004 白龙对话边界（2026-10-25）
+
+chat-window.cjs管理本地沙箱输入窗、关闭/停止/重开与回调；专用chat-preload只暴露固定act/onEvent，主进程逐次核对chat窗口、本地URL和mainFrame。chat-renderer以textContent呈现模型/历史，禁止HTML解释，CSP禁止renderer联网；窗口只有本人右键/托盘打开，不恢复常驻面板。
+
+ChatBridge复用TaskBridge的固定登录窗口框架，但purpose=chat采用独立非persist session、登录页/验证路径及网络白名单；永不允许任务/记忆/system/command，任务会话白名单没有新增聊天接口。登录页无preload，Cookie不交给本地renderer。主进程流式解析完成标记，失败/取消/关闭/撤回抑制迟到声音与结果；关闭立即重开由窗口closed事件后重建，退出时不重开。朗读仅完整回答前240字，全文留在聊天窗。
+
+server/pet/chat.ts使用最小Store依赖，不调用SystemService.command，不取dashboard/profile/memories/工具；模型只见当前text及单次勾选的当前白龙recentMessages。复用conversations语气/revision/归档、现有BailianProvider用量计量和system_messages历史；chat-repository按pet-user/pet-ai隔离历史/上下文。主站最近上下文排除白龙来源，避免跨用途混入。schema9不迁移，没有第二套聊天文件或账本；主站全部历史/导出/备份保留。
+
+本进程有限时幂等缓存保护重复提交与失败重试；重启未知retry拒绝，不承诺持久全局exactly-once。上游已接收内容/费用不能撤回；非流式provider取消只抑制迟到，不保证停止上游计算。主动提醒保留P003独立时段/冷却/权限，P005更新不在本轮。
+
 ## P003 本机语音与最小任务连接（2026-10-25）
 
 motion-model.js纯网格变形同时用于实际WebGL和测试；mesh.js以30fps上限变形立绘，停播/隐藏取消RAF，WebGL不可用回退本地img。renderer仅接收固定语音事件/脱敏状态，不接触任务列表或认证Cookie；语音口型跟随start/end，可取消。固定IPC与主frame/本地URL校验继续存在。
