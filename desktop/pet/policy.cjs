@@ -1,4 +1,4 @@
-const SIZE = { width: 240, height: 288 };
+const SIZE = { width: 260, height: 440 };
 function validPoint(value) {
   return (
     value &&

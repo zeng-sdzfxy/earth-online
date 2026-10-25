@@ -10,7 +10,7 @@ async function refresh() {
       labels[state.connection] || labels.offline;
     document.querySelector("#position").textContent = state.positionError
       ? "位置未保存 · 请检查桌宠目录权限"
-      : "拖动星球移动 · 托盘可找回";
+      : "拖动角色移动 · 托盘可找回";
   } catch {
     document.querySelector("#connection").textContent = labels.offline;
   }

@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   font-family: "Microsoft YaHei UI", sans-serif;
-  color: #e2f6ff;
+  color: #f4f0ff;
 }
 * {
   box-sizing: border-box;
@@ -21,92 +21,51 @@ main {
   justify-content: flex-end;
   padding: 8px;
 }
-.orbit {
+.character {
   position: relative;
-  height: 136px;
   flex: 1;
-  min-height: 50px;
+  min-height: 0;
   -webkit-app-region: drag;
   display: grid;
   place-items: center;
-}
-.planet {
-  position: relative;
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 32% 25%,
-    #acf7e5,
-    #29a5c5 28%,
-    #174d79 58%,
-    #0b1c38 82%
-  );
-  box-shadow:
-    inset -10px -8px 16px #07152ac0,
-    0 0 24px #47cff14d;
   overflow: hidden;
+  user-select: none;
 }
-.planet::before,
-.planet::after,
-.planet span {
-  content: "";
-  position: absolute;
-  background: #80dbc5;
-  opacity: 0.65;
-  transform: rotate(-25deg);
-  border-radius: 35% 65% 56% 44%;
-}
-.planet::before {
-  width: 35px;
-  height: 56px;
-  top: 5px;
-  left: 15px;
-}
-.planet::after {
-  width: 20px;
-  height: 35px;
-  top: 55px;
-  left: 56px;
-}
-.planet span {
-  width: 40px;
-  height: 18px;
-  top: 22px;
-  right: -5px;
-}
-.orbit i {
-  position: absolute;
-  width: 164px;
-  height: 44px;
-  border: 1px solid #91d6f3;
-  border-radius: 50%;
-  transform: rotate(-21deg);
-  box-shadow: 0 0 10px #2b8fbb50;
+.character-image {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center bottom;
   pointer-events: none;
 }
 section {
-  background: #10273bf5;
-  border: 1px solid #476e88;
-  border-radius: 12px;
-  padding: 12px 10px 10px;
+  flex: 0 0 auto;
+  background: #252238ed;
+  border: 1px solid #82749d;
+  border-radius: 10px;
+  padding: 8px 10px;
 }
 p {
-  margin: 0 0 7px;
+  margin: 0 0 4px;
   font-size: 12px;
   line-height: 1.5;
 }
 .caption {
-  font-family: "Bahnschrift", sans-serif;
+  font-family: "Microsoft YaHei UI", sans-serif;
   font-size: 12px;
-  letter-spacing: 1.8px;
-  color: #b2e8f7;
+  letter-spacing: 1px;
+  color: #e3d5ff;
 }
 .caption span,
 #position {
-  color: #9bb5c6;
+  color: #bfb5d0;
   font-size: 10px;
   letter-spacing: 0;
+}
+.caption span {
+  font-family: "Bahnschrift", sans-serif;
+  margin-left: 8px;
 }
 nav {
   display: flex;
@@ -116,16 +75,16 @@ button {
   font: inherit;
   font-size: 11px;
   padding: 5px 6px;
-  border: 1px solid #486f85;
+  border: 1px solid #7b6a98;
   border-radius: 5px;
-  color: #e2f6ff;
-  background: #1b3d54;
+  color: #f4f0ff;
+  background: #433755;
   cursor: pointer;
 }
 button:hover {
-  background: #2a526c;
+  background: #5b4872;
 }
 button:focus-visible {
-  outline: 2px solid #b2e8f7;
+  outline: 2px solid #e3d5ff;
   outline-offset: 1px;
 }

@@ -1,5 +1,15 @@
 # 测试报告与证据
 
+## P001 白龙少女外观反馈（2026-10-25，最新）
+
+从11c4576干净工作区恢复，只改静态外观/窗口尺寸与相关验证，不扩P002/P004能力。先将位置测试改为260×440DIP验收，4项失败（artifacts/p001-visual/size-red.log），再调整policy/HTML/CSS/资源与拖动文案，9项通过（size-green.log）；旧业务断言未降低。
+
+内置imagegen生成白龙成年女性全身图，复制进desktop/pet/assets/white-dragon-v1.png，保留生成原件；Pillow只读取检查RGBA/1024×1536/alpha含0，未用于编辑。原图有真实透明通道，最终原生截图也验证透明/可见像素。参考只用于识别常见白龙娘方向，未确认具体抖音视频，不把生成图说成原版或Live2D。
+
+全量221/221、build-verified.log/format-verified.log通过，原Three.js体积提示仍在。原生首次20项/独立重启21项（native-first.log，artifacts/p001/native-1792905221321/{first,restore}.json、pet.png）通过；新增本地图decode/自然尺寸/角色与控制区无裁切遮挡断言，原透明、托盘、重复启动、工作区边界、位置写失败/恢复、离线/权限检查保留。截图已实际查看；仍只有单屏150%真机，物理多屏/休眠/鼠标级操作未补验。
+
+核对原桌宠主PID40868后替换为白龙预览，最新PID/log在artifacts/p001-visual，旧缓存/位置文件保留。正式3000/3120未重启，无业务数据库/schema/API/账号/密钥改动，无业务模型调用、push或部署。图片生成使用内置图像工具，不等同于正式业务AI连通/费用验证。文档/清理/提交结果见PROGRESS最新节。
+
 ## P001 Windows 原生载体（2026-10-25，最新）
 
 起点1e26a05、工作区初始干净；读取交接与必需文档，3000/3120和正式health/ready v9确认。新增tests/pet.test.ts九项：主屏任务栏/负坐标副屏/屏幕移除及间隙/100–200%合成DPI不重复缩放/小屏损坏文件/位置版本及数值边界/服务状态/动作白名单/原生DPI取整留量。首败red.log缺模块；原生发现288→289DIP后dpi-red.log新增失败，再修实现。最终221/221见artifacts/p001/tests-verified.log；未降低原业务测试断言，不运行正式数据测试。

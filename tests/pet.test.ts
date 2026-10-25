@@ -22,26 +22,26 @@ const left = {
 
 test("pet defaults inside primary work area, excluding taskbar", () => {
   assert.deepEqual(placePet(null, [primary], 1), {
-    x: 1280,
-    y: 520,
-    width: 240,
-    height: 288,
+    x: 1260,
+    y: 368,
+    width: 260,
+    height: 440,
   });
 });
 test("pet restores negative coordinates on a secondary display in DIP", () => {
   assert.deepEqual(placePet({ x: -900, y: 30 }, [primary, left], 1), {
     x: -900,
     y: 30,
-    width: 240,
-    height: 288,
+    width: 260,
+    height: 440,
   });
 });
 test("pet recovers removed displays and gaps to the closest visible work area", () => {
   assert.deepEqual(placePet({ x: -900, y: 30 }, [primary], 1), {
     x: 2,
     y: 30,
-    width: 240,
-    height: 288,
+    width: 260,
+    height: 440,
   });
   const gap = {
     id: 3,
@@ -59,10 +59,10 @@ test("pet clamps after DPI/work area changes without double scaling", () => {
       workArea: { x: 0, y: 0, width: 1024, height: 700 },
     };
     assert.deepEqual(placePet({ x: 1400, y: 800 }, [display], 1), {
-      x: 782,
-      y: 410,
-      width: 240,
-      height: 288,
+      x: 762,
+      y: 258,
+      width: 260,
+      height: 440,
     });
   }
 });

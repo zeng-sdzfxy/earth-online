@@ -53,6 +53,25 @@ module.exports = async function smoke(ctx) {
         api: ["act", "status"],
       }),
     );
+    const character = await win.webContents.executeJavaScript(`(async () => {
+      const img = document.querySelector('.character-image');
+      if (!img) throw new Error('Missing character illustration');
+      await img.decode();
+      const bounds = img.getBoundingClientRect();
+      const panel = document.querySelector('section').getBoundingClientRect();
+      return { width: img.naturalWidth, height: img.naturalHeight, top: bounds.top,
+        bottom: bounds.bottom, panelTop: panel.top, panelBottom: panel.bottom, viewport: innerHeight };
+    })()`);
+    check(
+      "full-body local character loads without clipping or covering controls",
+      () => {
+        assert.ok(character.width > 0 && character.height > character.width);
+        assert.ok(
+          character.top >= 0 && character.bottom <= character.panelTop + 1,
+        );
+        assert.ok(character.panelBottom <= character.viewport);
+      },
+    );
     const rejected = await win.webContents.executeJavaScript(
       "window.pet.act('exec').then(() => false, () => true)",
     );

@@ -1,5 +1,15 @@
 # P001 Windows 桌宠技术验证
 
+## 2026-10-25 外观反馈：白龙少女静态立绘
+
+用户要求「二次元美女，参考抖音GPT二次元白龙形象」。搜索到的[GPT龙娘参考项目](https://github.com/ThomasXu2026/GPT_dragon_girl_pet)描述白发、紫瞳、龙角、浅紫龙翼与鳞尾，但没有确认用户所指的具体抖音视频。只采用这个宽泛视觉方向，未复制代码或第三方图片；使用内置imagegen生成原创成年女性正常比例全身图，真实透明RGBA保留，保存desktop/pet/assets/white-dragon-v1.png。正常桌宠只加载本地PNG，不联网取图、不启动图像生成或业务模型调用。
+
+窗口260×440DIP，角色居中完整显示，控制区改为紫灰底/淡紫描边/浅字；原拖动/托盘/恢复/权限边界保持。当前静态立绘，P002动画状态/Live2D骨骼与P004角色对话没有因此完成。原生新增图片decode/无裁切检查，20/21项及221测试通过；具体形象相似度仍由用户体验反馈确认。
+
+内置工具：image_gen，transparent_background=true，单张生成。完整生成提示词：
+
+> Create a high quality transparent PNG full-body character asset for a Windows desktop pet, a beautiful clearly adult anime white dragon woman, normal elegant adult body proportions approximately seven heads tall, NOT chibi, NOT a child. Subject is centered and occupies 90 percent of the canvas height with complete horns, wing tips, tail and both feet visible and generous small transparent margin. Sophisticated Japanese anime game character illustration, precise graceful line work and soft clean cel shading. Long flowing silvery-white hair with subtle lavender shadows, violet eyes, elegant small ivory swept-back dragon horns, pointed ears, small delicate translucent pale-lavender dragon wings, a graceful white scaled dragon tail curling beside her ankle. Ivory white off-shoulder fantasy dress with refined lavender ribbon and restrained silver filigree, fitted bodice and flowing knee-length asymmetric skirt, elegant white ankle boots, tasteful fully clothed fantasy fashion, no cleavage emphasis. Relaxed standing pose with hips slightly angled and one hand extended gently at waist level as if greeting, calm confident friendly smile, face legible at desktop pet scale. A tiny lavender bow ornament at one temple and small amethyst brooch. Richly drawn hair, expressive face and clear silhouette. Inspired by the broad white-haired violet-eyed GPT dragon-girl visual idea seen on social media, but make an original character design, no logos or existing character insignia. Only ONE full-body character, no scene, no floor, no ground shadow, no text, no UI, no frame, no border, no sparkle particles detached far from the body, no checkerboard. The background must be truly transparent alpha, not white or colored. Portrait composition.
+
 日期：2026-10-24，2026-10-25验证更新。状态：待人工验收。起点：1e26a05。
 
 结果：221项测试及真实Electron19/20项检查通过。本机单屏150%实测发现288DIP窗口回读289DIP，补失败回归并加入2DIP边界留量；实际多屏/其他物理DPI/休眠仍待实测。Windows UI工具初始化失败，原生对象/回调与渲染像素检查不等于鼠标级操作验收。最终限制及证据以HANDOFF/TEST_REPORT顶部P001为准。
