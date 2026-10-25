@@ -1,0 +1,71 @@
+const SIZE = { width: 240, height: 288 };
+function validPoint(value) {
+  return (
+    value &&
+    Number.isFinite(value.x) &&
+    Number.isFinite(value.y) &&
+    Math.abs(value.x) < 1000000 &&
+    Math.abs(value.y) < 1000000
+  );
+}
+function parsePosition(text) {
+  try {
+    const value = JSON.parse(text);
+    return value?.version === 1 && validPoint(value)
+      ? { x: value.x, y: value.y }
+      : null;
+  } catch {
+    return null;
+  }
+}
+function placePet(saved, displays, primaryId) {
+  if (!displays.length) throw new Error("No displays");
+  const primary = displays.find((d) => d.id === primaryId) || displays[0];
+  const point = validPoint(saved)
+    ? saved
+    : {
+        x: primary.workArea.x + primary.workArea.width - SIZE.width - 16,
+        y: primary.workArea.y + primary.workArea.height - SIZE.height - 16,
+      };
+  const candidates = displays.map((d) => {
+    const area = d.workArea;
+    const width = Math.min(SIZE.width, area.width);
+    const height = Math.min(SIZE.height, area.height);
+    // Windows can round a native window extent up by a DIP at fractional scale.
+    const insetX = area.width >= width + 4 ? 2 : 0;
+    const insetY = area.height >= height + 4 ? 2 : 0;
+    const x = Math.round(
+      Math.max(
+        area.x + insetX,
+        Math.min(point.x, area.x + area.width - width - insetX),
+      ),
+    );
+    const y = Math.round(
+      Math.max(
+        area.y + insetY,
+        Math.min(point.y, area.y + area.height - height - insetY),
+      ),
+    );
+    return {
+      x,
+      y,
+      width,
+      height,
+      distance: (x - point.x) ** 2 + (y - point.y) ** 2,
+    };
+  });
+  candidates.sort((a, b) => a.distance - b.distance);
+  const { distance, ...bounds } = candidates[0];
+  return bounds;
+}
+function serviceState(body) {
+  return body?.status === "ok"
+    ? body.systemReady === true
+      ? "online"
+      : "model-unavailable"
+    : "offline";
+}
+function allowedAction(action) {
+  return ["hide", "quit", "open-system"].includes(action);
+}
+module.exports = { placePet, parsePosition, serviceState, allowedAction };

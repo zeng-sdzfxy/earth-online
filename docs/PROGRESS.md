@@ -1,5 +1,29 @@
 # 执行进度与恢复记录
 
+## P001 最终验证与交付（2026-10-25，待人工验收）
+
+用户「继续」后先复核未提交文件/下载/服务；无重复启动正式服务，3000/3120仍原PID。此前分段下载因自动审核额度限制未执行，本次受控命令获准后才重试。同一官方运行时分16段获取并验证包内SHA256后安装，无忽略TLS或任意第三方包。Electron已本地可运行，不需要用户再等首次下载。
+
+最终新增9项，全量221/221（artifacts/p001/tests-verified.log）；build-verified.log、format-verified.log通过，文档13份/63项/本地链接和git diff --check通过。原生native-final.log首次19项/重启20项，通过真实托盘对象和菜单回调、重复启动找回、透明像素/截图、位置/独立重启/故障恢复、离线恢复及隔离安全检查；native-verified.log包含可见窗口和在线状态，native-corners.log再覆盖实际右上/右下边界。日志和各native目录JSON/截图保留。只有新增desktop客户端与开发依赖，Web/API/SQLite不变，未重复原17组浏览器；历史通过没有冒充本轮重跑。
+
+真实本机单屏150%发现288DIP高度回读289DIP，原生边缘检查先失败；新增dpi-red回归再修复2DIP留量，dpi-green/native-dpi及最终通过。getBackgroundColor返回RGB不含alpha曾导致测试断言失败，修正getter断言而保留渲染alpha断言。Windows UI工具重试/重置/备用通道均失败，不能把原生API检查说成鼠标点击/拖动验证；物理多屏热插拔/其他DPI/真正休眠和长期性能待本人实测。
+
+实际桌宠预览已打开，主PID40868（其GPU/renderer/network子进程为有效运行所需）；启动npm run pet，托盘可恢复隐藏窗口，退出后命令重开。正式3000 health=ok/systemReady=true、ready schemaVersion=9；3120health=ok，旧专项端口仍未恢复。没有正式登录/注册/造数据/改密钥/真实模型调用/整库哈希/旧checkout比较/push/部署，A001–A007仍待人工验收。
+
+清理前核验artifacts/p001绝对路径及无native测试进程；删除27个下载包/分段/部分下载及已退出测试Chromium缓存目标，共418074627字节，残留0（cleanup-result.json）。保留日志、截图、故障位置夹具、正式数据/.data/pet有效预览缓存、3000/3120和唯一实际桌宠；无curl下载或垃圾Electron测试实例。npm audit既有body-parser/zod两项high仍在，未跨主版本升级或宣称生产安全完成。
+
+另核对默认下载器的本轮临时目录：初按零字节预期清理时发现文件已为46528704字节，主动保留；确认文件名/修改时间/准确大小及无下载进程后，删除该单一部分包目录，temp-cleanup.json残留false。未扩大清理到其他临时目录。最终右上/右下原生恢复也通过，源码语法与格式复核通过。
+
+现有README/PLAN/PROGRESS/REQUIREMENTS/FEATURE_LIST/ACCEPTANCE/TEST_REPORT/CHANGELOG及DEPLOYMENT/ARCHITECTURE已同步，ADR002保留选择及验证限制。已向用户展示提交摘要；本地提交以git log为准。后续先处理P001反馈再P002，P003–P005待开始，可在当前话题继续，不要求另开聊天。
+
+## P001 第三阶段恢复与设计（2026-10-24，开发中）
+
+用户明确授权进入第三阶段，从 P001 开始；没有新增第二阶段反馈。核对 HEAD=1e26a05、工作区初始干净，3000/3120 监听，旧3117/3118/3119未监听；正式 health ok/systemReady=true、ready schemaVersion=9。不恢复历史 M012 队列或 M015，不把 A001–A007 改为已验收。
+
+Skill 工具和 .Codex/skills 缺失，按 AGENTS 回退；已读 frontend-design/computer-use 文件技能，先完成 ADR 002 和 8 项边界测试，缺 policy 模块首败见 artifacts/p001/red.log；实现后 8/8，全量 220/220 和类型构建通过。原生窗口与托盘代码已落盘，尚需 native smoke 和现场验证，不能据代码存在标完成。原生 UI 工具初始化、重试、重置后仍因 sandbox helper 初始化失败而不可用，不能声称鼠标操作实测通过。
+
+Electron 45.0.0 精确锁定。默认 Node 下载器长时间零字节；核对本轮下载 PID 后停止，改由 PowerShell 从相同官方 GitHub 地址下载，待包内 SHA256 匹配后才解压运行。未改密钥/环境配置/正式业务库。npm audit 提示既有 body-parser/zod 两项 high，锁文件未变更这两个依赖；不在桌宠验证中自动升级业务依赖。完整结果随后更新。
+
 更新：2026-10-14。时区：Asia/Shanghai。此文件记录已发生的动作，不记录尚未发生的预期结果。
 
 ## 当前任务

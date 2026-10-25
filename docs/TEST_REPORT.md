@@ -1,5 +1,17 @@
 # 测试报告与证据
 
+## P001 Windows 原生载体（2026-10-25，最新）
+
+起点1e26a05、工作区初始干净；读取交接与必需文档，3000/3120和正式health/ready v9确认。新增tests/pet.test.ts九项：主屏任务栏/负坐标副屏/屏幕移除及间隙/100–200%合成DPI不重复缩放/小屏损坏文件/位置版本及数值边界/服务状态/动作白名单/原生DPI取整留量。首败red.log缺模块；原生发现288→289DIP后dpi-red.log新增失败，再修实现。最终221/221见artifacts/p001/tests-verified.log；未降低原业务测试断言，不运行正式数据测试。
+
+`npm run pet:smoke`真实Electron首次19项/新进程重启20项通过：native-final.log，native-1792902898695/first.json、restore.json、pet.png。Windows真实单屏workArea=1707×1019DIP、scaleFactor=1.5；透明alpha和可见像素、置顶/固定尺寸、沙箱/Node隔离/固定IPC、真实托盘创建/菜单回调、隐藏/恢复、重复启动只恢复原窗口、独立位置文件/重启恢复/写故障提示恢复、离线和模型不可用区分/实际loopback健康恢复、弹窗拒绝、console error=[]。截图已实际查看，未用进程存在代替渲染证据。
+
+首轮native-second.log是getBackgroundColor返回六位RGB导致测试断言失败，未通过该getter冒充alpha验证；native-third/diagnostic.log定位本机150%下窗口实际height=289而工作区边缘算法按288，先补失败测试再加2DIP留量，native-dpi.log与最终通过。禁止的exec动作拒绝为预期错误，不能将该审计错误当业务异常。显示器变化/resume通过事件注入，负坐标及其他DPI为合成数据，未声称物理多屏/真实睡眠/鼠标拖动实测通过。
+
+Node默认运行时下载器卡在零字节，停止核实身份的本轮下载进程；PowerShell/curl整包下载超时留部分文件。分段命令第一次被自动审核服务额度限制而未执行；用户继续后才完成相同官方GitHub运行时分段合并及包内SHA256校验（ae53887a23bb640369c93dbd38c408a2af5c0deb86f2fa76c6c244cb444b7f47）。未降低TLS/关闭证书验证或替换未知来源二进制。native-first.log保留初次下载失败。Windows UI工具重试/重置后及备用通道均因helper初始化失败，鼠标级UI检查未完成。
+
+类型构建build.log、最终format-verified.log通过；Three.js522.51kB原提示保留。本轮不改Web/API/SQLite/schema，因此未重复原17组浏览器回归；其上一轮通过仍为历史证据。新增Electron45.0.0精确锁定；audit.json的既有body-parser/zod两项high保留，未自动跨主版本升级，不把本轮当生产安全认证。最终文档/build/清理与预览只读结果见PROGRESS最新记录。不调用真实模型，不发送正式聊天/记忆，不改账号/密码/等级/密钥，不push/部署、不整库哈希或旧checkout比较。
+
 更新：2026-10-14。此文档记录实际运行，不将测试计划视为通过。
 
 ## 1. 环境
