@@ -6,6 +6,7 @@ import { api } from "../api.ts";
 import { CompanionVoice, clampCompanion, chooseChineseVoice } from "./voice.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import "./companion.css";
+import { OnlineCompanionVoice } from "./online-voice.ts";
 type Encounter = {
   id: string;
   title: string;
@@ -55,12 +56,14 @@ export default function Companion({
   const [voiceOn, setVoiceOn] = useState(false),
     [volume, setVolume] = useState(0.65),
     [hasVoice, setHasVoice] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<"online" | "local">("online");
+  const [voiceError, setVoiceError] = useState("");
   const [automatic, setAutomatic] = useState(true);
   const automaticShown = useRef(new Set<string>());
   const priorTaskIds = useRef(new Set(data.tasks.map((t) => t.id)));
   const ownTaskNotice = useRef(false);
   const alive = useRef(true);
-  const voice = useRef<CompanionVoice | null>(null),
+  const voice = useRef<CompanionVoice | OnlineCompanionVoice | null>(null),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null),
     lock = useRef(false);
   const lastLevel = useRef(data.stats.level),
@@ -76,17 +79,60 @@ export default function Companion({
   const say = (id: string, text: string) => {
     if (!alive.current) return;
     setBubble(text);
-    voice.current?.say(id, text);
+    const spoken = voice.current?.say(id, text);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setBubble(""), 8000);
+    if (!(spoken && voice.current instanceof OnlineCompanionVoice))
+      timer.current = setTimeout(() => setBubble(""), 8000);
   };
   useEffect(() => {
     alive.current = true;
     const synth =
       "speechSynthesis" in window ? window.speechSynthesis : undefined;
-    voice.current = new CompanionVoice(synth);
-    const update = () =>
-      setHasVoice(!!synth && !!chooseChineseVoice(synth.getVoices()));
+    const player =
+      voiceMode === "online"
+        ? new OnlineCompanionVoice({
+            onState: (event) => {
+              if (!alive.current || voice.current !== player) return;
+              if (timer.current) clearTimeout(timer.current);
+              if (event.type === "loading" || event.type === "playing") {
+                setBubble(event.text);
+                setVoiceError("");
+              }
+              if (event.type === "ended")
+                timer.current = setTimeout(() => setBubble(""), 1600);
+              if (event.type === "error") {
+                setVoiceError(event.message ?? "在线语音失败，文字仍保留。");
+                timer.current = setTimeout(() => setBubble(""), 8000);
+              }
+            },
+          })
+        : new CompanionVoice(synth);
+    voice.current = player;
+    player.enabled = voiceOn;
+    player.volume = volume;
+    setVoiceError("");
+    const statusController = new AbortController();
+    if (player instanceof OnlineCompanionVoice) {
+      setHasVoice(false);
+      void api<{ available: boolean }>("/speech/status")
+        .then((result) => {
+          if (
+            alive.current &&
+            voice.current === player &&
+            !statusController.signal.aborted
+          ) {
+            player.available = result.available;
+            setHasVoice(result.available);
+          }
+        })
+        .catch(() => {
+          if (alive.current && voice.current === player) setHasVoice(false);
+        });
+    }
+    const update = () => {
+      if (voiceMode === "local")
+        setHasVoice(!!synth && !!chooseChineseVoice(synth.getVoices()));
+    };
     update();
     synth?.addEventListener("voiceschanged", update);
     const scan = (event: Event) => {
@@ -106,13 +152,14 @@ export default function Companion({
     document.addEventListener("visibilitychange", hide);
     return () => {
       alive.current = false;
+      statusController.abort();
       voice.current?.stop();
       if (timer.current) clearTimeout(timer.current);
       synth?.removeEventListener("voiceschanged", update);
       window.removeEventListener("earth-online:scan-complete", scan);
       document.removeEventListener("visibilitychange", hide);
     };
-  }, []);
+  }, [voiceMode]);
   useEffect(() => {
     if (voice.current) {
       voice.current.enabled = voiceOn;
@@ -397,14 +444,14 @@ export default function Companion({
                     setVoiceOn(e.target.checked);
                     if (e.target.checked) {
                       voice.current!.enabled = true;
-                      voice.current?.say(
+                      say(
                         crypto.randomUUID(),
                         "叮~语音已开启，宿主，我会陪着你哦~",
                       );
                     }
                   }}
                 />
-                本机语音
+                语音播放
               </label>
               <Volume2 size={14} />
               <input
@@ -418,9 +465,35 @@ export default function Companion({
               />
               <button onClick={() => voice.current?.stop()}>停止</button>
             </div>
+            <label className="companion-voice-select">
+              声线
+              <select
+                aria-label="桌宠声线"
+                value={voiceMode}
+                onChange={(e) => {
+                  voice.current?.stop();
+                  setVoiceMode(e.target.value as "online" | "local");
+                }}
+              >
+                <option value="online">千雪在线女声</option>
+                <option value="local">本机朗读（离线备选）</option>
+              </select>
+            </label>
+            {voiceMode === "online" && (
+              <p className="companion-hint">
+                千雪自然声线；温柔、活泼是你的偏好，当前服务未启用精细表达控制。开启后只发送当前朗读文字，按量计费，可随时关闭。语音费用暂未并入原AI用量统计。
+              </p>
+            )}
+            {voiceError && (
+              <p role="alert" className="companion-hint">
+                {voiceError}
+              </p>
+            )}
             {!hasVoice && (
               <p className="companion-hint">
-                本机暂无可用中文声线，文字气泡仍可使用。第三方语音尚未配置。
+                {voiceMode === "online"
+                  ? "千雪在线语音暂未就绪，文字气泡仍可使用。不会自动切回机械声线。"
+                  : "本机暂无可用中文声线，文字气泡仍可使用。"}
               </p>
             )}
             <p className="companion-hint">

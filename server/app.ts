@@ -24,6 +24,8 @@ import { registerSystemRoutes } from "./http/system.ts";
 import type { Store } from "./store.ts";
 import { BailianClient, type AIProvider } from "./system/bailian.ts";
 import { SystemService } from "./system/service.ts";
+import { registerSpeechRoutes } from "./http/speech.ts";
+import type { SpeechSynthesizer } from "./speech/chelsie.ts";
 
 export function createApp(
   store: Store,
@@ -37,6 +39,7 @@ export function createApp(
     publicOrigin?: string;
     setupToken?: string;
     aiProvider?: AIProvider;
+    speechSynthesizer?: SpeechSynthesizer;
     systemOptions?: { draw?: () => number; clock?: () => Date };
   } = {},
 ) {
@@ -87,7 +90,7 @@ export function createApp(
     if (options.production)
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
       );
     if (req.path.startsWith("/api/"))
       res.setHeader("Cache-Control", "no-store");
@@ -163,6 +166,12 @@ export function createApp(
     next();
   });
   registerAccountResetRoutes(app, store, options);
+  registerSpeechRoutes(
+    app,
+    store,
+    options.speechSynthesizer,
+    options.publicOrigin,
+  );
   registerCompanionRoutes(app, store, provider);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(

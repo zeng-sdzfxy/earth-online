@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld("pet", {
     ipcRenderer.on("pet:chat-event", listener);
     return () => ipcRenderer.removeListener("pet:chat-event", listener);
   },
+  audioAck: (value) => ipcRenderer.invoke("pet:audio-ack", value),
   act: (action) => ipcRenderer.invoke("pet:action", action),
   status: () => ipcRenderer.invoke("pet:status"),
   onStatus: (handler) => {
@@ -44,7 +45,9 @@ contextBridge.exposeInMainWorld("pet", {
     const listener = (_event, value) => {
       if (
         value &&
-        ["text", "start", "end", "clear"].includes(value.type) &&
+        ["text", "start", "end", "clear", "audio", "audio-stop"].includes(
+          value.type,
+        ) &&
         Number.isSafeInteger(value.id)
       )
         handler(value);

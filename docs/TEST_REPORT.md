@@ -1,5 +1,25 @@
 # 测试报告与证据
 
+## UI008 在线千雪最终接线验证（2026-10-26，当前）
+
+从77a5ba2开始，本轮330/330业务测试通过，artifacts/chelsie-tests-verified.log；新增20项（固定试听4、后端6、网页播放器2、原生桥接/播放器7、陪伴措辞1）。类型与构建通过chelsie-build-verified.log，保留原Three.js体积提示；格式通过chelsie-format-check.log，差异检查0。没有把模拟调用计为真实模型质量或计费验收。
+
+`python tests/voice_browser.py`最终在全新3152内存夹具通过6项：在线默认/启动不合成、真实Blob音频元素与气泡、音量、停止/迟到抑制、错误不机械回退、390手机无横溢。pageErrors=[]/realSynthesisCalls0，chelsie-browser-final.log及chelsie-browser-result.json，截图chelsie-browser-{desktop,mobile}.png。一次复跑误用仍保留fail=true/calls>0的旧夹具而启动计数断言失败，重建夹具后通过，未放宽业务断言。
+
+原生新增与相关旧测试26/26；真实Electron静音PCM与严格ACK专项2/2通过。最终完整回归 `npm run pet:full-smoke` 退出0，首次117项、重启114项通过，日志 artifacts/chelsie-native-recheck.log，目录 artifacts/p001/native-1793027484251。初期置顶环境失败、音频专项提前创建隐藏投影导致窗口数失败、旧问候称谓断言失败均保留记录；已将专项放到原前置检查后、统一宿主称谓。一次原生鼠标注入未触发旧点击断言（chelsie-native-complete.log），保留严格断言复测后通过，未以放宽断言替代验证。音色质量仍待本人体验。
+
+真实调用证据：原三次固定尝试0通过校验，首版诊断过粗无法确定根因；追加唯一qwen3-tts-instruct-flash试验HTTP404/InvalidParameter、无音频，记录voice-audition/2026-10-26-chelsie-one/result.json。只读模型列表200，仅可见基础flash/realtime；实际实现默认基础flash/Chelsie，不发送无效指令，状态expressionControl=false。没有额外固定合成，费用未知，用户已批准运行期当前朗读文字用途。未实际认证基础声线听感，不假报温柔/活泼调音成功。
+
+正式服务32296/schema9/health ready、语音登录页200；真实桌宠38592可见/原偏好保留。无正式账号登录/测试写入、无密钥修改、push或部署。重启时曾因自动审批额度故障未执行，用户继续后成功。下一步本人连接并体验，实际状态与提交以HANDOFF和本轮工具为准。
+
+## UI008 试听与失败记录（2026-10-26，开发中）
+
+新增 `tests/voice-audition.test.ts`：缺模块红测后3项绿，HTTP200业务失败用例先红后绿，最终4/4；覆盖固定三文案、单请求不重试、音频下载不带Bearer/记录无签名URL、失败/无效WAV/非法host拒绝。`npm run check`通过。本轮不重跑上轮310业务/14浏览器/原生115与112，原数字仍为77a5ba2历史证据。
+
+获准实际3次尝试，`artifacts/voice-audition/2026-10-26-three-samples/result.json`记录attemptedCalls3/completed0/livePetChangedfalse，voice-audition-run.log未含密钥/签名URL。由于首版诊断过粗，无法确定准确失败环节；没有真实样片/准确费用证据，不能报成功或0元。之后未追加合成，仅公共无鉴权GET查连通，官方Cherry WAV793004字节/16.52秒可解析；补安全分类与HTTP200错误识别不代表线上根因已修复。
+
+3151官方播放器由真实浏览器验证3音频readyState4、16.52/13.8/17.78秒、静音播放互斥、390无横溢、pageErrors=[]、additionalSynthesisCalls0；证据artifacts/voice-audition-player-result.json及voice-audition-page.png。音频来自官方公开页面，非本次生成，未下载后冒充样片。运行中的桌宠与正式数据不改；风格/自然度等待本人听选。格式/文档与本地提交以本轮最后工具记录为准。
+
 ## UI001–UI007 最终验证（2026-10-26）
 
 基线5dd71ae（上一轮方案提交）+本轮开发，起始未提交内容均为上次中断的本任务文件，未重置丢弃。用户已确认React19+Three.js。最终命令与证据：

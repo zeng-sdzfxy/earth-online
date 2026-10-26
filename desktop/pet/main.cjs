@@ -15,6 +15,8 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { DragSession, parsePreferences, actionURL } = require("./controls.cjs");
 const { WindowsSpeech } = require("./speech.cjs");
+const { OnlineSpeech, validAudioAck } = require("./online-speech.cjs");
+const { SpeechBridge } = require("./speech-bridge.cjs");
 const { TaskBridge } = require("./task-bridge.cjs");
 const { Companion, defaultPreferences } = require("./companion.cjs");
 const { SCALES, sizeForScale, movePet, stepScale } = require("./size.cjs");
@@ -47,7 +49,7 @@ let preferencesError = false,
   startupEnabled = false,
   startupError = "",
   quitting = false;
-let chatWindow, replyWindow;
+let chatWindow, replyWindow, speechBridge;
 const startupOptions = {
   path: process.execPath,
   args: [`"${path.join(__dirname, "main.cjs")}"`, "--startup"],
@@ -114,6 +116,12 @@ function currentState() {
     motionEnabled: preferences.motionEnabled,
     sizePercent: preferences.sizePercent,
     voiceEnabled: preferences.voiceEnabled,
+    onlineVoice: !smoke && preferences.onlineVoice,
+    speechConnection: {
+      connected: speechBridge?.connected ?? false,
+      error: speechBridge?.error ?? "",
+      connecting: !!speechBridge?.window,
+    },
     remindersEnabled: preferences.remindersEnabled,
     dnd: preferences.dnd,
     speech: speech?.status() ?? {
@@ -192,8 +200,28 @@ function endDrag() {
   recover();
   return moved;
 }
+function makeSpeech() {
+  return !smoke && preferences.onlineVoice
+    ? new OnlineSpeech({ bridge: speechBridge, onEvent: speechEvent })
+    : new WindowsSpeech({
+        onEvent: speechEvent,
+        renderDirectory: smoke ? stateDir : undefined,
+      });
+}
 function executeAction(action) {
-  if (action === "hide") win.hide();
+  if (action === "connect-speech") return speechBridge?.connect();
+  else if (action === "disconnect-speech") {
+    speech.stop(true);
+    return speechBridge?.disconnect();
+  } else if (action === "toggle-online-voice") {
+    speech.stop(true);
+    preferences.onlineVoice = !preferences.onlineVoice;
+    speech = makeSpeech();
+    companion.speech = speech;
+    savePreferences(preferences);
+    updateMenu();
+    return speech.init().then(() => sendStatus());
+  } else if (action === "hide") win.hide();
   else if (action === "quit") app.quit();
   else if (action === "toggle-topmost") {
     preferences.alwaysOnTop = !preferences.alwaysOnTop;
@@ -234,6 +262,8 @@ function executeAction(action) {
   } else if (action === "drag-move") moveDrag();
   else if (action === "drag-end") return endDrag();
   else if (action === "speak-click") {
+    if (!smoke && preferences.onlineVoice && !speechBridge.connected)
+      speechBridge.connect();
     companion.epoch++;
     return companion.click();
   } else if (action === "stop-speech" || action === "cancel-speech")
@@ -326,6 +356,20 @@ function interactionMenu() {
       click: () => executeAction("toggle-voice"),
     },
     { label: "停止朗读", click: () => executeAction("stop-speech") },
+    {
+      label: "千雪在线女声",
+      type: "checkbox",
+      checked: !smoke && preferences.onlineVoice,
+      click: () => executeAction("toggle-online-voice"),
+    },
+    {
+      label: speechBridge?.connected
+        ? "千雪语音已连接"
+        : "连接千雪在线语音（原账号）",
+      click: () => executeAction("connect-speech"),
+    },
+    { label: "语音按量计费，费用暂未并入原AI用量统计", enabled: false },
+    { label: "断开在线语音", click: () => executeAction("disconnect-speech") },
     {
       label: "今日任务提醒",
       submenu: [
@@ -442,13 +486,21 @@ if (!app.requestSingleInstanceLock()) {
   app
     .whenReady()
     .then(async () => {
-      speech = new WindowsSpeech({
-        onEvent: speechEvent,
-        renderDirectory: smoke ? stateDir : undefined,
-      });
       const testOrigin = process.argv
         .find((arg) => arg.startsWith("--test-service="))
         ?.slice(15);
+      if (!smoke)
+        speechBridge = new SpeechBridge({
+          BrowserWindow,
+          session,
+          base: "http://127.0.0.1:3000",
+          onChange: () => {
+            speech?.stop(true);
+            sendStatus();
+            if (tray && !tray.isDestroyed()) updateMenu();
+          },
+        });
+      speech = makeSpeech();
       bridge = new TaskBridge({
         BrowserWindow,
         session,
@@ -489,7 +541,7 @@ if (!app.requestSingleInstanceLock()) {
               replyWindow.nextText = reply;
               replyWindow.nextLabel = "白龙 · AI回答";
               companion.epoch++;
-              speech.say(reply, preferences.voiceEnabled);
+              speech.say(reply, preferences.voiceEnabled, "reply");
             }
           }
         },
@@ -520,6 +572,7 @@ if (!app.requestSingleInstanceLock()) {
           nodeIntegration: false,
           contextIsolation: true,
           sandbox: true,
+          autoplayPolicy: "no-user-gesture-required",
           webSecurity: true,
           devTools: false,
           spellcheck: false,
@@ -552,6 +605,11 @@ if (!app.requestSingleInstanceLock()) {
         if (!chatWindow.validSender(event))
           throw Error("Forbidden chat sender");
         return chatWindow.act(action, payload);
+      });
+      ipcMain.handle("pet:audio-ack", (event, value) => {
+        if (!validSender(event) || !validAudioAck(value))
+          throw Error("Forbidden audio acknowledgement");
+        return speech.ack?.(value) ?? false;
       });
       ipcMain.handle("pet:inline-chat", (event, action, payload) => {
         if (!validSender(event)) throw Error("Forbidden inline sender");
@@ -623,6 +681,8 @@ if (!app.requestSingleInstanceLock()) {
         JSON.stringify({
           event: "pet-ready",
           visible: win.isVisible(),
+          topmost: win.isAlwaysOnTop(),
+          configuredTopmost: preferences.alwaysOnTop,
           connection,
           bounds: win.getBounds(),
           displayCount: screen.getAllDisplays().length,
@@ -632,7 +692,11 @@ if (!app.requestSingleInstanceLock()) {
       timer = setInterval(poll, 15000);
       reminderTimer = setInterval(() => void companion.tick(), 60000);
       if (smoke)
-        await require("./smoke.cjs")({
+        await require(
+          process.argv.includes("--audio-smoke")
+            ? "./online-audio-native-smoke.cjs"
+            : "./smoke.cjs",
+        )({
           app,
           win,
           tray,
@@ -666,6 +730,7 @@ if (!app.requestSingleInstanceLock()) {
 app.on("before-quit", () => {
   quitting = true;
   bridge?.dispose();
+  speechBridge?.dispose();
   chatWindow?.dispose();
   replyWindow?.dispose();
   clearInterval(timer);

@@ -123,6 +123,20 @@
   align-items: center;
   font-size: 11px;
 }
+.companion-voice-select {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  margin: 12px 0;
+}
+.companion-voice-select select {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  padding: 8px;
+}
 .companion-voice label {
   display: inline-flex;
   align-items: center;

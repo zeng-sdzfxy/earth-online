@@ -67,6 +67,9 @@ function serviceState(body) {
 }
 function allowedAction(action) {
   return [
+    "connect-speech",
+    "disconnect-speech",
+    "toggle-online-voice",
     "open-companion",
     "toggle-topmost",
     "size-up",

@@ -12,6 +12,8 @@ export function registerPetConnect(app: express.Express) {
       "/pet-connect.css",
       "/pet-chat-connect",
       "/pet-chat-connected",
+      "/pet-speech-connect",
+      "/pet-speech-connected",
     ],
     (_req, res, next) => {
       res.setHeader(
@@ -27,7 +29,29 @@ export function registerPetConnect(app: express.Express) {
       .type("html")
       .send(
         page(
-          `<p>仅将今日未完成任务用于本机语音和气泡提醒，不读取聊天、记忆或账本，不发送给外部模型。</p><p>使用现有账号密码，无需重新注册。退出桌宠后需重新连接。</p><form id="connect"><label>原账号密码 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">登录并连接今日任务</button></form><p id="result" role="status"></p><script src="/pet-connect.js"></script>`,
+          `<p>仅将今日未完成任务用于桌宠语音和气泡提醒，不读取聊天、记忆或账本。若另行连接千雪在线语音，当前提醒文字会按该语音授权交给阿里云合成；没有语音连接时不上传。</p><p>使用现有账号密码，无需重新注册。退出桌宠后需重新连接。</p><form id="connect"><label>原账号密码 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">登录并连接今日任务</button></form><p id="result" role="status"></p><script src="/pet-connect.js"></script>`,
+        ),
+      ),
+  );
+  app.get("/pet-speech-connect", (_req, res) =>
+    res
+      .setHeader("Cache-Control", "no-store")
+      .type("html")
+      .send(
+        page(
+          `<p>千雪在线女声；温柔活泼为目标，实际效果以试听为准。仅将当前需要朗读的文字（回答前240字、任务提示、问候）交给阿里云合成，语音按量计费，费用暂未并入原AI用量统计；不批量读取历史或长期记忆。</p><p>语音连接独立于聊天与任务；连接不会自动合成。可随时关闭、停止朗读或断开。</p><form id="connect" data-next="/pet-speech-connected"><label>原账号密码 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">登录并连接千雪语音</button></form><p id="result" role="status"></p><script src="/pet-connect.js"></script>`,
+          "连接千雪在线语音",
+        ),
+      ),
+  );
+  app.get("/pet-speech-connected", (_req, res) =>
+    res
+      .setHeader("Cache-Control", "no-store")
+      .type("html")
+      .send(
+        page(
+          "<p>登录成功，正在核对千雪语音，此窗口随后自动关闭。</p>",
+          "连接千雪在线语音",
         ),
       ),
   );
@@ -73,7 +97,7 @@ export function registerPetConnect(app: express.Express) {
       .setHeader("Cache-Control", "no-store")
       .type("application/javascript")
       .send(
-        `document.querySelector('#connect').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),result=document.querySelector('#result');button.disabled=true;result.textContent='正在连接…';try{const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:form.elements.password.value})});if(!response.ok){result.textContent=response.status===401?'密码不正确，请使用原账号密码。':'暂时无法登录，请稍后重试。';return;}form.elements.password.value='';location.replace(form.dataset.next==='/pet-chat-connected'?'/pet-chat-connected':'/pet-connected');}catch{result.textContent='主系统连接失败，请稍后重试。';}finally{button.disabled=false;}});`,
+        `document.querySelector('#connect').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),result=document.querySelector('#result');button.disabled=true;result.textContent='正在连接…';try{const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:form.elements.password.value})});if(!response.ok){result.textContent=response.status===401?'密码不正确，请使用原账号密码。':'暂时无法登录，请稍后重试。';return;}form.elements.password.value='';location.replace(form.dataset.next==='/pet-chat-connected'?'/pet-chat-connected':form.dataset.next==='/pet-speech-connected'?'/pet-speech-connected':'/pet-connected');}catch{result.textContent='主系统连接失败，请稍后重试。';}finally{button.disabled=false;}});`,
       ),
   );
 }

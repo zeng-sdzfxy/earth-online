@@ -1,5 +1,11 @@
 # 系统架构与五年以上演进
 
+## UI008 在线语音（2026-10-26）
+
+`server/speech/chelsie.ts` 隔离固定阿里云端点、只读凭证、安全音频下载/校验；`server/http/speech.ts` 管鉴权、同源、当前文字上限、去重与取消。默认使用基础千雪，不发送不受支持的表达指令。服务端生产 CSP 允许 self/blob 音频，renderer 不持有密钥或签名URL。
+
+网页 `companion/online-voice.ts` 管单播放器、Blob释放、音量、停止和迟到抑制；原生 `speech-bridge.cjs` 使用独立 speech 临时会话，`online-speech.cjs` 管合成/取消，沙箱内 `online-audio.js` 播放并通过严格ACK报告真实生命周期。未连接/失败保留文字，本机语音只作明确选择的离线备选。启动、连接不合成，语音与任务写权限分开；在线语音费用尚未并入聊天用量。
+
 ## UI001–UI007 全息前端与受控操作（2026-10-26）
 
 用户确认保留React19+Three.js。host-panel.ts是九项映射/评语/扫描时序的纯逻辑；HostOverview从现有Dashboard/SystemProfile显示真实身份/账本/荣誉，HologramView管理单次扫描/OrbitControls/减少动画/上下文丢失回退，holographic-scene只管网格/骨架/Shader/符文/粒子与资源释放。holographic-theme覆盖原菜单与面板外观，不改变路由或服务数据结构；旧anatomy原件保留，不为重构删除文件。

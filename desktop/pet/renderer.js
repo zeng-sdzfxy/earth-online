@@ -1,3 +1,4 @@
+import { receiveOnlineAudio, stopOnlineAudio } from "./online-audio.js";
 import { PetInteraction } from "./interaction.js";
 import { PetMesh } from "./mesh.js";
 const character = document.querySelector(".character");
@@ -124,6 +125,12 @@ function applyState(state) {
   render();
 }
 function speechEvent(value) {
+  if (value.type === "audio" || value.type === "audio-stop") {
+    receiveOnlineAudio(value, (payload) =>
+      window.pet.audioAck(payload).catch(failure),
+    );
+    return;
+  }
   if (value.type === "text") {
     clearTimeout(bubbleTimer);
     activeSpeech = { id: value.id, text: value.text, speaking: false };

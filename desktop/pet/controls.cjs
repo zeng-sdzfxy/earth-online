@@ -26,6 +26,7 @@ function parsePreferences(text) {
       "remindersEnabled",
       "dnd",
       "alwaysOnTop",
+      "onlineVoice",
     ])
       if (key in value) {
         if (typeof value[key] !== "boolean") return null;

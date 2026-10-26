@@ -357,6 +357,7 @@ module.exports = async function interactionSmoke(ctx, check) {
       "alwaysOnTop",
       "dnd",
       "motionEnabled",
+      "onlineVoice",
       "reminderHistory",
       "remindersEnabled",
       "sizePercent",

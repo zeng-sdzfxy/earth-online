@@ -10,6 +10,7 @@ function defaultPreferences() {
     sizePercent: 100,
     alwaysOnTop: true,
     voiceEnabled: true,
+    onlineVoice: true,
     remindersEnabled: true,
     dnd: false,
     reminderHistory: { lastAt: 0, day: "", ids: [] },
@@ -87,14 +88,15 @@ class Companion {
   }
   click() {
     const lines = [
-      "主人，我在呢。先做一件小事就很好。",
-      "主人，累了就歇一会儿，我在这里。",
-      "主人，今天也按自己的节奏来吧。",
-      "主人，要不要先完成一个十分钟的小任务？",
+      "叮～宿主，我在呢。今天想先做哪件小事呀？",
+      "宿主，累了就歇一会儿吧。慢慢来，我陪着你。",
+      "宿主，今天也有新的可能呀！按自己的节奏，向前走一点就好。",
+      "叮～宿主，准备好了吗？要不要先从十分钟的小行动开始呀？",
     ];
     return this.speech.say(
       lines[this.clickIndex++ % lines.length],
       this.preferences.voiceEnabled,
+      "greeting",
     );
   }
   async tick() {
@@ -120,7 +122,11 @@ class Companion {
       }
       this.schedule.mark(task.id, snapshot.today, this.clock());
       if (!this.persist()) return;
-      this.speech.say(reminderText(task), this.preferences.voiceEnabled);
+      this.speech.say(
+        reminderText(task),
+        this.preferences.voiceEnabled,
+        "task",
+      );
     } catch {
       this.schedule.defer(this.clock(), 60000);
     } finally {
@@ -145,6 +151,7 @@ class Companion {
     this.speech.say(
       task ? reminderText(task) : "主人，今天没有查到未完成的已安排任务。",
       this.preferences.voiceEnabled,
+      "task",
     );
   }
 }

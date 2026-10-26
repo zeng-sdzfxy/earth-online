@@ -1,5 +1,16 @@
 # API 契约与未来接口规划
 
+## UI008 千雪在线语音（2026-10-26）
+
+需有效账号会话、同源请求；拒绝查询参数，POST 仅 JSON。原生使用独立 `purpose:'speech'` 临时会话，旧聊天/提醒会话不能借用此权限；连接入口 `/pet-speech-connect` 不自动合成。
+
+- `GET /api/speech/status`：返回 available、voice/name、model、expressionControl、requestedStyle、consentVersion、maxCharacters 与 costStatus。当前默认基础 `qwen3-tts-flash` / Chelsie，expressionControl=false，费用未知。
+- `POST /api/speech/synthesize`：严格 `{text:1..240字, requestKey:UUID, kind:'reply'|'task'|'system'|'greeting', consent:'chelsie-v1'}`，返回原始音频及 Content-Type；不返回密钥或签名下载地址。只发送当前朗读内容，不自行检索历史或记忆。
+- 每用户一次在途合成，同 key 不同内容/在途/失败重试均409；成功同 key 在缓存有效期内回放。进程缓存10分钟、每用户最多10条、全局最多64条，属于内存边界而非计费额度。失败不自动重试，取消会中止本地请求，但不能保证撤回上游已发生费用。
+- 未登录401、跨站403、输入无效400、类型不符415、未配置503、上游失败502；错误只暴露安全阶段。会话在返回音频前再次验证。
+
+原生 preload 仅增加严格 `audioAck({id,event:'start'|'end'|'error'})`；验证主框架/本地URL，不接受任意URL或IPC。真实播放事件驱动口型；停止、隐藏、断开和退出抑制迟到音频。语音成本暂未并入旧 AI 用量统计。
+
 ## UI001–UI007 已实现接口（2026-10-26）
 
 以下均走原earth_session鉴权、同源写请求与JSON校验，未登录401/跨站403/输入无效400；不接受任意SQL或命令。原路由/原字段保持，schema仍v9。

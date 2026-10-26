@@ -1,5 +1,29 @@
 # 执行进度与恢复记录
 
+## UI008 基础千雪已加载（2026-10-26，最新）
+
+UI008状态待人工验收。330/330业务、类型构建/格式、网页6项模拟、原生静音PCM/ACK专项2项通过；最终完整原生117/114项及启动/退出/重启通过，chelsie-native-recheck.log。此前置顶、投影前置计数、旧称谓与一次鼠标注入失败均记录在TEST_REPORT，保留严格断言并复核。文档检查13必需文档/63需求通过。未追加真实固定合成。
+
+正式3000从49484重启为32296，health ok/systemReady true、ready schema9、pet-speech-connect200；桌宠最终重启为45484，可见/原位置大小保留，初次ready时服务尚启动显示offline，后续健康已正常。新voiceConnection独立原密码，启动/连接不自动合成。3120仍不动、3150仍隔离库；无正式登录或业务测试/密钥修改。
+
+原3次固定尝试均未通过，新增唯一指令版请求404/InvalidParameter；只读模型列表支持基础flash/realtime，默认改用基础Chelsie且expressionControl=false，陪伴措辞温柔轻快不覆盖理性/督促。在线当前文字用途已获批准，可关、费用未知未并入旧计量；没有额外真实固定测试。源代码/文档本地提交与最后验证见后续工具和TEST_REPORT，真实听感待本人确认。
+
+## UI008 继续接入千雪（2026-10-26，进行中）
+
+用户已选C千雪，要求更温柔更活泼；随后明确批准追加1次固定调音，以及持续合成当前需朗读的AI回答前240字、任务提示和问候（不批量读历史/记忆，可关闭，按量计费）。这覆盖下方“尚未授权真实内容/等待选型”的旧状态。追加唯一试验用qwen3-tts-instruct-flash返回HTTP404/InvalidParameter，无音频，证据artifacts/voice-audition/2026-10-26-chelsie-one/result.json；没有重试。
+
+只读GET models返回200，当前凭证可见tts仅qwen3-tts-flash和qwen3-tts-flash-realtime；不虚构指令调音已生效。现按可用基础模型接千雪自然声线、公开expressionControl=false；只在显式指令模型时发送instructions。后端6项模拟测试与网页播放器2项模拟测试通过，网页/App与server/index已接入；独立speech-purpose原生会话及Blob播放由子任务实现中，禁用未连接时机械回退。原生full-smoke遇Windows首次置顶不生效，已真实重施置顶，正在验证新增audioAck白名单与静音WAV播放。所有子任务禁止真实TTS调用，唯一付费调音由主任务执行。
+
+下一步：补模拟浏览器语音生命周期、全量/构建/原生回归；更新交接与文档，展示摘要后本地提交并重启实际服务/桌宠。真实基础千雪音频效果仍需本人点击后确认，不把官方样音或模拟波形当实测语音质量。不重复执行两批试听脚本，也不删失败证据。
+
+## UI008 自然声线试听（2026-10-26，最新，开发中）
+
+从77a5ba2/Git干净恢复，读相关恢复文档/语音源代码。用户反馈机械声，核对Windows System.Speech和网页localService；官方文档核实Qwen-TTS北京接口与Cherry/Serena/Chelsie。用户显式批准复用凭证、仅3次固定文案，不传真实内容、不修改密钥。
+
+先缺模块红测，再3项绿；固定三样本脚本创建不可重复批次，实际attemptedCalls=3/completed=0，失败诊断不足以确定根因。没有追加计费调用。仅无鉴权GET核实公共连通和官方WAV可解码，后补HTTP200业务失败红测及安全分类，最终4项绿/类型通过。提供3151官方音色页，三段16.52/13.8/17.78秒，互斥播放/手机无溢出/pageErrors=[]。不是本次生成，尚未更改桌宠。进程5964，证据artifacts/voice-audition-player-result.json与批次result.json，已请求侧栏打开返回queued。
+
+UI008保持开发中，等待本人音色选择；没有新增真实聊天/任务上传授权，不能自动续费重试。当前正式3000/3120/3150/桌宠保持原状；上轮测试不冒称重跑。最终文档/格式/本地提交见本轮交付消息；详细接续见VOICE_AUDITION。
+
 ## UI001–UI007 开发交付（2026-10-26，最新，待人工验收）
 
 最终310/310业务测试，14项真实浏览器流程pageErrors=[]/consoleErrors=[]，原生首次115/重启112通过；类型、生产构建、格式与文档检查结果见TEST_REPORT顶部。证据artifacts/ui-refactor-tests-final.log、ui-refactor-build-final.log、ui-refactor-browser-verified.log、ui-refactor-native-final.log及ui-refactor/browser-result.json；原生目录artifacts/p001/native-1792982893835。截图已查看桌面/手机任务/兼容视图，自动测试不是本人体验或真实模型质量验收。

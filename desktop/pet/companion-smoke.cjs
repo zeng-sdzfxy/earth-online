@@ -129,7 +129,7 @@ module.exports = async function companionSmoke(ctx, check) {
   const bubbleVisible = ctx.replyWindow.window.isVisible();
   check("mute retains a text bubble without spawning speech", () => {
     assert.equal(bubbleVisible, true);
-    assert.match(text, /主人/);
+    assert.match(text, /宿主/);
     assert.equal(speech.busy, false);
     assert.equal(
       fs.readdirSync(stateDir).filter((n) => /^speech-.*\.wav$/.test(n)).length,

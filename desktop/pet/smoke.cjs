@@ -66,6 +66,7 @@ module.exports = async function smoke(ctx) {
         process: "undefined",
         api: [
           "act",
+          "audioAck",
           "inline",
           "onChat",
           "onCommand",
@@ -304,6 +305,9 @@ module.exports = async function smoke(ctx) {
       "window.open('https://example.invalid') === null",
     );
     check("new windows denied", () => assert.equal(popup, true));
+    // Audio legitimately creates a reply projection; keep the earlier single-instance
+    // window-count assertion isolated from this additional feature's side effects.
+    await require("./online-speech-smoke.cjs")(ctx, check);
     check("no page console errors", () => assert.deepEqual(errors, []));
     fs.writeFileSync(
       path.join(stateDir, "result.json"),

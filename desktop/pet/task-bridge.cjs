@@ -24,12 +24,19 @@ class TaskBridge {
     this.error = "未连接今日任务";
     this.generation = 0;
     this.chatPurpose = purpose === "chat";
-    this.connectPath = this.chatPurpose ? "/pet-chat-connect" : "/pet-connect";
-    this.connectedPath = this.chatPurpose
-      ? "/pet-chat-connected"
-      : "/pet-connected";
+    this.speechPurpose = purpose === "speech";
+    this.connectPath = this.speechPurpose
+      ? "/pet-speech-connect"
+      : this.chatPurpose
+        ? "/pet-chat-connect"
+        : "/pet-connect";
+    this.connectedPath = this.speechPurpose
+      ? "/pet-speech-connected"
+      : this.chatPurpose
+        ? "/pet-chat-connected"
+        : "/pet-connected";
     this.session = session.fromPartition(
-      `pet-${this.chatPurpose ? "chat" : "task"}-session-${process.pid}`,
+      `pet-${this.speechPurpose ? "speech" : this.chatPurpose ? "chat" : "task"}-session-${process.pid}`,
       {
         cache: false,
       },
@@ -42,7 +49,7 @@ class TaskBridge {
       let allowed = false;
       try {
         const target = new URL(details.url);
-        const paths = this.chatPurpose
+        const paths = this.speechPurpose
           ? [
               this.connectPath,
               this.connectedPath,
@@ -50,24 +57,35 @@ class TaskBridge {
               "/pet-connect.css",
               "/api/auth/login",
               "/api/auth/logout",
-              ...[
-                "state",
-                "stream",
-                "history",
-                "archives",
-                "preferences",
-                "archive",
-              ].map((p) => "/api/pet/chat/" + p),
+              "/api/speech/status",
+              "/api/speech/synthesize",
             ]
-          : [
-              "/pet-connect",
-              "/pet-connected",
-              "/pet-connect.js",
-              "/pet-connect.css",
-              "/api/auth/login",
-              "/api/auth/logout",
-              "/api/pet/tasks/today",
-            ];
+          : this.chatPurpose
+            ? [
+                this.connectPath,
+                this.connectedPath,
+                "/pet-connect.js",
+                "/pet-connect.css",
+                "/api/auth/login",
+                "/api/auth/logout",
+                ...[
+                  "state",
+                  "stream",
+                  "history",
+                  "archives",
+                  "preferences",
+                  "archive",
+                ].map((p) => "/api/pet/chat/" + p),
+              ]
+            : [
+                "/pet-connect",
+                "/pet-connected",
+                "/pet-connect.js",
+                "/pet-connect.css",
+                "/api/auth/login",
+                "/api/auth/logout",
+                "/api/pet/tasks/today",
+              ];
         allowed =
           target.origin === this.base &&
           paths.includes(target.pathname) &&
@@ -119,9 +137,11 @@ class TaskBridge {
     const window = new this.BrowserWindow({
       width: 520,
       height: 500,
-      title: this.chatPurpose
-        ? "连接白龙对话 · 使用原账号"
-        : "连接今日任务 · 使用原账号",
+      title: this.speechPurpose
+        ? "连接千雪在线语音 · 使用原账号"
+        : this.chatPurpose
+          ? "连接白龙对话 · 使用原账号"
+          : "连接今日任务 · 使用原账号",
       autoHideMenuBar: true,
       show: false,
       webPreferences: {
