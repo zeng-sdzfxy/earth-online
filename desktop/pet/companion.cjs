@@ -8,6 +8,7 @@ function defaultPreferences() {
   return {
     motionEnabled: true,
     sizePercent: 100,
+    alwaysOnTop: true,
     voiceEnabled: true,
     remindersEnabled: true,
     dnd: false,

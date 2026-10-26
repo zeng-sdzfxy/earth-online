@@ -1,3 +1,4 @@
+import { ResetAccountPanel } from "./ResetAccountPanel.tsx";
 import { UsagePanel } from "../ai/UsagePanel.tsx";
 import { ArrowDownToLine, LogOut, ShieldCheck } from "lucide-react";
 import { MemoryPanel } from "../memory/MemoryPanel.tsx";
@@ -59,10 +60,10 @@ export function SettingsPage({
           <div>
             <h3>AI 与桌宠</h3>
             <p>
-              系统会根据你的问答和行动提供陪伴、评估与任务。桌宠仍在后续阶段。
+              系统提供能力评估与任务；白龙少女支持对话与本机语音，可从任务面板申请发布和调整。
             </p>
           </div>
-          <span className="tag">桌宠待开发</span>
+          <span className="tag">本机助手</span>
         </div>
         <div className="setting-row">
           <div>
@@ -81,6 +82,12 @@ export function SettingsPage({
           </button>
         </div>
       </section>
+      <ResetAccountPanel
+        onReset={() => {
+          location.hash = "system";
+          location.reload();
+        }}
+      />
       <UsagePanel />
       <MemoryPanel />
     </>

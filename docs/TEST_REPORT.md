@@ -1,5 +1,21 @@
 # 测试报告与证据
 
+## UI001–UI007 最终验证（2026-10-26）
+
+基线5dd71ae（上一轮方案提交）+本轮开发，起始未提交内容均为上次中断的本任务文件，未重置丢弃。用户已确认React19+Three.js。最终命令与证据：
+
+- `npm test`：310/310，通过；artifacts/ui-refactor-tests-final.log。新增九项映射/空值/证据/扫描时序4、归档删除6、重置领域5+HTTP1、桌宠候选4、本机语音2、随机/改期4、原生控制1，共27项，相对283基线增加27。
+- `npm run build`：类型与生产构建通过，artifacts/ui-refactor-build-final.log；Three.js原有大于500kB分包提示保留，不称性能验收。最后仅独立预览fixture增加身份横幅，与业务/构建包无关。
+- `python tests/ui_refactor_browser.py`：14项通过，artifacts/ui-refactor-browser-verified.log和ui-refactor/browser-result.json，pageErrors=[]、consoleErrors=[]。真实Playwright浏览器+3150独立数据库/模拟模型：九项与真实字段、原评估依据、扫描重入、随机接受、重复完成只发一次、候选取消/批准、未来改期、单条取消/删除/详情清空、批量/全部删除、390手机无横溢、减少动画、WebGL失败保留数值、隔离账号取消重置再确认清除回新建入口。
+- `npm run pet:full-smoke`：最终首次115/独立重启112，通过；artifacts/ui-refactor-native-final.log与artifacts/p001/native-1792982893835/{first,restore}.json。保留原P004输入/投影/任务提醒/语音/位置等回归，新增真实置顶、滚轮renderer→IPC→规范尺寸、固定鉴权网页任务入口；置顶同步回答投影。原生任务操作打开网页面板，不把主站Cookie/任务写权限给原聊天renderer。
+- `npm run format:check`通过，artifacts/ui-refactor-format-check.log；`node scripts/check-docs.mjs`通过13份必需文档、63项覆盖与本地链接；Python AST通过；默认项目换行配置下`git diff --check`退出0，artifacts/ui-refactor-diff-check.log。一次临时禁用autocrlf的检查将现有CRLF误判尾空格，未改仓库配置或批量重写文件，按项目默认配置复核通过。下方中间测试与失败保留，不代替本节最终结果。
+
+失败链：host-panel先缺模块红测再4项绿；companion-local先缺服务、后次日预算Missing expected exception红测，修复后4项绿；pet-extra-controls先缺stepScale红测再绿。浏览器首次扫描class冲突，修为scan-phase；后续失败是alertdialog/精确按钮/新增提示checkbox的选择器歧义，修正为实际可访问角色和标签后全部通过。原生首次点击偶发idle，第二轮旧偏好白名单缺alwaysOnTop；补实际缩放坐标与有界状态等待、更新新增字段契约，并新增窗口级检查后最终115/112。没有把失败输出换成假通过，也未把合成模型当真实语义验收。
+
+截图artifacts/ui-refactor/desktop-system.png、desktop-pet-tasks.png、mobile-system.png、mobile-pet-tasks.png、fallback-system.png、settings-reset.png；桌面、手机和任务截图已查看。正式3000仅健康/ready只读检查，重启前后schema9、systemReady true；PID49484，3120 PID17644。最终3150 PID30880为新的可体验合成账号，非浏览器最后被重置的夹具；真实桌宠10108日志pet-ready/visible true/online。首次重启自动审批额度报错未执行，用户继续后成功重启。无正式登录/业务写测试/密钥修改/模型调用/生产部署。
+
+限制：未本人确认音色与输入手感、多屏/物理DPI、低配GPU或长期运行性能；浏览器语音仅已安装本机中文声线，第三方TTS只有接口、道具库存尚无，因此不承诺道具到账。任务候选10分钟/进程内缓存，重启须重申请；改期网络结果不明时先刷新，重复原请求安全拒绝，不新建第二份；归档删除重启后的旧revision拒绝，不承诺持久回放成功。所有状态待人工验收。
+
 ## UI001 重构设计与基线核对（2026-10-25）
 
 本轮仅需求/设计文档：开始基线 `7b77778`，Git 干净，分支 master；Node v22.19.0、npm 10.9.3 和 Git/PowerShell 在 `D:\地球online` 成功执行，未发现必须改英文目录的证据。正式 3000 与模拟 3120 只读 `/api/health` 均 status=ok/systemReady=true；正式 `/api/ready` 返回 ready/schemaVersion=9。PID47036/17644 保留，不重启服务，不登录正式账号或运行重置脚本。

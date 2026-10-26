@@ -371,7 +371,14 @@ export class SystemService {
     const completed = dashboard.tasks.filter((t) => t.completed),
       remaining =
         profile.answers.availableMinutes -
-        completed.reduce((sum, t) => sum + (t.minutes ?? 0), 0);
+        completed.reduce((sum, t) => sum + (t.minutes ?? 0), 0) -
+        dashboard.tasks
+          .filter(
+            (t) =>
+              !t.completed &&
+              (t.origin === "event" || t.origin === "rescheduled"),
+          )
+          .reduce((sum, t) => sum + (t.minutes ?? 0), 0);
     if (remaining < 5)
       throw new DomainError("今日时间预算已完成，休息后明天继续");
     this.pending.add(userId);

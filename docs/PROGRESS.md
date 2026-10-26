@@ -1,5 +1,21 @@
 # 执行进度与恢复记录
 
+## UI001–UI007 开发交付（2026-10-26，最新，待人工验收）
+
+最终310/310业务测试，14项真实浏览器流程pageErrors=[]/consoleErrors=[]，原生首次115/重启112通过；类型、生产构建、格式与文档检查结果见TEST_REPORT顶部。证据artifacts/ui-refactor-tests-final.log、ui-refactor-build-final.log、ui-refactor-browser-verified.log、ui-refactor-native-final.log及ui-refactor/browser-result.json；原生目录artifacts/p001/native-1792982893835。截图已查看桌面/手机任务/兼容视图，自动测试不是本人体验或真实模型质量验收。
+
+新增随机/改期后，以失败测试复现次日发布挤占预留时间，修复为rescheduled来源与预算预留；已完成及随机任务不被普通调整覆盖。浏览器测试的弹窗角色/按钮文案/新增开关定位歧义均已修正，未放宽成功条件。原生点击等待改为有界状态等待并按zoomFactor换算注入坐标，仍使用真实sendInputEvent/IPC而非脚本点击冒充。新增置顶同步回答投影、固定鉴权任务面板入口和滚轮四档；最终115/112为本次最后版本。
+
+第一次正式重启因自动审批额度故障明确未执行；用户“继续”后重试获准。正式3000从47036换为49484，health ok/systemReady true、ready schema9。3120仍17644不动；3150最终静态隔离预览30880（独立库fixture-e8ceac53-5949-46e4-9303-41a0e6afd401，密码Hologram-preview-2026），建议localhost访问以与正式127.0.0.1隔离Cookie。新真实桌宠10108可见且online，PID/日志在artifacts/ui-refactor；默认角色+输入条不变，任务操作从右键菜单进入。已请求Codex侧栏打开localhost:3150，工具返回queued，若未显示可自行打开链接。
+
+没有正式登录、删除聊天、重置账号、造任务或模型调用；没有凭证/环境/CI改动，没有push/部署。全部测试清除仅发生在隔离库；没有删除或清理用户文件。源代码与文档本地提交见git log及交付消息。下一步先体验本轮UI与桌宠，正式账号不要为验收执行清空；新需求另定范围。
+
+## UI001–UI007 集成中（2026-10-26，优先于下方旧记录）
+
+用户已确认保留 React19+Three.js。继续时核对上次中断文件，保留分工落盘代码；默认命令通道 setup refresh 失败视为未执行，切换获准本机通道。新增九项映射/空值/原证据保留与扫描时序测试先红后绿，T姿线框/单次扫描/法阵/分区脉冲/全局主题、个人称号/成就/天赋/币及龙女网页任务面板已集成；归档删除/记忆来源处理、两阶段密码确认重置接口已接入，正式数据未操作。
+
+中间全量305项/类型/生产构建通过。新增随机事件与改期3项和原生控制1项先红后绿，仍需最终全量重跑。3150独立合成预览已启动，密码 `Hologram-preview-2026`；3000/3120原服务不重启。浏览器首轮发现扫描状态类与提示层类重名，已拆为scan-phase；次轮因测试误用dialog而实际为alertdialog失败，已修正定位。原生首轮点击反应断言失败，第二轮推进到新增alwaysOnTop偏好未加入旧断言，已更新预期并新增真实置顶/滚轮IPC验证；第三轮首次114项已通过，重启仍在验证。未将这些中间结果写成最终交付；继续从 artifacts/ui-refactor* 日志核实并补齐剩余验收/文档/提交。
+
 ## UI001 前端全面重构需求恢复（2026-10-25，开发中）
 
 从 `7b77778`/master/干净工作区开始，读取 AGENTS、HANDOFF、README、PLAN、PROGRESS、REQUIREMENTS、FEATURE_LIST、ACCEPTANCE、TEST_REPORT 及相关架构/数据/接口/开发规则，检查现有界面、人体、归档、桌宠和重置脚本。现有 React 19 + Three.js 与用户 Vue3 要求不同，已发出技术栈选择问题，待回复前不改框架。未发现 `.Codex/skills/` 或 Skill 工具，按 AGENTS 降级读取 frontend-design 文件技能。

@@ -16,4 +16,15 @@ function movePet(win, point, size) {
     height: size.height,
   });
 }
-module.exports = { SCALES, parseScale, sizeForScale, movePet };
+function stepScale(value, direction) {
+  return SCALES[
+    Math.max(
+      0,
+      Math.min(
+        SCALES.length - 1,
+        SCALES.indexOf(parseScale(value)) + (direction > 0 ? 1 : -1),
+      ),
+    )
+  ];
+}
+module.exports = { SCALES, parseScale, sizeForScale, movePet, stepScale };

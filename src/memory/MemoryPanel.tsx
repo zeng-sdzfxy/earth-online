@@ -221,7 +221,9 @@ function MemoryCard({
           </>
         ) : (
           <p className="muted small-text">
-            来源：手动输入；推断不会因确认变成客观测量。
+            {item.kind === "manual"
+              ? "来源：手动输入；推断不会因确认变成客观测量。"
+              : "原始对话已删除或不可用，记忆内容和授权仍保留。"}
           </p>
         )}
         <form onSubmit={confirm}>

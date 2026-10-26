@@ -67,6 +67,10 @@ function serviceState(body) {
 }
 function allowedAction(action) {
   return [
+    "open-companion",
+    "toggle-topmost",
+    "size-up",
+    "size-down",
     "hide",
     "quit",
     "open-system",

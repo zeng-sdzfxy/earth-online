@@ -299,3 +299,16 @@ try {
 character.dataset.ready = "true";
 render();
 schedule();
+
+let lastWheelAt = 0;
+character.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    const now = performance.now();
+    if (now - lastWheelAt < 180 || event.deltaY === 0) return;
+    lastWheelAt = now;
+    window.pet.act(event.deltaY < 0 ? "size-up" : "size-down").catch(failure);
+  },
+  { passive: false },
+);

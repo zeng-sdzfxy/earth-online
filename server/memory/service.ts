@@ -121,7 +121,12 @@ export function createMemories(
     source(userId: string, id: string) {
       const item = read(userId, id);
       if (!item.source_message_id)
-        throw new DomainError("此记忆为手动输入", 404);
+        throw new DomainError(
+          item.kind === "manual"
+            ? "此记忆为手动输入"
+            : "原始对话已删除或不可用，记忆内容和授权仍保留",
+          404,
+        );
       const row = db
         .prepare(
           "SELECT content,created_at FROM system_messages WHERE user_id=? AND id=?",

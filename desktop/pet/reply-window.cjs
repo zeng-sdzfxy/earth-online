@@ -1,8 +1,22 @@
 const path = require("node:path");
 const { placeReply } = require("./reply-layout.cjs");
 class FloatingReply {
-  constructor({ BrowserWindow, screen, anchor, visible, percent }) {
-    Object.assign(this, { BrowserWindow, screen, anchor, visible, percent });
+  constructor({
+    BrowserWindow,
+    screen,
+    anchor,
+    visible,
+    percent,
+    topmost = () => true,
+  }) {
+    Object.assign(this, {
+      BrowserWindow,
+      screen,
+      anchor,
+      visible,
+      percent,
+      topmost,
+    });
     this.text = "";
     this.label = "白龙少女";
   }
@@ -19,7 +33,7 @@ class FloatingReply {
       maximizable: false,
       fullscreenable: false,
       focusable: false,
-      alwaysOnTop: true,
+      alwaysOnTop: this.topmost(),
       skipTaskbar: true,
       show: false,
       webPreferences: {

@@ -3,7 +3,13 @@ import { registerPetConnect, registerPetTasks } from "./http/pet.ts";
 import { registerPetChat } from "./http/pet-chat.ts";
 import { WeaknessService } from "./weakness/service.ts";
 import { GrowthReportService } from "./growth-report/service.ts";
-import { preferenceInput, archiveInput } from "./conversation/service.ts";
+import { registerAccountResetRoutes } from "./http/account-reset.ts";
+import { registerCompanionRoutes } from "./http/companion.ts";
+import {
+  preferenceInput,
+  archiveInput,
+  deleteArchivesInput,
+} from "./conversation/service.ts";
 import express from "express";
 import { z } from "zod";
 import type { FeatureKey } from "../src/system/contracts.ts";
@@ -156,6 +162,16 @@ export function createApp(
     res.locals.userId = user.id;
     next();
   });
+  registerAccountResetRoutes(app, store, options);
+  registerCompanionRoutes(app, store, provider);
+  app.post("/api/conversations/delete", (req, res) =>
+    res.json(
+      store.conversations.deleteArchives(
+        res.locals.userId,
+        deleteArchivesInput.parse(req.body),
+      ),
+    ),
+  );
   registerPetTasks(app, store, options.publicOrigin);
   registerPetChat(app, store, provider, options.publicOrigin);
   app.get("/api/ai/usage", (_req, res) => {

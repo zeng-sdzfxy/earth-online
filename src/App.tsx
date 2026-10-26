@@ -43,6 +43,7 @@ import { WorkspaceModal } from "./pages/WorkspaceModal.tsx";
 import SystemConsole from "./system/SystemConsole.tsx";
 import { Brand } from "./ui/components.tsx";
 import { useWorkspace } from "./useWorkspace.ts";
+import Companion from "./companion/Companion.tsx";
 
 const NAV = [
   { key: "system", label: "系统核心", icon: Sparkles },
@@ -343,6 +344,7 @@ export default function App() {
           </footer>
         </main>
       </div>
+      <Companion data={data} onRefresh={refresh} />
       {toast && (
         <div
           className={`toast ${toast.error ? "error" : ""}`}

@@ -7,6 +7,8 @@ const routes = Object.freeze({
   "open-settings": "settings",
 });
 function actionURL(action) {
+  if (action === "open-companion")
+    return "http://127.0.0.1:3000/?companion=tasks#tasks";
   return Object.hasOwn(routes, action)
     ? `http://127.0.0.1:3000/#${routes[action]}`
     : null;
@@ -19,7 +21,12 @@ function parsePreferences(text) {
     const result = { motionEnabled: value.motionEnabled };
     if ("sizePercent" in value)
       result.sizePercent = require("./size.cjs").parseScale(value.sizePercent);
-    for (const key of ["voiceEnabled", "remindersEnabled", "dnd"])
+    for (const key of [
+      "voiceEnabled",
+      "remindersEnabled",
+      "dnd",
+      "alwaysOnTop",
+    ])
       if (key in value) {
         if (typeof value[key] !== "boolean") return null;
         result[key] = value[key];

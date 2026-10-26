@@ -1,4 +1,5 @@
 import SystemDialogue from "./SystemDialogue.tsx";
+import { HostOverview } from "./HostOverview.tsx";
 import {
   lazy,
   Suspense,
@@ -72,7 +73,6 @@ export default function SystemConsole({
     sleepHours: 7,
   });
   const restored = useRef(false);
-  const [selected, setSelected] = useState("learning");
   const load = useCallback(async () => {
     try {
       const result = await api<SystemState>("/system/state");
@@ -181,7 +181,6 @@ export default function SystemConsole({
   const a = editingInterview ? null : profile?.assessment;
   const grade = profile?.talent ? talentGrade(profile.talent) : null;
   const growth = profile?.talentGrowth;
-  const scores = a?.attributes;
   const taskAction = async (id: string, done: boolean) => {
     await call(
       `/tasks/${id}/${done ? "undo" : "complete"}`,
@@ -641,72 +640,7 @@ export default function SystemConsole({
           <>
             {mode === "system" && (
               <>
-                <div className="host-overview">
-                  <section className="panel host-model">
-                    <div className="panel-heading">
-                      <h2>
-                        <Sparkles size={18} /> {data.user.nickname} · 基础面板
-                      </h2>
-                      <span className="tag">LV.{data.stats.level}</span>
-                    </div>
-                    <Suspense
-                      fallback={
-                        <div className="human-loading">加载全息人体…</div>
-                      }
-                    >
-                      <Hologram />
-                    </Suspense>
-                    <div className="host-level">
-                      <span>
-                        {data.stats.levelExp} / {data.stats.nextLevelExp} EXP
-                      </span>
-                      <div className="progress">
-                        <span
-                          style={{
-                            width: `${(data.stats.levelExp / data.stats.nextLevelExp) * 100}%`,
-                          }}
-                        />
-                      </div>
-                      <small>完成系统任务后升级，逐步解除功能封印。</small>
-                    </div>
-                  </section>
-                  <section className="panel host-attributes">
-                    <div className="panel-heading">
-                      <h2>初始成长数值</h2>
-                      <span className="tag">AI 初始评估</span>
-                    </div>
-                    <div className="attribute-score-grid">
-                      {ATTRIBUTES.map((attr) => (
-                        <button
-                          className={selected === attr.key ? "selected" : ""}
-                          key={attr.key}
-                          onClick={() => setSelected(attr.key)}
-                        >
-                          <span>{attr.name}</span>
-                          <strong>{scores?.[attr.key]?.score ?? "—"}</strong>
-                          <div className="progress">
-                            <span
-                              style={{
-                                width: `${scores?.[attr.key]?.score ?? 0}%`,
-                              }}
-                            />
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                    <div className="score-explanation">
-                      <strong>
-                        {ATTRIBUTES.find((attr) => attr.key === selected)?.name}{" "}
-                        · 评估依据
-                      </strong>
-                      <p>{scores?.[selected]?.reason}</p>
-                    </div>
-                    <p className="assessment-disclaimer">
-                      {a.summary} ·
-                      以问答为依据的初始估计，后续需表现和复测验证。
-                    </p>
-                  </section>
-                </div>
+                <HostOverview data={data} assessment={a} profile={profile!} />
                 <section
                   className="panel talent-panel"
                   style={

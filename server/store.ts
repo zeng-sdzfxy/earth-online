@@ -1,4 +1,6 @@
 import { createToolRequests } from "./tool-auth/repository.ts";
+import { resetHost } from "./maintenance.ts";
+import { createCompanionLocal } from "./companion/local-tasks.ts";
 import { createPetTasks } from "./pet/tasks.ts";
 import { createPetChatRepository } from "./pet/chat-repository.ts";
 import { createGrowthReports } from "./growth-report/repository.ts";
@@ -134,6 +136,13 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    companionLocal: createCompanionLocal(db, {
+      requireUser: getUser,
+      clock,
+      today,
+      transaction,
+      profile: system.profile,
+    }),
     petChat: createPetChatRepository(db, getUser),
     petTasks: createPetTasks(db, { requireUser: getUser, clock }),
     conversations,
@@ -168,6 +177,12 @@ export function createStore(
     createSession: identity.createSession,
     sessionUser: identity.sessionUser,
     revokeSession: identity.revokeSession,
+    resetAccount(userId: string) {
+      // Only the authenticated confirmation service exposes this operation over
+      // HTTP. Keep the original all-or-nothing maintenance transaction intact.
+      getUser(userId);
+      return resetHost(db, userId);
+    },
     createGoal: goals.create,
     finishGoal: goals.finish,
     createTask: tasks.createTask,

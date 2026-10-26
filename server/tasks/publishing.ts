@@ -88,7 +88,14 @@ export function createQuestPublisher(
         .all(userId, day, day) as { title: string; minutes: number }[];
       const remaining =
         current.answers.availableMinutes -
-        completed.reduce((sum, t) => sum + t.minutes, 0);
+        completed.reduce((sum, t) => sum + t.minutes, 0) -
+        Number(
+          db
+            .prepare(
+              "SELECT COALESCE(SUM(t.minutes),0) total FROM tasks t WHERE t.user_id=? AND t.archived=0 AND t.scheduled_date=? AND t.origin IN ('event','rescheduled') AND NOT EXISTS(SELECT 1 FROM completions c WHERE c.task_id=t.id AND c.reversed=0)",
+            )
+            .get(userId, day)!.total,
+        );
       if (!Number.isSafeInteger(remaining) || remaining < 5)
         throw new DomainError("今日时间预算已完成，休息后明天继续");
       if (tasks.reduce((sum, t) => sum + t.minutes, 0) > remaining)

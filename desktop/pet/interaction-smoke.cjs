@@ -19,7 +19,10 @@ module.exports = async function interactionSmoke(ctx, check) {
     const actual = await state();
     check(name, () =>
       Array.isArray(expected)
-        ? assert.ok(expected.includes(actual))
+        ? assert.ok(
+            expected.includes(actual),
+            `${name}: expected ${expected.join("/")}, actual ${actual}`,
+          )
         : assert.equal(actual, expected),
     );
   };
@@ -133,9 +136,12 @@ module.exports = async function interactionSmoke(ctx, check) {
   });
   const area = screen.getPrimaryDisplay().workArea;
   ctx.recover({ x: area.x + 100, y: area.y + 100 });
+  await wait(150);
   const center = await js(
     "(() => {const r=document.querySelector('.character').getBoundingClientRect();return {x:Math.round(r.x+r.width/2), y:Math.round(r.y+r.height/2)}})()",
   );
+  center.x = Math.round(center.x * win.webContents.getZoomFactor());
+  center.y = Math.round(center.y * win.webContents.getZoomFactor());
   win.setFocusable(true);
   win.focus();
   win.webContents.sendInputEvent({
@@ -151,7 +157,13 @@ module.exports = async function interactionSmoke(ctx, check) {
     button: "left",
     clickCount: 1,
   });
-  await wait(150);
+  for (
+    let attempt = 0;
+    attempt < 20 &&
+    !["happy", "nod", "tilt", "stretch"].includes(await state());
+    attempt++
+  )
+    await wait(50);
   await checkState("native left click triggers a reaction", [
     "happy",
     "nod",
@@ -271,6 +283,17 @@ module.exports = async function interactionSmoke(ctx, check) {
         ].map((route) => `http://127.0.0.1:3000/#${route}`),
       ),
     );
+    await interactionMenu()
+      .find((item) => item.label === "任务发布、奖励与调整")
+      .click();
+    check(
+      "native task entry opens only fixed authenticated browser panel",
+      () =>
+        assert.equal(
+          opened.at(-1),
+          "http://127.0.0.1:3000/?companion=tasks#tasks",
+        ),
+    );
   } finally {
     shell.openExternal = originalOpen;
   }
@@ -288,6 +311,22 @@ module.exports = async function interactionSmoke(ctx, check) {
   await shot("paused-interaction");
   const file = path.join(stateDir, "preferences.json"),
     backup = path.join(stateDir, "preferences-saved.json");
+  const topmost = win.isAlwaysOnTop();
+  executeAction("toggle-topmost");
+  check("topmost menu changes actual native window", () =>
+    assert.equal(win.isAlwaysOnTop(), !topmost),
+  );
+  executeAction("toggle-topmost");
+  const priorSize = getState().sizePercent;
+  executeAction("size-100");
+  await js(
+    "document.querySelector('.character').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,bubbles:true,cancelable:true}))",
+  );
+  await wait(220);
+  check("wheel renderer changes canonical size through IPC", () =>
+    assert.equal(getState().sizePercent, 125),
+  );
+  executeAction(`size-${priorSize}`);
   fs.renameSync(file, backup);
   fs.mkdirSync(file);
   executeAction("toggle-motion");
@@ -315,6 +354,7 @@ module.exports = async function interactionSmoke(ctx, check) {
     assert.equal(value.version, 1);
     assert.equal(value.motionEnabled, false);
     assert.deepEqual(Object.keys(value).sort(), [
+      "alwaysOnTop",
       "dnd",
       "motionEnabled",
       "reminderHistory",

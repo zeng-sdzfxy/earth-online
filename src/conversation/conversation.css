@@ -37,3 +37,33 @@
 .conversation-history-item p {
   white-space: pre-wrap;
 }
+.archive-management {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.archive-option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 8px;
+  max-width: 100%;
+}
+.archive-option label {
+  margin: 0;
+}
+.archive-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #22e0ff;
+}
+.archive-option .archive-delete {
+  color: #ff9292;
+}
+.archive-option button {
+  white-space: normal;
+}

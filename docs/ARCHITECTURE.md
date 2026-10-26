@@ -1,5 +1,13 @@
 # 系统架构与五年以上演进
 
+## UI001–UI007 全息前端与受控操作（2026-10-26）
+
+用户确认保留React19+Three.js。host-panel.ts是九项映射/评语/扫描时序的纯逻辑；HostOverview从现有Dashboard/SystemProfile显示真实身份/账本/荣誉，HologramView管理单次扫描/OrbitControls/减少动画/上下文丢失回退，holographic-scene只管网格/骨架/Shader/符文/粒子与资源释放。holographic-theme覆盖原菜单与面板外观，不改变路由或服务数据结构；旧anatomy原件保留，不为重构删除文件。
+
+companion/Companion是独立网页悬浮任务界面；voice是可替换的本机语音适配器，第三方无配置不联网。server/companion/tasks保管有界10分钟候选，快照/拥有者/主线/预算校验后由原publisher批准执行；local-tasks保管持久随机提案、未来排期与改期事务，旧账本完成规则负责奖励。原生只增加固定网页任务入口、规范尺寸滚轮、置顶与投影同步，不扩大原聊天/提醒session白名单。
+
+ConfirmDialog共享可访问确认、焦点/Escape/忙碌处理；conversation服务拥有归档删除与记忆来源断开，account-reset服务拥有密码/限流/短时会话nonce，store的窄resetAccount复用现有完整事务清除。所有危险写入仍鉴权/同源，不经AI自由文本执行。新功能没有数据库迁移，也不更换凭证/部署设置。
+
 ## P004 直接输入与独立回答投影（2026-10-25）
 
 index/inline-renderer在原角色窗下方提供默认可见输入，独立prepare锁防止读取会话状态期间重复提交；Enter显式提交，isComposing/keyCode229不提交，生成中允许编辑新草稿但不排队。初次连接保留输入并要求本人再次发送；单次上下文复位。原chat-window控制器接受请求owner，所有入口共用同一独立聊天session/并发锁/取消/重试，辅助窗口关闭不影响角色owner。主窗口隐藏/退出取消其请求，防迟到声音或幽灵投影。

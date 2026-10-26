@@ -1,5 +1,18 @@
 # 数据库设计、约束与迁移
 
+## UI001–UI007 数据兼容（2026-10-26）
+
+schema保持v9，无迁移、新表或原字段删除，导出version=1保持。九项面板只在前端映射11项初始评估，语言原分/依据保留，情绪与韧性等权展示，不写回observations/AI评估或账本。
+
+- `tasks.origin`新增来源值`event`（每日可选探索）、`rescheduled`（保留原奖励的改期实例）；原列无枚举CHECK，可兼容追加。查询仍按非legacy的scheduled_date展示；system/event/rescheduled完成均要求账号当地今天匹配。普通批次调整只替换system未完成任务，event/rescheduled及已完成记录保留；发布预算扣除完成时长与独立预留未完成时长。
+- 随机事件ID由user_id/当地日/规则版本1确定，初次提案存archived=1，rationale保存可读“待接受/已接受/已拒绝”；接受才取消归档，拒绝保留以阻止刷新重抽。奖励快照15EXP/5币，完成仍唯一流水；不向客户端授予任意发币权。
+- 改期在同事务中归档原无完成历史的系统实例、新建rescheduled实例；保留标题/关联目标/难度/属性/EXP/币/时长，rationale记录旧日期和理由。未来日期仅显示排期，无法提前完成。失败不留下部分归档或新实例；旧实例已归档后重复请求拒绝。
+- 归档删除按拥有者/generation删除system_messages与conversation_message_meta；conversation_archives保留只含删除墓碑的result_json及操作标识，列表/历史排除墓碑，旧归档重放410。memory_items保留内容/用途/期限，source_message_id置空并提升revision，界面提示来源不可用；全局对话revision提升，使旧在途回复/候选失效。
+- 账号重新觉醒复用resetHost拓扑排序按user_id清关联业务表、最后删users，全事务校验外键；会话一并清除。60秒确认nonce仅内存哈希/会话绑定，未写数据库或日志；密码不存新文件。独立owner-model.dpapi、model-settings及运维model-usage.sqlite不属于个人账号清除范围。
+- 原生偏好新增alwaysOnTop布尔值，旧文件默认true，与位置/大小及业务库隔离。候选批准/归档删除回放为有界进程缓存，不能当持久跨重启队列。
+
+正式服务已重启加载，健康只读返回schema9；未在正式账号执行测试删除、重置、随机事件或任务写入。完整验证见TEST_REPORT顶部。
+
 ## P004 白龙消息来源（2026-10-25）
 
 schema仍v9，无新表/迁移。复用system_messages与conversation_message_meta，新增来源字符串pet-user（用户发给白龙）与pet-ai（完整AI回答），generation/personality/personality_version沿用原偏好快照。保存用户输入与成功回答；未完成片段只在当前输入窗显示，不冒充完整AI历史。旧来源/聊天/长期记忆不变。

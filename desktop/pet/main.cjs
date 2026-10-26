@@ -17,7 +17,7 @@ const { DragSession, parsePreferences, actionURL } = require("./controls.cjs");
 const { WindowsSpeech } = require("./speech.cjs");
 const { TaskBridge } = require("./task-bridge.cjs");
 const { Companion, defaultPreferences } = require("./companion.cjs");
-const { SCALES, sizeForScale, movePet } = require("./size.cjs");
+const { SCALES, sizeForScale, movePet, stepScale } = require("./size.cjs");
 const { PetChatWindow, validateInlineAction } = require("./chat-window.cjs");
 const { FloatingReply } = require("./reply-window.cjs");
 const {
@@ -195,7 +195,18 @@ function endDrag() {
 function executeAction(action) {
   if (action === "hide") win.hide();
   else if (action === "quit") app.quit();
-  else if (action === "open-chat") chatWindow.open();
+  else if (action === "toggle-topmost") {
+    preferences.alwaysOnTop = !preferences.alwaysOnTop;
+    win.setAlwaysOnTop(preferences.alwaysOnTop);
+    if (replyWindow?.window && !replyWindow.window.isDestroyed())
+      replyWindow.window.setAlwaysOnTop(preferences.alwaysOnTop);
+    savePreferences(preferences);
+    updateMenu();
+  } else if (action === "size-up" || action === "size-down") {
+    return executeAction(
+      `size-${stepScale(preferences.sizePercent, action === "size-up" ? 1 : -1)}`,
+    );
+  } else if (action === "open-chat") chatWindow.open();
   else if (action === "stop-chat") {
     chatWindow.stop();
     speech.stop(true);
@@ -274,6 +285,16 @@ function executeAction(action) {
 }
 function interactionMenu() {
   return [
+    {
+      label: "任务发布、奖励与调整",
+      click: () => executeAction("open-companion"),
+    },
+    {
+      label: "桌宠置顶",
+      type: "checkbox",
+      checked: preferences.alwaysOnTop,
+      click: () => executeAction("toggle-topmost"),
+    },
     { label: "聊天历史与设置", click: () => executeAction("open-chat") },
     { label: "停止AI回答", click: () => executeAction("stop-chat") },
     {
@@ -403,6 +424,9 @@ function updateMenu() {
 }
 function validSender(event) {
   return (
+    !!win &&
+    !win.isDestroyed() &&
+    !event.sender.isDestroyed() &&
     event.sender === win.webContents &&
     event.senderFrame === win.webContents.mainFrame &&
     event.senderFrame.url === localURL
@@ -488,7 +512,7 @@ if (!app.requestSingleInstanceLock()) {
         resizable: false,
         maximizable: false,
         fullscreenable: false,
-        alwaysOnTop: true,
+        alwaysOnTop: preferences.alwaysOnTop,
         skipTaskbar: true,
         show: false,
         webPreferences: {
@@ -507,6 +531,7 @@ if (!app.requestSingleInstanceLock()) {
         anchor: () => (win && !win.isDestroyed() ? win.getBounds() : null),
         visible: () => win && !win.isDestroyed() && win.isVisible(),
         percent: () => preferences.sizePercent,
+        topmost: () => preferences.alwaysOnTop,
       });
       win.webContents.on("will-navigate", (event) => event.preventDefault());
       win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

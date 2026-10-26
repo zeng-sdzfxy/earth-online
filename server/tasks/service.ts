@@ -109,7 +109,12 @@ export function createTaskOperations(
         if (task.archived) throw new DomainError("任务已归档");
         const day = today(userId),
           key = taskOccurrence(task, day);
-        if (task.origin === "system" && task.scheduled_date !== day)
+        if (
+          (task.origin === "system" ||
+            task.origin === "event" ||
+            task.origin === "rescheduled") &&
+          task.scheduled_date !== day
+        )
           throw new DomainError("该任务不是今日日期，无法领取奖励");
         const existing = one<{
           id: string;

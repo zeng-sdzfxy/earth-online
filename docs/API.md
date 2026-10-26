@@ -1,5 +1,22 @@
 # API 契约与未来接口规划
 
+## UI001–UI007 已实现接口（2026-10-26）
+
+以下均走原earth_session鉴权、同源写请求与JSON校验，未登录401/跨站403/输入无效400；不接受任意SQL或命令。原路由/原字段保持，schema仍v9。
+
+| 方法/路径 | 输入 | 结果与边界 |
+| --- | --- | --- |
+| POST `/api/companion/tasks/draft` | `{mode:'publish'或'adjust',reason,requestKey:UUID}` | 今日具体候选、任务时长及服务端计算EXP/币；不发布。仅使用已确认主线/能力数值/时间约束/今日完成记录，不读聊天或长期记忆。adjust理由至少2字，需已完成评估/批准主线。 |
+| POST `/api/companion/tasks/:id/decide` | `{action:'approve'或'reject'}` | 10分钟进程内候选。拒绝无写任务，批准调用原issueQuests事务；完成记录/既得奖励保留。重复批准不重发；快照变化/过期/已拒绝409，不存在/其他拥有者404。重启重新申请。 |
+| POST `/api/companion/event` | `{action:'view'或'accept'或'reject'}` | 每账号当地日唯一探索提案，view持久化但不进任务列表；接受后可完成领取15EXP/5币，拒绝不再重抽。已处理不能改决定409，接受需剩余时间预算。无模型调用。 |
+| GET `/api/companion/tasks/scheduled` | 无 | `{items}`：未来未归档排期。 |
+| POST `/api/companion/tasks/reschedule` | `{taskId:UUID,date:'YYYY-MM-DD',reason,confirmation:'确认改期'}` | 原密码会话鉴权下确认具体任务改期；仅无完成历史的system/rescheduled任务，明日至30天内/目标日预算足够。事务归档原实例、新建保留奖励实例，返回`{id,date,title}`；已归档409。结果未知先刷新，旧请求不会复制第二份。 |
+| POST `/api/conversations/delete` | `{revision,requestKey:UUID,all:true}`或`{revision,requestKey,archiveIds:UUID[]}`，二选一 | 删除所选或全部已归档会话的消息，当前generation不删；返回删除数量与新revision。全量跨页，独立记忆保留但断开原消息引用。10分钟/最多512进程内回放，重启旧revision409，不重复扩大删除范围。旧归档requestKey遇墓碑410。 |
+| POST `/api/account/reset/prepare` | `{password,confirmation:'重新觉醒'}` | 原密码与当前活会话验证，返回`{token,expiresAt}`；不清除。5次错误/15分钟限流429；凭据60秒、当前会话绑定、进程内，重开/会话撤销失效。该模块同时拒绝query。 |
+| POST `/api/account/reset/commit` | `{token,confirmation:'重新觉醒'}` | 校验同一活会话，完整事务删除该账号及所有关联业务表/会话，成功`{ok:true}`并清Cookie；失败回滚、凭据可重试，过期/错会话409。模型所有者凭据和运维计费库不删除。 |
+
+删除和重置不由桌宠自由聊天调用；页面均展示明确范围和最终确认，自动验收只用隔离账号。数值面板/扫描/语音不新增评分接口、不随机写真实能力。网页语音仅本机声线，第三方适配未配置，不新增外部文本上传。
+
 ## P004 直接输入客户端接口（2026-10-25）
 
 本轮无新增HTTP/业务权限，仍复用下方P004接口。角色preload新增固定`inline(action,payload)`与去事件对象的onChat订阅；主进程`pet:inline-chat`逐次验证角色本地URL/mainFrame，仅state/connect/send/stop/stop-voice，send仍用原严格2000字/requestKey/revision/generation/includeContext契约。历史/语气/归档只在原辅助窗口，内联不能请求任意路由/身份/工具。
