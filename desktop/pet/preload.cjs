@@ -45,9 +45,16 @@ contextBridge.exposeInMainWorld("pet", {
     const listener = (_event, value) => {
       if (
         value &&
-        ["text", "start", "end", "clear", "audio", "audio-stop"].includes(
-          value.type,
-        ) &&
+        [
+          "text",
+          "start",
+          "end",
+          "clear",
+          "audio",
+          "audio-stop",
+          "audio-pcm",
+          "audio-done",
+        ].includes(value.type) &&
         Number.isSafeInteger(value.id)
       )
         handler(value);

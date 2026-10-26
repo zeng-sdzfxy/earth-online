@@ -1,5 +1,9 @@
 # 系统架构与五年以上演进
 
+## UI009 首片播放链路（2026-10-26）
+
+Chelsie synthesizer追加可选AsyncIterable PCM流，同模型通过X-DashScope-SSE输出，不做额外OSS下载。HTTP在首片到达时写同源NDJSON；SpeechBridge增量解析而不arrayBuffer等待全部，OnlineSpeech逐片IPC，preload仅增加audio-pcm/audio-done。沙箱Web Audio按音频时钟连接16-bit LE/24kHz/单声道样本，首次实际时间线播放才ACK，done且所有音源结束才end；取消关上下文、停止所有source和迟到回调。旧Blob路径保持兼容，未扩展网络白名单或账号权限。
+
 ## UI008 在线语音（2026-10-26）
 
 `server/speech/chelsie.ts` 隔离固定阿里云端点、只读凭证、安全音频下载/校验；`server/http/speech.ts` 管鉴权、同源、当前文字上限、去重与取消。默认使用基础千雪，不发送不受支持的表达指令。服务端生产 CSP 允许 self/blob 音频，renderer 不持有密钥或签名URL。

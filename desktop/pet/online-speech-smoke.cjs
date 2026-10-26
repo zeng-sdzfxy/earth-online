@@ -49,9 +49,36 @@ module.exports = async function onlineSpeechSmoke(ctx, check) {
     check("native audio ACK rejects extra capabilities", () =>
       assert.equal(rejected, true),
     );
+    acks.length = 0;
+    speechEvent({ type: "text", id: 90211, text: "流式静音PCM首片验证" });
+    speechEvent({
+      type: "audio-pcm",
+      id: 90211,
+      data: Buffer.alloc(4800).toString("base64"),
+      volume: 0,
+    });
+    for (let i = 0; i < 100 && !acks.some((a) => a.event === "start"); i++)
+      await wait(20);
+    check("native PCM starts before synthesis completion", () =>
+      assert.deepEqual(
+        acks.map((a) => a.event),
+        ["start"],
+      ),
+    );
+    speechEvent({ type: "audio-done", id: 90211 });
+    for (let i = 0; i < 100 && !acks.some((a) => a.event === "end"); i++)
+      await wait(20);
+    check("native PCM completes only after final samples drain", () =>
+      assert.deepEqual(
+        acks.map((a) => a.event),
+        ["start", "end"],
+      ),
+    );
   } finally {
     speech.ack = old;
     speechEvent({ type: "audio-stop", id: 90210 });
     speechEvent({ type: "clear", id: 90210 });
+    speechEvent({ type: "audio-stop", id: 90211 });
+    speechEvent({ type: "clear", id: 90211 });
   }
 };

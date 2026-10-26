@@ -1,5 +1,15 @@
 # 测试报告与证据
 
+## UI009 流式首片验证（2026-10-26，待人工验收）
+
+新红测speech-latency-red.log/native-red.log复现原实现缺少流式输出。初次完整原生在PCM首片start=[]断言失败（speech-latency-native.log），原因是preload旧事件白名单；speech-latency-preload-red.log复现后仅追加audio-pcm/audio-done，未放宽断言。
+
+最终337/337业务测试通过（speech-latency-tests-final.log），其中新增7项验证服务端首片/截断、HTTP逐片flush/缓存/撤销、桥接首片转发、控制器停止抑制迟到、沙箱白名单、音频时钟连续排队与释放。专项speech-latency-focused-final.log。类型/构建通过speech-latency-build.log（原Three.js体积提示保留），格式speech-latency-format.log通过。
+
+完整原生退出0，119/116项及启动/退出/重启通过（speech-latency-native-final.log，artifacts/p001/native-1793028243370）；真实Electron静音PCM首片在done前start，最终片段排空才end，旧Blob与严格ACK保留。文档13必需/63需求和差异检查通过。实际服务44628健康/schema9，桌宠51612可见online/置顶true，3120=17644保持。
+
+未调用真实云端合成或写正式业务数据。模拟/原生证据不代表云端毫秒测量或主观体验验收；文字仍正常流出，完整回答验证后才合成，回答生成与云端首包等待仍存在。
+
 ## UI008 在线千雪最终接线验证（2026-10-26，当前）
 
 从77a5ba2开始，本轮330/330业务测试通过，artifacts/chelsie-tests-verified.log；新增20项（固定试听4、后端6、网页播放器2、原生桥接/播放器7、陪伴措辞1）。类型与构建通过chelsie-build-verified.log，保留原Three.js体积提示；格式通过chelsie-format-check.log，差异检查0。没有把模拟调用计为真实模型质量或计费验收。

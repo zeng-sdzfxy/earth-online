@@ -125,7 +125,7 @@ function applyState(state) {
   render();
 }
 function speechEvent(value) {
-  if (value.type === "audio" || value.type === "audio-stop") {
+  if (["audio", "audio-stop", "audio-pcm", "audio-done"].includes(value.type)) {
     receiveOnlineAudio(value, (payload) =>
       window.pet.audioAck(payload).catch(failure),
     );

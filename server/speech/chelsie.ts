@@ -9,6 +9,12 @@ export interface SpeechSynthesizer {
   available: boolean;
   model?: "qwen3-tts-flash" | "qwen3-tts-instruct-flash";
   expressionControl?: boolean;
+  /** Signed 16-bit little-endian mono PCM at 24 kHz, delivered before completion. */
+  stream?: (
+    text: string,
+    kind: SpeechKind,
+    signal?: AbortSignal,
+  ) => AsyncIterable<Buffer>;
   synthesize: (
     text: string,
     kind: SpeechKind,
@@ -102,6 +108,128 @@ export function createChelsieSynthesizer(options: {
     available: options.available ?? true,
     model,
     expressionControl,
+    async *stream(text, kind, signal) {
+      if (
+        !text.trim() ||
+        text.length > 240 ||
+        !["reply", "task", "system", "greeting"].includes(kind)
+      )
+        throw new DomainError("只允许合成当前需要朗读的1–240字文字");
+      signal?.throwIfAborted();
+      let key: string;
+      try {
+        key = await options.loadKey();
+        if (!key || key.length < 10) throw Error();
+      } catch {
+        throw new ChelsieSpeechError(
+          "configuration",
+          "在线声线配置暂不可用",
+          503,
+        );
+      }
+      const scope = AbortSignal.any([
+        AbortSignal.timeout(90000),
+        ...(signal ? [signal] : []),
+      ]);
+      scope.throwIfAborted();
+      let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+      try {
+        const response = await transport(
+          "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              "X-DashScope-SSE": "enable",
+            },
+            body: JSON.stringify({
+              model,
+              input: {
+                text: text.trim(),
+                voice: "Chelsie",
+                language_type: "Chinese",
+                ...(expressionControl
+                  ? {
+                      instructions: CHELSIE_INSTRUCTIONS,
+                      optimize_instructions: true,
+                    }
+                  : {}),
+              },
+            }),
+            signal: scope,
+            redirect: "error",
+          },
+        );
+        if (
+          !response.ok ||
+          !response.headers.get("content-type")?.includes("text/event-stream")
+        )
+          throw new ChelsieSpeechError(
+            "synthesis",
+            "在线流式语音不可用，未自动重试",
+          );
+        reader = response.body?.getReader();
+        if (!reader) throw Error();
+        const decoder = new TextDecoder();
+        let buffer = "",
+          bytes = 0,
+          received = 0,
+          finished = false;
+        while (true) {
+          scope.throwIfAborted();
+          const part = await reader.read();
+          bytes += part.value?.length ?? 0;
+          if (bytes > 15 * 1024 * 1024) throw Error();
+          buffer += decoder.decode(part.value, { stream: !part.done });
+          if (buffer.length > 1024 * 1024) throw Error();
+          const packets = buffer.split(/\r?\n\r?\n/);
+          buffer = packets.pop()!;
+          if (part.done && buffer.trim()) {
+            packets.push(buffer);
+            buffer = "";
+          }
+          for (const packet of packets) {
+            const data = packet
+              .split(/\r?\n/)
+              .filter((line) => line.startsWith("data:"))
+              .map((line) => line.slice(5).trimStart())
+              .join("\n");
+            if (!data || data === "[DONE]") continue;
+            const value = JSON.parse(data);
+            if (value.code || (value.status_code ?? 200) >= 400) throw Error();
+            const chunk = value.output?.audio?.data;
+            if (chunk) {
+              if (
+                finished ||
+                typeof chunk !== "string" ||
+                !/^[A-Za-z0-9+/]+={0,2}$/.test(chunk)
+              )
+                throw Error();
+              const pcm = Buffer.from(chunk, "base64");
+              received += pcm.length;
+              if (!pcm.length || pcm.length % 2 || received > MAX_AUDIO)
+                throw Error();
+              scope.throwIfAborted();
+              yield pcm;
+            }
+            if (value.output?.finish_reason === "stop") finished = true;
+          }
+          if (part.done) break;
+        }
+        if (!finished || !received) throw Error();
+      } catch (error) {
+        scope.throwIfAborted();
+        if (error instanceof ChelsieSpeechError) throw error;
+        throw new ChelsieSpeechError(
+          "synthesis",
+          "在线流式语音中断，未自动重试",
+        );
+      } finally {
+        await reader?.cancel().catch(() => {});
+        reader?.releaseLock();
+      }
+    },
     async synthesize(text, kind, signal) {
       if (
         typeof text !== "string" ||

@@ -1,5 +1,9 @@
 # API 契约与未来接口规划
 
+## UI009 流式音频兼容扩展（2026-10-26）
+
+同一POST `/api/speech/synthesize` 使用 `Accept: application/x-ndjson` 请求流式；body/240字/consent/同源会话不变。status追加streaming能力布尔值。返回format（pcm_s16le/24000/1）、pcm（base64）、done逐行JSON，失败在已发头后为error并结束；发送头前仍标准错误码。不返回上游签名URL。客户端必须done才视为完整，断流不自动重试。每块/总字节/背压及逐片会话验证保持有界；同key改变流式格式409，成功进程缓存可重播不重新合成。原客户端不带此Accept继续返回整段音频。
+
 ## UI008 千雪在线语音（2026-10-26）
 
 需有效账号会话、同源请求；拒绝查询参数，POST 仅 JSON。原生使用独立 `purpose:'speech'` 临时会话，旧聊天/提醒会话不能借用此权限；连接入口 `/pet-speech-connect` 不自动合成。

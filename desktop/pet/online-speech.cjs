@@ -67,6 +67,37 @@ class OnlineSpeech {
     this.busy = true;
     const abort = new AbortController();
     this.abort = abort;
+    if (typeof this.bridge.stream === "function") {
+      // Forward each PCM frame immediately; never collect the full reply first.
+      this.timeout = setTimeout(() => this.finish(id, "语音播放超时"), 120000);
+      this.timeout.unref?.();
+      void this.bridge
+        .stream(
+          text,
+          ["reply", "task", "system", "greeting"].includes(kind)
+            ? kind
+            : "system",
+          abort.signal,
+          (data) => {
+            if (id === this.sequence && !abort.signal.aborted)
+              this.onEvent({
+                type: "audio-pcm",
+                id,
+                data,
+                volume: Math.max(0, Math.min(1, this.volume)),
+              });
+          },
+        )
+        .then(() => {
+          if (id === this.sequence && !abort.signal.aborted)
+            this.onEvent({ type: "audio-done", id });
+        })
+        .catch(() => {
+          if (id === this.sequence && !abort.signal.aborted)
+            this.finish(id, "千雪语音中断，未自动重试；文字仍保留");
+        });
+      return id;
+    }
     void this.bridge
       .synthesize(
         text,
@@ -106,6 +137,7 @@ class OnlineSpeech {
   finish(id, error = "") {
     if (id !== this.sequence || !this.current) return;
     clearTimeout(this.timeout);
+    this.abort?.abort();
     this.error = error;
     this.current = null;
     this.abort = null;
