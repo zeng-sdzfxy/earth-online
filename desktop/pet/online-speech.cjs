@@ -4,10 +4,15 @@ function validAudioAck(value) {
   return (
     !!value &&
     typeof value === "object" &&
-    Object.keys(value).length === 2 &&
     Number.isSafeInteger(value.id) &&
     value.id > 0 &&
-    ["start", "end", "error"].includes(value.event)
+    ((Object.keys(value).length === 2 &&
+      ["start", "end", "error"].includes(value.event)) ||
+      (Object.keys(value).length === 3 &&
+        value.event === "phrase" &&
+        Number.isSafeInteger(value.index) &&
+        value.index >= 0 &&
+        value.index < 240))
   );
 }
 class OnlineSpeech {
@@ -29,6 +34,85 @@ class OnlineSpeech {
       online: true,
       connected: !!this.bridge.connected,
     };
+  }
+  beginReply() {
+    if (!this.bridge.connected || typeof this.bridge.stream !== "function")
+      return null;
+    this.stop();
+    const id = (this.sequence = nextPlaybackId++);
+    this.current = {
+      id,
+      live: true,
+      queue: [],
+      phrases: [],
+      accepting: true,
+      pumping: false,
+      total: 0,
+    };
+    this.lastId = id;
+    this.error = "";
+    this.busy = true;
+    this.abort = new AbortController();
+    this.onEvent({ type: "text", id, text: "正在组织语音…" });
+    this.timeout = setTimeout(() => this.finish(id, "语音播放超时"), 120000);
+    this.timeout.unref?.();
+    return id;
+  }
+  appendReply(id, raw) {
+    const current = this.current;
+    if (!current?.live || id !== this.sequence || !current.accepting) return;
+    const text = safeSpeechText(raw).slice(0, 240 - current.total);
+    if (!text) return;
+    current.total += text.length;
+    const phrase = { index: current.phrases.length, text };
+    current.phrases.push(phrase);
+    current.queue.push(phrase);
+    void this.pumpReply(current);
+  }
+  completeReply(id) {
+    if (!this.current?.live || id !== this.sequence) return;
+    this.current.accepting = false;
+    void this.pumpReply(this.current);
+  }
+  async pumpReply(current) {
+    if (current.pumping || current.doneSent) return;
+    current.pumping = true;
+    const { id } = current,
+      abort = this.abort;
+    try {
+      while (
+        current.queue.length &&
+        this.current === current &&
+        !abort.signal.aborted
+      ) {
+        const phrase = current.queue.shift();
+        await this.bridge.stream(phrase.text, "reply", abort.signal, (data) => {
+          if (this.current === current && !abort.signal.aborted)
+            this.onEvent({
+              type: "audio-pcm",
+              id,
+              data,
+              phrase: phrase.index,
+              volume: Math.max(0, Math.min(1, this.volume)),
+            });
+        });
+        if (this.current !== current || abort.signal.aborted) return;
+        this.onEvent({ type: "audio-phrase-end", id });
+      }
+      if (
+        this.current === current &&
+        !abort.signal.aborted &&
+        !current.accepting
+      ) {
+        current.doneSent = true;
+        this.onEvent({ type: "audio-done", id });
+      }
+    } catch {
+      if (this.current === current && !abort.signal.aborted)
+        this.finish(id, "千雪语音中断，未自动重试；文字仍保留");
+    } finally {
+      current.pumping = false;
+    }
   }
   stop(clear = false) {
     const old =
@@ -148,6 +232,17 @@ class OnlineSpeech {
   ack(value) {
     if (!validAudioAck(value) || value.id !== this.sequence || !this.current)
       return false;
+    if (value.event === "phrase") {
+      const phrase = this.current.phrases?.[value.index];
+      if (!phrase) return false;
+      this.onEvent({
+        type: "phrase",
+        id: value.id,
+        text: phrase.text,
+        index: value.index,
+      });
+      return true;
+    }
     clearTimeout(this.timeout);
     if (value.event === "start") {
       this.onEvent({ type: "start", id: value.id });

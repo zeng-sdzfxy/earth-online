@@ -7,10 +7,11 @@ module.exports = async function onlineSpeechSmoke(ctx, check) {
   const old = speech.ack;
   speech.ack = (value) => {
     acks.push(value);
-    speechEvent({
-      type: value.event === "start" ? "start" : "end",
-      id: value.id,
-    });
+    if (value.event !== "phrase")
+      speechEvent({
+        type: value.event === "start" ? "start" : "end",
+        id: value.id,
+      });
     return true;
   };
   try {
@@ -74,11 +75,118 @@ module.exports = async function onlineSpeechSmoke(ctx, check) {
         ["start", "end"],
       ),
     );
+    await win.webContents.executeJavaScript(
+      `window.__voiceContextCreations=0;window.AudioContext=class extends AudioContext{constructor(...args){super(...args);window.__voiceContextCreations++;}};true`,
+    );
+    acks.length = 0;
+    speechEvent({ type: "text", id: 90212, text: "按句同步验证" });
+    for (const phrase of [0, 1]) {
+      speechEvent({
+        type: "audio-pcm",
+        id: 90212,
+        phrase,
+        data: Buffer.alloc(4800).toString("base64"),
+        volume: 0,
+      });
+      speechEvent({ type: "audio-phrase-end", id: 90212 });
+    }
+    speechEvent({ type: "audio-done", id: 90212 });
+    for (let i = 0; i < 100 && !acks.some((a) => a.event === "end"); i++)
+      await wait(20);
+    check(
+      "native phrase markers follow the audio clock through the sandbox",
+      () =>
+        assert.deepEqual(
+          acks.map((a) =>
+            a.event === "phrase" ? `phrase-${a.index}` : a.event,
+          ),
+          ["start", "phrase-0", "phrase-1", "end"],
+        ),
+    );
+    const created = await win.webContents.executeJavaScript(
+      "window.__voiceContextCreations",
+    );
+    check("repeated speech reuses the audio device context", () =>
+      assert.equal(created, 0),
+    );
+    const { OnlineSpeech } = require("./online-speech.cjs");
+    const { LiveReplyVoice } = require("./live-reply-voice.cjs");
+    const calls = [];
+    let live;
+    const online = new OnlineSpeech({
+      bridge: {
+        connected: true,
+        stream: async (text, _kind, _signal, onChunk) => {
+          calls.push(text);
+          onChunk(Buffer.alloc(9600).toString("base64"));
+        },
+      },
+      volume: 0,
+      onEvent: (event) => {
+        live?.speechEvent(event);
+        speechEvent(event);
+      },
+    });
+    live = new LiveReplyVoice({
+      speech: () => online,
+      allowed: () => true,
+      paint: (text, label, expire = false) =>
+        ctx.replyWindow.update(text, label, expire),
+    });
+    acks.length = 0;
+    speech.ack = (value) => {
+      acks.push(value);
+      return online.ack(value);
+    };
+    try {
+      live.chat({
+        type: "generation",
+        active: true,
+        requestKey: "offline-live-reply",
+      });
+      live.chat({
+        type: "delta",
+        requestKey: "offline-live-reply",
+        text: "宿主，我在呢。",
+      });
+      for (let i = 0; i < 150 && !acks.some((a) => a.event === "phrase"); i++)
+        await wait(20);
+      check(
+        "live reply speaks and reveals the first sentence before the rest of the answer exists",
+        () => {
+          assert.deepEqual(calls, ["宿主，我在呢。"]);
+          assert.ok(acks.some((a) => a.event === "phrase"));
+          assert.equal(live.state.done, false);
+          assert.equal(ctx.replyWindow.text, "宿主，我在呢。");
+          assert.match(ctx.replyWindow.label, /未完成/);
+        },
+      );
+      live.chat({
+        type: "delta",
+        requestKey: "offline-live-reply",
+        text: "今天也慢慢来。",
+      });
+      live.complete("宿主，我在呢。今天也慢慢来。");
+      for (let i = 0; i < 150 && !acks.some((a) => a.event === "end"); i++)
+        await wait(20);
+      check(
+        "live reply does not replay saved text and restores the full reply after audio drains",
+        () => {
+          assert.ok(acks.some((a) => a.event === "end"));
+          assert.deepEqual(calls, ["宿主，我在呢。", "今天也慢慢来。"]);
+          assert.equal(ctx.replyWindow.text, "宿主，我在呢。今天也慢慢来。");
+        },
+      );
+    } finally {
+      online.stop(true);
+    }
   } finally {
     speech.ack = old;
     speechEvent({ type: "audio-stop", id: 90210 });
     speechEvent({ type: "clear", id: 90210 });
     speechEvent({ type: "audio-stop", id: 90211 });
     speechEvent({ type: "clear", id: 90211 });
+    speechEvent({ type: "audio-stop", id: 90212 });
+    speechEvent({ type: "clear", id: 90212 });
   }
 };

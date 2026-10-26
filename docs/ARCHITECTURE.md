@@ -1,5 +1,9 @@
 # 系统架构与五年以上演进
 
+## UI010 按句同步与去爆音（2026-10-27，开发中）
+
+LiveReplyVoice按当前requestKey提取前240字符并切最多8段；OnlineSpeech共享ID/取消控制器串行合成、增量排队，renderer按音频时钟ACK当前段，投影显示同步。PCM保留8ms尾样本以平滑真正末端，首次淡入/句末淡出/取消先降增益，AudioContext在角色窗生命周期内复用，退出关闭。
+
 ## UI009 首片播放链路（2026-10-26）
 
 Chelsie synthesizer追加可选AsyncIterable PCM流，同模型通过X-DashScope-SSE输出，不做额外OSS下载。HTTP在首片到达时写同源NDJSON；SpeechBridge增量解析而不arrayBuffer等待全部，OnlineSpeech逐片IPC，preload仅增加audio-pcm/audio-done。沙箱Web Audio按音频时钟连接16-bit LE/24kHz/单声道样本，首次实际时间线播放才ACK，done且所有音源结束才end；取消关上下文、停止所有source和迟到回调。旧Blob路径保持兼容，未扩展网络白名单或账号权限。

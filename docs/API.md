@@ -1,5 +1,9 @@
 # API 契约与未来接口规划
 
+## UI010 按句同步与去爆音（2026-10-27，开发中）
+
+HTTP路径/body/语音会话权限不变，客户端每条当前回复前240字符最多分8段逐段合成，无自动重试。preload新增固定audio-phrase-end、phrase事件；ACK仅额外接受{id,event:"phrase",index:0..239整数}，主进程按已登记段索引取文字，不接收任意文字/URL。
+
 ## UI009 流式音频兼容扩展（2026-10-26）
 
 同一POST `/api/speech/synthesize` 使用 `Accept: application/x-ndjson` 请求流式；body/240字/consent/同源会话不变。status追加streaming能力布尔值。返回format（pcm_s16le/24000/1）、pcm（base64）、done逐行JSON，失败在已发头后为error并结束；发送头前仍标准错误码。不返回上游签名URL。客户端必须done才视为完整，断流不自动重试。每块/总字节/背压及逐片会话验证保持有界；同key改变流式格式409，成功进程缓存可重播不重新合成。原客户端不带此Accept继续返回整段音频。

@@ -17,6 +17,7 @@ const { DragSession, parsePreferences, actionURL } = require("./controls.cjs");
 const { WindowsSpeech } = require("./speech.cjs");
 const { OnlineSpeech, validAudioAck } = require("./online-speech.cjs");
 const { SpeechBridge } = require("./speech-bridge.cjs");
+const { LiveReplyVoice } = require("./live-reply-voice.cjs");
 const { TaskBridge } = require("./task-bridge.cjs");
 const { Companion, defaultPreferences } = require("./companion.cjs");
 const { SCALES, sizeForScale, movePet, stepScale } = require("./size.cjs");
@@ -49,7 +50,7 @@ let preferencesError = false,
   startupEnabled = false,
   startupError = "",
   quitting = false;
-let chatWindow, replyWindow, speechBridge;
+let chatWindow, replyWindow, speechBridge, liveReplyVoice;
 const startupOptions = {
   path: process.execPath,
   args: [`"${path.join(__dirname, "main.cjs")}"`, "--startup"],
@@ -156,7 +157,8 @@ function savePreferences(value) {
   return !preferencesError;
 }
 function speechEvent(value) {
-  if (!quitting) replyWindow?.speech(value);
+  if (!quitting && !liveReplyVoice?.speechEvent(value))
+    replyWindow?.speech(value);
   if (!quitting && win && !win.isDestroyed() && !win.webContents.isDestroyed())
     win.webContents.send("pet:speech", value);
   sendStatus();
@@ -517,6 +519,18 @@ if (!app.requestSingleInstanceLock()) {
         preferences,
         save: savePreferences,
       });
+      liveReplyVoice = new LiveReplyVoice({
+        speech: () => speech,
+        allowed: () =>
+          !smoke &&
+          preferences.onlineVoice &&
+          preferences.voiceEnabled &&
+          speechBridge?.connected &&
+          win?.isVisible() &&
+          !companion.resting,
+        paint: (text, label, expire = false) =>
+          replyWindow?.update(text, label, expire),
+      });
       chatWindow = new PetChatWindow({
         BrowserWindow,
         session,
@@ -530,10 +544,11 @@ if (!app.requestSingleInstanceLock()) {
             !win.webContents.isDestroyed()
           ) {
             win.webContents.send("pet:chat-event", value);
-            replyWindow?.chat(value);
+            if (!liveReplyVoice.chat(value)) replyWindow?.chat(value);
           }
         },
         onReply: (reply) => {
+          if (liveReplyVoice.complete(reply)) return;
           if (win && !win.isDestroyed() && win.isVisible()) {
             replyWindow.streamKey = null;
             replyWindow.update(reply, "白龙 · AI回答");

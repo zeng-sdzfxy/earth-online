@@ -125,7 +125,15 @@ function applyState(state) {
   render();
 }
 function speechEvent(value) {
-  if (["audio", "audio-stop", "audio-pcm", "audio-done"].includes(value.type)) {
+  if (
+    [
+      "audio",
+      "audio-stop",
+      "audio-pcm",
+      "audio-done",
+      "audio-phrase-end",
+    ].includes(value.type)
+  ) {
     receiveOnlineAudio(value, (payload) =>
       window.pet.audioAck(payload).catch(failure),
     );
@@ -141,6 +149,7 @@ function speechEvent(value) {
       }
     }, 8000);
   } else if (activeSpeech?.id === value.id) {
+    if (value.type === "phrase") activeSpeech.text = value.text;
     if (value.type === "start") {
       clearTimeout(bubbleTimer);
       activeSpeech.speaking = true;

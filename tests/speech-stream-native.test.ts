@@ -186,13 +186,18 @@ test("PCM renderer starts before stream done, schedules chunks consecutively, an
   assert.equal(sources.length, 1);
   vm.runInContext("receiveOnlineAudio(value,ack)", context);
   await new Promise((r) => setImmediate(r));
-  assert.ok(sources[1].time >= sources[0].time + 0.1);
+  assert.ok(
+    Math.abs(sources[1].time - sources[0].time - sources[0].buffer.duration) <
+      1e-6,
+  );
   sources[0].onended();
   assert.equal(acks.length, 1);
   context.value = { id: 7, type: "audio-stop" };
   vm.runInContext("receiveOnlineAudio(value,ack)", context);
   assert.ok(sources[1].stopped);
-  assert.ok(contexts[0].closed);
+  assert.equal(contexts[0].closed, false);
+  vm.runInContext("shutdownOnlineAudio()", context);
+  assert.equal(contexts[0].closed, true);
   sources[1].onended();
   assert.equal(acks.length, 1);
 });

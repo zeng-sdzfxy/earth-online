@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld("pet", {
           "audio-stop",
           "audio-pcm",
           "audio-done",
+          "audio-phrase-end",
+          "phrase",
         ].includes(value.type) &&
         Number.isSafeInteger(value.id)
       )

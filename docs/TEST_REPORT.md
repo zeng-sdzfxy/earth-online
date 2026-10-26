@@ -1,5 +1,15 @@
 # 测试报告与证据
 
+## UI010 按句同步与去爆音（2026-10-27，待人工验收）
+
+最终343/343业务测试通过，live-voice-tests-final.log；新增6项包括当前首句先于整篇合成/取消丢队列、播放标记切句、240字与最多8段、波形首尾为0且中间保持。旧播放器测试按真实连续时钟验证尾样本保留、取消停止音源、上下文复用及退出关闭。类型构建live-voice-build.log与格式live-voice-format.log通过，原Three.js体积提示保留。
+
+完整原生123/120项及启动/退出/重启退出0，live-voice-native-verified.log，artifacts/p001/native-1793050309008。新增真实Electron按句控制器→PCM→preload/renderer→音频时钟ACK→气泡链路：第一句在剩余答复尚不存在时已播放并显文，第二句后完成不重复朗读，音频排空再显示完整答复；另验证多次发声不重建AudioContext。使用静音PCM，不冒充用户音箱爆音、真实云端首包或声线质量通过。
+
+失败记录保留：live-voice-native.log旧鼠标注入断言失败；live-voice-native-final.log测试返回构造函数导致Electron结果不能克隆，只改测试返回true后完整通过，未放宽产品断言。原红测live-voice-red.log/live-voice-pop-red.log。文档13必需/63需求与差异检查通过。
+
+实际桌宠从51612重启为54748，正式服务44628/3120=17644保持，未改密码/正式业务数据，无新增真实TTS测试、push或部署。原生临时语音会话需本人重新连接。UI009的整篇完成后合成策略已被用户最新同步要求取代，生成中的完整短句明确未完成；历史保存规则仍由原服务端控制。
+
 ## UI009 流式首片验证（2026-10-26，待人工验收）
 
 新红测speech-latency-red.log/native-red.log复现原实现缺少流式输出。初次完整原生在PCM首片start=[]断言失败（speech-latency-native.log），原因是preload旧事件白名单；speech-latency-preload-red.log复现后仅追加audio-pcm/audio-done，未放宽断言。
