@@ -343,7 +343,7 @@ export function ConversationControls({
                       {m.role === "user"
                         ? "宿主"
                         : m.source === "pet-ai"
-                          ? "白龙 · AI生成"
+                          ? "历史助手 · AI生成"
                           : m.source === "ai"
                             ? "AI生成"
                             : m.source === "system"

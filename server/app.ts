@@ -1,10 +1,7 @@
 import { ToolService, toolCatalog } from "./tool-auth/service.ts";
-import { registerPetConnect, registerPetTasks } from "./http/pet.ts";
-import { registerPetChat } from "./http/pet-chat.ts";
 import { WeaknessService } from "./weakness/service.ts";
 import { GrowthReportService } from "./growth-report/service.ts";
 import { registerAccountResetRoutes } from "./http/account-reset.ts";
-import { registerCompanionRoutes } from "./http/companion.ts";
 import {
   preferenceInput,
   archiveInput,
@@ -24,8 +21,6 @@ import { registerSystemRoutes } from "./http/system.ts";
 import type { Store } from "./store.ts";
 import { BailianClient, type AIProvider } from "./system/bailian.ts";
 import { SystemService } from "./system/service.ts";
-import { registerSpeechRoutes } from "./http/speech.ts";
-import type { SpeechSynthesizer } from "./speech/chelsie.ts";
 
 export function createApp(
   store: Store,
@@ -39,7 +34,6 @@ export function createApp(
     publicOrigin?: string;
     setupToken?: string;
     aiProvider?: AIProvider;
-    speechSynthesizer?: SpeechSynthesizer;
     systemOptions?: { draw?: () => number; clock?: () => Date };
   } = {},
 ) {
@@ -158,7 +152,22 @@ export function createApp(
     }
   });
   registerIdentityRoutes(app, store, options);
-  registerPetConnect(app);
+  // Retired feature URLs must not fall through to authentication or the SPA.
+  app.use((req, res, next) => {
+    const path = req.path;
+    if (
+      /^\/api\/(pet|companion|speech)(\/|$)/.test(path) ||
+      /^\/pet-(connect|connected|chat-connect|chat-connected|speech-connect|speech-connected|connect\.js|connect\.css)$/.test(
+        path,
+      ) ||
+      /^\/(desktop\/pet|src\/companion)(\/|$)/.test(path)
+    ) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(410).json({ error: "该功能已移除，后续重新开发。" });
+      return;
+    }
+    next();
+  });
   app.use("/api", (req, res, next) => {
     const user = store.sessionUser(tokenFrom(req));
     if (!user) return next(new DomainError("请先登录", 401));
@@ -166,13 +175,6 @@ export function createApp(
     next();
   });
   registerAccountResetRoutes(app, store, options);
-  registerSpeechRoutes(
-    app,
-    store,
-    options.speechSynthesizer,
-    options.publicOrigin,
-  );
-  registerCompanionRoutes(app, store, provider);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(
       store.conversations.deleteArchives(
@@ -181,8 +183,6 @@ export function createApp(
       ),
     ),
   );
-  registerPetTasks(app, store, options.publicOrigin);
-  registerPetChat(app, store, provider, options.publicOrigin);
   app.get("/api/ai/usage", (_req, res) => {
     try {
       res.json(provider.usageSummary?.() ?? { available: false });

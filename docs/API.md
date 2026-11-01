@@ -1,23 +1,10 @@
 # API 契约与未来接口规划
 
-## UI010 按句同步与去爆音（2026-10-27，开发中）
+## 2026-11-01 当前决定：桌宠全部移除（待人工验收）
 
-HTTP路径/body/语音会话权限不变，客户端每条当前回复前240字符最多分8段逐段合成，无自动重试。preload新增固定audio-phrase-end、phrase事件；ACK仅额外接受{id,event:"phrase",index:0..239整数}，主进程按已登记段索引取文字，不接收任意文字/URL。
+用户已明确取消当前桌宠，Windows/网页角色、语音、专属聊天/任务连接、试听及Electron依赖均移除；旧接口关闭。旧`/api/pet/*`、`/api/companion/*`、`/api/speech/*`及桌宠连接/资源地址对所有方法返回410且不创建会话、不调用模型；非桌宠接口继续原鉴权。正式账号、历史聊天/记忆、已生成任务和奖励保留，schema仍v9。唯一后续重开发依据见[桌宠停用记录](PET_RETIREMENT.md)。以下涉及原桌宠的混合重构内容仅为历史，不代表当前可用或仍待验收。
 
-## UI009 流式音频兼容扩展（2026-10-26）
-
-同一POST `/api/speech/synthesize` 使用 `Accept: application/x-ndjson` 请求流式；body/240字/consent/同源会话不变。status追加streaming能力布尔值。返回format（pcm_s16le/24000/1）、pcm（base64）、done逐行JSON，失败在已发头后为error并结束；发送头前仍标准错误码。不返回上游签名URL。客户端必须done才视为完整，断流不自动重试。每块/总字节/背压及逐片会话验证保持有界；同key改变流式格式409，成功进程缓存可重播不重新合成。原客户端不带此Accept继续返回整段音频。
-
-## UI008 千雪在线语音（2026-10-26）
-
-需有效账号会话、同源请求；拒绝查询参数，POST 仅 JSON。原生使用独立 `purpose:'speech'` 临时会话，旧聊天/提醒会话不能借用此权限；连接入口 `/pet-speech-connect` 不自动合成。
-
-- `GET /api/speech/status`：返回 available、voice/name、model、expressionControl、requestedStyle、consentVersion、maxCharacters 与 costStatus。当前默认基础 `qwen3-tts-flash` / Chelsie，expressionControl=false，费用未知。
-- `POST /api/speech/synthesize`：严格 `{text:1..240字, requestKey:UUID, kind:'reply'|'task'|'system'|'greeting', consent:'chelsie-v1'}`，返回原始音频及 Content-Type；不返回密钥或签名下载地址。只发送当前朗读内容，不自行检索历史或记忆。
-- 每用户一次在途合成，同 key 不同内容/在途/失败重试均409；成功同 key 在缓存有效期内回放。进程缓存10分钟、每用户最多10条、全局最多64条，属于内存边界而非计费额度。失败不自动重试，取消会中止本地请求，但不能保证撤回上游已发生费用。
-- 未登录401、跨站403、输入无效400、类型不符415、未配置503、上游失败502；错误只暴露安全阶段。会话在返回音频前再次验证。
-
-原生 preload 仅增加严格 `audioAck({id,event:'start'|'end'|'error'})`；验证主框架/本地URL，不接受任意URL或IPC。真实播放事件驱动口型；停止、隐藏、断开和退出抑制迟到音频。语音成本暂未并入旧 AI 用量统计。
+验证：保留业务229/229通过；最终类型/构建/格式通过，原Three.js体积提示保持。独立3150浏览器11项流程通过，页面/控制台错误0，覆盖无悬浮桌宠、旧入口410、扫描/属性/归档/手机布局/设置及隔离账号重置。证据artifacts/pet-retirement/{tests.log,build-final.log,format.log,browser-final.log}；文档13项/63需求检查通过。
 
 ## UI001–UI007 已实现接口（2026-10-26）
 
@@ -25,43 +12,11 @@ HTTP路径/body/语音会话权限不变，客户端每条当前回复前240字�
 
 | 方法/路径 | 输入 | 结果与边界 |
 | --- | --- | --- |
-| POST `/api/companion/tasks/draft` | `{mode:'publish'或'adjust',reason,requestKey:UUID}` | 今日具体候选、任务时长及服务端计算EXP/币；不发布。仅使用已确认主线/能力数值/时间约束/今日完成记录，不读聊天或长期记忆。adjust理由至少2字，需已完成评估/批准主线。 |
-| POST `/api/companion/tasks/:id/decide` | `{action:'approve'或'reject'}` | 10分钟进程内候选。拒绝无写任务，批准调用原issueQuests事务；完成记录/既得奖励保留。重复批准不重发；快照变化/过期/已拒绝409，不存在/其他拥有者404。重启重新申请。 |
-| POST `/api/companion/event` | `{action:'view'或'accept'或'reject'}` | 每账号当地日唯一探索提案，view持久化但不进任务列表；接受后可完成领取15EXP/5币，拒绝不再重抽。已处理不能改决定409，接受需剩余时间预算。无模型调用。 |
-| GET `/api/companion/tasks/scheduled` | 无 | `{items}`：未来未归档排期。 |
-| POST `/api/companion/tasks/reschedule` | `{taskId:UUID,date:'YYYY-MM-DD',reason,confirmation:'确认改期'}` | 原密码会话鉴权下确认具体任务改期；仅无完成历史的system/rescheduled任务，明日至30天内/目标日预算足够。事务归档原实例、新建保留奖励实例，返回`{id,date,title}`；已归档409。结果未知先刷新，旧请求不会复制第二份。 |
 | POST `/api/conversations/delete` | `{revision,requestKey:UUID,all:true}`或`{revision,requestKey,archiveIds:UUID[]}`，二选一 | 删除所选或全部已归档会话的消息，当前generation不删；返回删除数量与新revision。全量跨页，独立记忆保留但断开原消息引用。10分钟/最多512进程内回放，重启旧revision409，不重复扩大删除范围。旧归档requestKey遇墓碑410。 |
 | POST `/api/account/reset/prepare` | `{password,confirmation:'重新觉醒'}` | 原密码与当前活会话验证，返回`{token,expiresAt}`；不清除。5次错误/15分钟限流429；凭据60秒、当前会话绑定、进程内，重开/会话撤销失效。该模块同时拒绝query。 |
 | POST `/api/account/reset/commit` | `{token,confirmation:'重新觉醒'}` | 校验同一活会话，完整事务删除该账号及所有关联业务表/会话，成功`{ok:true}`并清Cookie；失败回滚、凭据可重试，过期/错会话409。模型所有者凭据和运维计费库不删除。 |
 
 删除和重置不由桌宠自由聊天调用；页面均展示明确范围和最终确认，自动验收只用隔离账号。数值面板/扫描/语音不新增评分接口、不随机写真实能力。网页语音仅本机声线，第三方适配未配置，不新增外部文本上传。
-
-## P004 直接输入客户端接口（2026-10-25）
-
-本轮无新增HTTP/业务权限，仍复用下方P004接口。角色preload新增固定`inline(action,payload)`与去事件对象的onChat订阅；主进程`pet:inline-chat`逐次验证角色本地URL/mainFrame，仅state/connect/send/stop/stop-voice，send仍用原严格2000字/requestKey/revision/generation/includeContext契约。历史/语气/归档只在原辅助窗口，内联不能请求任意路由/身份/工具。
-
-两入口共用控制器与一次生成锁，状态带本地generating；generation/delta事件仅用于显示与停止，不作为执行指令。按BrowserWindow归属取消：关闭辅助窗口只取消其请求，不误停角色输入。投影窗preload仅onReply只读文本订阅，最多240字展示/全文提示，无通用IPC/联网。
-
-## P004 白龙对话（2026-10-25）
-
-以下均需原earth_session。桌宠使用独立于提醒的内存会话；只允许固定同源路径，无query参数（400）、跨站Origin/Sec-Fetch-Site拒绝403，写请求仍需JSON，未登录401。没有调用主站system/command，所以不会按关键词发布任务或读取画像/记忆。
-
-- `GET /api/pet/chat/state`：preferences `{generation,revision,personality}`、aiReady、现有模型usage摘要；没有账号、任务、主站消息或密钥。未知用量返回available:false，不阻断AI。
-- `POST /api/pet/chat/stream`：严格body `{requestKey:UUID,text:1..2000字,revision:正整数,generation:非负整数,includeContext:boolean=false,retry:boolean=false}`；拒绝memories/userId/工具等额外字段。NDJSON ready/ping/delta/done/error，done带完整reply。默认模型context仅`text,recentMessages:[]`，单次选择includeContext才附当前generation最近12条pet-user/pet-ai，不包含本条重复用户输入。回答最多12000字，空/超长/中断不保存为完整AI，用户输入保留；每用户同时一条生成，忙409。
-- `POST /api/pet/chat/history`：`{generation,before?:正整数cursor}`，仅白龙来源，分页100条、nextCursor；归档只读，不能越过当前generation。`POST /api/pet/chat/archives`：`{before?:generation}`分页100个归档元数据、nextCursor，不返回其他来源消息。
-- `POST /api/pet/chat/preferences`与`/archive`：复用原preferenceInput/archiveInput和全局revision，三语气/归档规则相同；归档同时开启主站和白龙新generation，保留全部聊天及独立长期记忆。生成期间版本变化使结果失效。没有桌宠记忆读取/提取或任务执行接口。
-
-requestKey在服务本进程按用户/原内容校验，最多512项、非pending保留10分钟。完成重发返回缓存且不重复模型/历史；失败后显式retry复用用户输入并新调用模型。未知/重启/过期retry拒绝409，客户端先查看历史再手动新发；不保证跨服务重启的全局持久幂等，不自动重发。流断开触发AbortSignal；已经交给上游的输入和可能费用不能撤回。provider无chatStream时只能等待其请求结束，界面/持久化仍抑制迟到结果。
-
-`GET /pet-chat-connect`、`/pet-chat-connected`为原密码登录/提示页，严格CSP、无native preload；复用固定登录JS/CSS。成功提示页面不是鉴权，主进程再读state成功才连接。聊天与今日任务两个session/cookie互不复用，断开聊天不启停任务提醒；重启桌宠需本人分别重新连接，登录本身不调用模型。
-
-## P003 今日任务只读投影（2026-10-25）
-
-`GET /api/pet/tasks/today`使用既有earth_session，未登录401；不接受任何query参数（400），跨站Origin/Sec-Fetch-Site拒绝403，Cache-Control:no-store。响应`{today:"YYYY-MM-DD",timezone:"Asia/Shanghai",asOf:"ISO时间",pending:[{id,title}]}`；只取登录账号当地今天明确安排的未完成任务和旧每日任务，排除归档/已有效完成/别日/未安排主支线。最多500项，超过返回413而非静默截断；不读取聊天/记忆/账本，不执行任何业务写入。schema v9不变。
-
-非API固定页面`GET /pet-connect`、`/pet-connected`与`/pet-connect.js`、`/pet-connect.css`提供桌宠原密码连接UI（严格同源CSP、禁止frame）。表单只POST既有`/api/auth/login`，成功后不解析用户详情，清空密码再导航。桌宠使用非persist内存session，网络仅允许这些固定页面、原登录/退出与今日投影，不复用浏览器Cookie，不保存密码/token。`/pet-connected`是完成提示，本身不表示鉴权，主进程必须再成功读取投影才判定连接。退出沿用JSON POST `/api/auth/logout`并清空本会话，不影响其他会话。桌宠重启需重新连接。
-
-更新：2026-10-14。当前契约取自 server/app.ts 与 server/http/；接口前缀 `/api`。当前未使用 `/api/v1`，正式外部客户端接入前建立版本方案。未来接口单独列出，尚不可调用。
 
 ## 1. 通用协议
 
@@ -275,11 +230,9 @@ GET /api/system/state 的 ai 仅含 configured:boolean，不向宿主返回供�
 
 API 和 Vite 静态回退之前拒绝 .data、artifacts、.git 目录和 .env 与 .env.* 文件，含编码和反斜杠路径；拒绝结果 404，异常/过度编码 400。此保护不代替生产反向代理配置。
 
-
 ## M012-01 技能成长模块（2026-10-15，优先于历史记录）
 
 POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 LV10 封印。业务层也校验 0–5 整数（400）、用户存在性（401）、技能 key（404）及前置/后续关系（400）。重复保存同等级返回成功且不变更更新时间；不发放 EXP 或系统币。
-
 
 ## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
 
@@ -287,11 +240,9 @@ POST /api/skills/:key 及 dashboard.skills 结构不变；HTTP 保留认证与 L
 
 断开连接取消上游请求；同用户同时对话拒绝第二次，不重复写用户消息。完整非空回复才保存 system 消息；用户消息在发起时保存，失败/停止后保留。旧 POST /api/system/command 返回 JSON 保持兼容。显式发布今日任务仍走已有发布用例，不由模型自动执行操作。
 
-
 ## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
 
 现有 POST /api/rewards、POST /api/rewards/:id/redeem 和 dashboard 响应结构不变。HTTP 价格为整数 1–100000、名称 trim 后 1–160 字、requestKey 为 UUID；认证及 LV5/CSRF 沿用。领域层也校验名称价格及用户，拒绝空或超过 128 字的请求标识，内部兼容既有非 UUID 标识。相同用户和标识重试不重复扣款；跨商品复用返回 409。
-
 
 ## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
 
@@ -314,7 +265,6 @@ POST /api/system/quests、/api/system/quests/adjust、/api/system/command 的请
 GET /api/dashboard 的 achievements 结构仍为 key/name/description/target/progress/unlocked/unlockedAt；不足 LV3 仍返回 []，界面封印。字段进度表示当前未撤销有效完成，unlocked/首次时间表示永久荣誉，撤销后可出现 progress < target 且 unlocked=true，沿用历史语义。
 
 POST /api/tasks/:id/complete、undo、archive 以及数据导出契约保持。完成重试不重复结算/解锁；解锁失败与任务/账本一起回滚。没有新增成就写接口或客户端荣誉/金额参数；成就刷新为内部端口，不额外发 EXP/系统币。历史未知荣誉仍可在导出追溯。
-
 
 ## M012-08 报表/聚合边界（2026-10-23，优先于历史记录）
 
@@ -360,7 +310,6 @@ Cookie earth_session 继续 HttpOnly、SameSite=Strict、Path=/、7 天，生产
 
 内部新注册补 1–24 字昵称（trim）、10–128 位密码和合法时区校验，未知用户 getUser/createSession 返回 401；已有账号的密码验证不新增最小长度要求。合法历史凭证只读验证、不重编码；损坏存储格式按认证失败处理。未新增改密/重置/恢复接口，不改正式密钥。
 
-
 ## M012/M013 收口契约（2026-10-24）
 
 HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/错误及旧接口保持；手动创建目标/任务继续 403。注册用户、自评、默认奖励、欢迎消息与会话现在同事务，任一失败不留下初始化账号，成功仍 201 + 原 Cookie。评估/复评的观察记录、画像/版本与完成提示同事务，缓存重试不重复发提示。
@@ -368,7 +317,6 @@ HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/�
 新增 GET /api/ready，无需登录：数据库当前版本可查询时 200 `{ "status":"ready", "schemaVersion":5 }`；不可用/需迁移时 503 `{ "status":"not_ready" }`。经过相同安全响应头和 Cache-Control:no-store，不输出账号/数据库路径，不执行写入或全库扫描。GET /api/health 保持原结构。
 
 完整备份/检查/恢复仅本机 CLI，不增加网页备份下载/恢复/密码重设 API；无对应接口可调用。运维审计只记录固定类别、状态、耗时与时间。个人 `/api/export` 仍 version=1，排除密码/会话，不能代替完整恢复。使用与边界见 DEPLOYMENT.md 的 M013 章节。
-
 
 ## A004 授权长期记忆（2026-10-24）
 
@@ -386,7 +334,6 @@ HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/�
 
 现有对话完成后后台从本条宿主消息提出最多3条候选，不扫描旧聊天，失败不影响完整回复；每UTC日最多3次提取，重启计数保留。正常对话、初始/后续评估、任务发布/调整和路线复盘只得到对应用途的未过期已确认项。模型返回后复核授权版本/有效期，变化则拒绝保存本次结果；流式已显示文本可能无法收回。
 
-
 ## A003 智能决策（2026-10-24）
 
 现有会话认证、JSON/同源写请求和no-store保持，以下全部路由要求LV20。服务内部生成前/保存前复核等级，不改宿主等级。模型凭证继续只由所有者管理。
@@ -402,7 +349,6 @@ HTTP 注册按 identity/system/growth 路由分域，认证/CSRF/封印/流式/�
 成功返回{id,decisionId,version,requestKey,input,result,model,createdAt}。result为summary、assumptions、unknowns、每方案advantages/disadvantages/risks/longTermImpact、recommendation{optionId或null,conditions,reason,nextSteps}。每列表1–5条，逐条≤500字；方案ID须与输入恰好对应且排序一致，未知额外行动字段拒绝。未达到结构契约返回502，不保存残版；允许证据不足不推荐。
 
 401未登录、403未达LV20/跨站、400无效请求、404未知案例、409生成重叠/旧版本/复用键冲突、429当前UTC日10个成功分析上限、503模型未连接、502上游失败或结果无效。相同请求成功重试不再请求模型、不增加版本；保存事务内再次检查版本、去重和次数。无AI执行/应用方案/发奖路由，不自动读聊天或记忆；当前本次用户输入会发送到既有模型。
-
 
 ## A005 扫描与明确批准（2026-10-24）
 
@@ -424,13 +370,11 @@ scan输出含summary/limitations和最多5项findings{id,title,observation,refs,
 
 每UTC日最多保存5次扫描和5个候选，失败不计次，不能当作累计费用预算。空窗口400；窗口预筛超过500任务/1000有效完成/500自评413且不截断分析；非法输入400、未知或非本人404、旧版本/重叠/过时409、额度429、模型未连接503或上游/结构异常502。相同请求键和范围重试复用原结果，跨范围复用键409；模型失败不影响任务或原记录。
 
-
 ## A001 费用统计只读接口（2026-10-24，最新）
 
 GET /api/ai/usage：沿用会话认证，未登录401，不受等级限制。provider未启用记录返回{available:false}；读取故障503固定中文提示，无内部路径/SQL。成功返回available/monthKey/timezone=UTC/month/total/monthlyReminderCny/reminderReached/degraded/firstRecordedAt；month与total含calls/estimatedCny/priced/unknown/failed/pending/inputTokens/outputTokens。monthlyReminderCny可null；reminderReached只提醒，不能触发阻断。
 
 费用按请求开始的UTC月份归属，金额为已知项之和，未知不等于0费用；pending也计unknown。接口不返回逐次模型名/地域、提示词、回复、个人内容、凭证或本机路径；不触发外部模型/业务写入。网页没有修改模型配置的API。provider契约增加可选usageSummary，旧mock明确available=false；所有真实json/chat/chatStream复用统一计量。
-
 
 ## 第二阶段A002/A006/A007接口（2026-10-24，最新）
 

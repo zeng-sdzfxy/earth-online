@@ -6,11 +6,7 @@ import { DatabaseSync, backup } from "node:sqlite";
 import { createApp } from "./app.ts";
 import { inspectMigrationState } from "./db/migrations.ts";
 import { createStore } from "./store.ts";
-import {
-  createOwnerProvider,
-  decryptOwnerCredential,
-} from "./system/owner-model.ts";
-import { createChelsieSynthesizer } from "./speech/chelsie.ts";
+import { createOwnerProvider } from "./system/owner-model.ts";
 
 const production =
   process.argv.includes("--production") ||
@@ -58,15 +54,6 @@ const ownerModel = await createOwnerProvider(undefined, {
 });
 const app = createApp(store, {
   aiProvider: ownerModel.provider,
-  speechSynthesizer:
-    existsSync(resolve(".data/owner-model.dpapi")) &&
-    ownerModel.provider.status().region === "beijing"
-      ? createChelsieSynthesizer({
-          model: "qwen3-tts-flash",
-          loadKey: () =>
-            decryptOwnerCredential(resolve(".data/owner-model.dpapi")),
-        })
-      : undefined,
   audit: (event) =>
     appendFileSync(
       resolve(dirname(databasePath), "operations.jsonl"),

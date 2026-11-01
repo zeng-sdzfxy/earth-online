@@ -1,68 +1,17 @@
 # 系统架构与五年以上演进
 
-## UI010 按句同步与去爆音（2026-10-27，开发中）
+## 2026-11-01 当前决定：桌宠全部移除（待人工验收）
 
-LiveReplyVoice按当前requestKey提取前240字符并切最多8段；OnlineSpeech共享ID/取消控制器串行合成、增量排队，renderer按音频时钟ACK当前段，投影显示同步。PCM保留8ms尾样本以平滑真正末端，首次淡入/句末淡出/取消先降增益，AudioContext在角色窗生命周期内复用，退出关闭。
+用户已明确取消当前桌宠，Windows/网页角色、语音、专属聊天/任务连接、试听及Electron依赖均移除；旧接口关闭。正式账号、历史聊天/记忆、已生成任务和奖励保留，schema仍v9。唯一后续重开发依据见[桌宠停用记录](PET_RETIREMENT.md)。以下涉及原桌宠的混合重构内容仅为历史，不代表当前可用或仍待验收。
 
-## UI009 首片播放链路（2026-10-26）
-
-Chelsie synthesizer追加可选AsyncIterable PCM流，同模型通过X-DashScope-SSE输出，不做额外OSS下载。HTTP在首片到达时写同源NDJSON；SpeechBridge增量解析而不arrayBuffer等待全部，OnlineSpeech逐片IPC，preload仅增加audio-pcm/audio-done。沙箱Web Audio按音频时钟连接16-bit LE/24kHz/单声道样本，首次实际时间线播放才ACK，done且所有音源结束才end；取消关上下文、停止所有source和迟到回调。旧Blob路径保持兼容，未扩展网络白名单或账号权限。
-
-## UI008 在线语音（2026-10-26）
-
-`server/speech/chelsie.ts` 隔离固定阿里云端点、只读凭证、安全音频下载/校验；`server/http/speech.ts` 管鉴权、同源、当前文字上限、去重与取消。默认使用基础千雪，不发送不受支持的表达指令。服务端生产 CSP 允许 self/blob 音频，renderer 不持有密钥或签名URL。
-
-网页 `companion/online-voice.ts` 管单播放器、Blob释放、音量、停止和迟到抑制；原生 `speech-bridge.cjs` 使用独立 speech 临时会话，`online-speech.cjs` 管合成/取消，沙箱内 `online-audio.js` 播放并通过严格ACK报告真实生命周期。未连接/失败保留文字，本机语音只作明确选择的离线备选。启动、连接不合成，语音与任务写权限分开；在线语音费用尚未并入聊天用量。
+验证：保留业务229/229通过；最终类型/构建/格式通过，原Three.js体积提示保持。独立3150浏览器11项流程通过，页面/控制台错误0，覆盖无悬浮桌宠、旧入口410、扫描/属性/归档/手机布局/设置及隔离账号重置。证据artifacts/pet-retirement/{tests.log,build-final.log,format.log,browser-final.log}；文档13项/63需求检查通过。
 
 ## UI001–UI007 全息前端与受控操作（2026-10-26）
 
 用户确认保留React19+Three.js。host-panel.ts是九项映射/评语/扫描时序的纯逻辑；HostOverview从现有Dashboard/SystemProfile显示真实身份/账本/荣誉，HologramView管理单次扫描/OrbitControls/减少动画/上下文丢失回退，holographic-scene只管网格/骨架/Shader/符文/粒子与资源释放。holographic-theme覆盖原菜单与面板外观，不改变路由或服务数据结构；旧anatomy原件保留，不为重构删除文件。
 
-companion/Companion是独立网页悬浮任务界面；voice是可替换的本机语音适配器，第三方无配置不联网。server/companion/tasks保管有界10分钟候选，快照/拥有者/主线/预算校验后由原publisher批准执行；local-tasks保管持久随机提案、未来排期与改期事务，旧账本完成规则负责奖励。原生只增加固定网页任务入口、规范尺寸滚轮、置顶与投影同步，不扩大原聊天/提醒session白名单。
 
 ConfirmDialog共享可访问确认、焦点/Escape/忙碌处理；conversation服务拥有归档删除与记忆来源断开，account-reset服务拥有密码/限流/短时会话nonce，store的窄resetAccount复用现有完整事务清除。所有危险写入仍鉴权/同源，不经AI自由文本执行。新功能没有数据库迁移，也不更换凭证/部署设置。
-
-## P004 直接输入与独立回答投影（2026-10-25）
-
-index/inline-renderer在原角色窗下方提供默认可见输入，独立prepare锁防止读取会话状态期间重复提交；Enter显式提交，isComposing/keyCode229不提交，生成中允许编辑新草稿但不排队。初次连接保留输入并要求本人再次发送；单次上下文复位。原chat-window控制器接受请求owner，所有入口共用同一独立聊天session/并发锁/取消/重试，辅助窗口关闭不影响角色owner。主窗口隐藏/退出取消其请求，防迟到声音或幽灵投影。
-
-reply-window是独立透明、不可聚焦、alwaysOnTop且鼠标穿透的本地沙箱窗口，懒创建、隐藏后不补播；reply-layout按屏幕workArea/DIP和规范比例计算右上优先/左上回退/边界钳制，跟随拖动与尺寸变化，不扩大角色透明矩形，也不使用原生回读尺寸累积放大。投影只有只读订阅、严格CSP/禁止导航弹窗，纯textContent；生成/未完成/完整AI/本机提示分开标记。主窗reaction留作屏幕阅读器文本，视觉回答只在上方投影，不恢复旧面板。
-
-流式完整才保存/朗读，长回复保留原始全文用于历史与超长提示，语音/投影前240字；本机点击和只读任务提醒仍用同一投影显示，保存错误仍可见。角色下方输入未增加任何后端任务、记忆、工具能力；3000/3120无需重启。
-
-## P004 白龙对话边界（2026-10-25）
-
-chat-window.cjs管理本地沙箱输入窗、关闭/停止/重开与回调；专用chat-preload只暴露固定act/onEvent，主进程逐次核对chat窗口、本地URL和mainFrame。chat-renderer以textContent呈现模型/历史，禁止HTML解释，CSP禁止renderer联网；窗口只有本人右键/托盘打开，不恢复常驻面板。
-
-ChatBridge复用TaskBridge的固定登录窗口框架，但purpose=chat采用独立非persist session、登录页/验证路径及网络白名单；永不允许任务/记忆/system/command，任务会话白名单没有新增聊天接口。登录页无preload，Cookie不交给本地renderer。主进程流式解析完成标记，失败/取消/关闭/撤回抑制迟到声音与结果；关闭立即重开由窗口closed事件后重建，退出时不重开。朗读仅完整回答前240字，全文留在聊天窗。
-
-server/pet/chat.ts使用最小Store依赖，不调用SystemService.command，不取dashboard/profile/memories/工具；模型只见当前text及单次勾选的当前白龙recentMessages。复用conversations语气/revision/归档、现有BailianProvider用量计量和system_messages历史；chat-repository按pet-user/pet-ai隔离历史/上下文。主站最近上下文排除白龙来源，避免跨用途混入。schema9不迁移，没有第二套聊天文件或账本；主站全部历史/导出/备份保留。
-
-本进程有限时幂等缓存保护重复提交与失败重试；重启未知retry拒绝，不承诺持久全局exactly-once。上游已接收内容/费用不能撤回；非流式provider取消只抑制迟到，不保证停止上游计算。主动提醒保留P003独立时段/冷却/权限，P005更新不在本轮。
-
-## P003 本机语音与最小任务连接（2026-10-25）
-
-motion-model.js纯网格变形同时用于实际WebGL和测试；mesh.js以30fps上限变形立绘，停播/隐藏取消RAF，WebGL不可用回退本地img。renderer仅接收固定语音事件/脱敏状态，不接触任务列表或认证Cookie；语音口型跟随start/end，可取消。固定IPC与主frame/本地URL校验继续存在。
-
-speech.cjs创建隐藏WindowsPowerShell运行固定speech.ps1，System.Speech选择安装的中文声线，纯文本经UTF-8 stdin JSON发送，不经shell/SSML，不访问网络或麦克风。替换/停止会终止旧子进程并忽略迟到事件，失败/静音保留文字。测试通过RenderPath写WAV，正常才输出默认音频设备。
-
-task-bridge.cjs专用非持久Electron session隔离原账号连接，固定127.0.0.1:3000页面/接口白名单、权限全拒、远程页无preload。server/pet/tasks.ts只查最小今日id/title投影，不引入新账本/数据库/凭证。companion.cjs与reminders.cjs管理08–22/小时冷却/日内去重与epoch中断，隐藏/休息/离线/睡眠/撤回的迟到读取不播报；先保存去重元数据，失败关闭主动播报。标题只存在读取/本机气泡与语音内存，不写偏好。
-
-preferences包含motionEnabled/voiceEnabled/remindersEnabled/dnd和lastAt/day/ids，位置与缓存仍独立于业务备份。启动选项固定Electron路径+脚本参数，仅用户主动菜单触发setLoginItemSettings；默认只读状态，无安装/签名/更新服务。以下P001/P002内容是历史边界，当前新增任务单一用途按本节；不扩展聊天/长期记忆或自由AI权限。
-
-## P002 动画/交互边界（2026-10-25）
-
-interaction.js是浏览器与测试共用的纯状态机；单个可取消定时器驱动眨眼/短回应，CSS处理轻微呼吸/姿态，隐藏/减少动画/暂停控制调度，不排队补播。renderer指针捕获与6DIP阈值区分点击/拖动，controls.cjs DragSession只接主进程真实光标，renderer无坐标/任意URL接口；失焦/隐藏/超时结束并投影回工作区。
-
-主进程保持发送主frame/本地URL验证和动作白名单；preload仅固定动作、状态、去掉Electron事件对象的状态/固定命令订阅。原生菜单固定打开正式浏览器路由，身份和等级仍由既有系统裁决，客户端不读取业务详情/聊天/记忆、不复制凭证/账本。preferences.json只存本机动画开关，错误反馈不阻断基础互动，业务schema/API不变。P004另行授权数据/对话，P003提醒与自启动、P005更新未因本轮接入。
-
-## P001 原生桌宠边界（2026-10-25）
-
-新增desktop/pet独立Electron入口，本地静态渲染器通过sandbox/contextIsolation隔离，preload只暴露固定动作和状态；主进程核验发送主frame及本地URL，拒绝任意动作、导航、弹窗和权限请求。只固定轮询127.0.0.1:3000/api/health（超时、无凭证、不跟随重定向），打开浏览器也固定正式入口；不加载远程主站到有preload的窗口。业务API、模型、SQLite、schema v9及各授权服务均未改动。
-
-policy.cjs集中DIP坐标/工作区最近投影、位置文件解码与动作白名单；Windows分数缩放增加边界留量以容纳原生取整。位置与Chromium缓存独立于业务持久化，单实例/托盘/显示器事件/resume由主进程管理。未来P004仍必须复用业务会话与逐用途权限，当前健康状态连接不等于已接入授权业务。设计与官方依据见[ADR002](adr/002-windows-pet.md)。
-
-更新：2026-10-14。区分当前实现与目标架构。需求参见 F059，任务 M012。
 
 ## 1. 技术决策与范围
 
@@ -169,21 +118,17 @@ Vite HMR 复用当前 HTTP server，独立测试服务 3101 不争用默认 2467
 - 单进程限流为初期措施；反向代理会共享来源地址，生产前需明确可信代理与限流设计。
 - 目前没有服务器压力与恢复实测，不能宣称生产就绪。
 
-
 ## M012-01 技能成长模块（2026-10-15，优先于历史记录）
 
 server/skills/service.ts 提供 list/update，独占技能进度读写与前置关系校验；使用现有数据库连接、注入时钟及只读用户查找。update 的检查与写入在 BEGIN IMMEDIATE 事务内完成。server/domain/error.ts 提供共享业务错误，store 继续导出 DomainError 保持导入兼容。store 仍负责组合模块和跨模块导出，不宣称全系统模块化完成。
-
 
 ## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
 
 SystemConsole 的 dashboard 分支独立渲染行动摘要；system/goals/tasks 分别承载能力、主线确认、任务操作。SystemDialogue 负责流接收/打字队列/取消/滚动；responseLines 复用 UTF-8 分片读取。BailianClient.chatStream 读取上游 SSE，SystemService 负责对话并发及最终持久化，Express 将 delta 转发为 NDJSON。上游和浏览器连接均不把凭证传入前端。
 
-
 ## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
 
 新增 server/rewards/service.ts，拥有 reward_items 和 redemptions 的初始化、创建、读取和兑换规则。注入 requireUser、clock、transaction、balance 和 debit 接口，避免直接写账本。createStore 保持组合根和兼容方法，任务发奖/撤销/经济聚合仍在 store 内，后续逐步拆分。
-
 
 ## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
 
@@ -218,7 +163,6 @@ server/achievements/service.ts 的 createAchievements(db,{requireUser,clock}) �
 正常完成在任务模块 BEGIN IMMEDIATE 内先结算账本，再刷新荣誉。成就 SAVEPOINT 嵌入同一连接，不提交外层事务；任一解锁失败会撤销本轮新增荣誉并传播错误，使任务和账本一起回滚。独立内部刷新也以 SAVEPOINT 保证多项解锁原子性；不向 HTTP 开放刷新、任意荣誉或奖励入口。
 
 有效计数沿用 completions.user_id + reversed=0，不过滤已归档任务或过去日期，也不按连续日判定；已解锁记录只保留，不因进度降低删除或覆盖时间。list 只读，不启动补发，不写账本。未知旧成就不会在当前定义列表中展示，但数据库及导出保留。后续继续报表/聚合职责，M012 仍非整体验收完成。
-
 
 ## M012-08 报表/聚合边界（2026-10-23，优先于历史记录）
 
@@ -268,7 +212,6 @@ store.ts 现在负责数据库生命周期、有序迁移、事务和领域模�
 
 本次不代表全部模块已可插拔；App.tsx 仍集中，systemRepository 中评估/天赋/路线等职责与跨模块契约还需复核。下一步 M012-13 明确剩余范围与集成证据，再决定 M012 退出；M013 备份恢复独立后续。
 
-
 ## M012-13 当前边界与剩余范围（2026-10-24，优先于历史记录）
 
 本阶段交付跨模块契约证据与反向依赖修正，不改变 HTTP、schema、奖励、密码或会话规则。DomainError 直接取自 domain/error，store 保留同一类的兼容 re-export；app 与 SystemService 只以 type Store 引用组合接口。新增 AST 导入检查阻止服务端模块通过静态运行时 import 反向加载 store；此检查不等于完整插件依赖解析，也不覆盖动态 import/运行时注入。
@@ -294,7 +237,6 @@ M012-15 按领域注册 HTTP 路由，保留中间件顺序、身份/CSRF/封印
 
 M012-13 满足本阶段自动交付条件，尚未满足以上第 1/2 项完整拆分及人工确认。最终契约收口为 M012-17，随后按原计划进入 M013。完整备份/账户恢复、审计观测是 M013；生产/HTTPS/部署验收是 M015，JSON 导出不能代替可恢复备份。受控第三方插件及禁用隔离属于 X005，当前没有插件运行时，不声称已验证禁用插件。
 
-
 ## M012 收尾与 M013 本地运维边界（2026-10-24，优先于此前待办）
 
 按用户最新指令，之前 M012-14～17 不再作为后续多轮交接，合并本轮收尾。store 仅组合身份/目标/任务/结算/荣誉/自评/投影/导出等端口和数据库事务；system/repository.ts 只接线，实际写入分别在 assessment.ts、talent-repository.ts、routes.ts、messages.ts、scheduling.ts，profile.ts 是只读跨域系统投影。assessment 通过 observations 与消息端口同事务；天赋规则沿用共享定义。SystemService 仅依赖 system/dashboard/issueQuests/approveSystemRoute，不持有整个 Store 写入能力。
@@ -307,7 +249,6 @@ M013 在 server/recovery/service.ts 与 sqlite_snapshot.py 实现一致性快照
 
 运行审计是数据库旁的脱敏 JSONL；管理审计在包/目标的父目录，尚非防篡改集中审计。/api/ready 是只读版本与核心表查询，health 保留原语义；不借此宣称磁盘可写/真实模型/生产可用。恢复写入失败保留现场，无删除/覆盖/自动回滚切换。M014 通过恢复后的真实 HTTP/页面与各模块全面回归收口，M015 暂不实施，下一阶段 AI 与长期记忆。
 
-
 ## A004 记忆边界（2026-10-24）
 
 `server/memory/service.ts`拥有候选/确认/纠正/停用/删除、来源校验、数量限制、到期判断与上下文撤回；store仅组合，`server/http/memory.ts`接现有会话/同源保护。`src/memory/MemoryPanel.tsx`在设置中提供独立管理，系统对话提供入口；不把删除功能按等级封印。
@@ -316,7 +257,6 @@ AIProvider/百炼、流式传输及奖励账本沿用既有实现。SystemServic
 
 当前采用最多40条生效项直接注入，没有嵌入、向量搜索、自动合并冲突或后台事实晋升。授权变化/到期会把旧消息排除出后续模型上下文，界面历史保留；任务/复盘上下文不发送旧AI画像的总结/理由原文，用户已确认的主线与历史数值仍保留。原始问答/当前消息继续是本次功能输入，不能把删除记忆解释为删除所有来源数据。已保存/已批准的结果不会自动重算；相同问卷的既有幂等缓存仍保持。
 
-
 ## A003 智能决策边界（2026-10-24）
 
 `server/decision/contracts.ts`校验输入与模型输出，`repository.ts`拥有版本/归属/事务/幂等/成功次数，`service.ts`串联LV20、模型、结构校验、并发锁和二次权限复核；`http/decision.ts`接线到现有AIProvider，复用百炼90秒超时，不改密钥或协议。store仅组合。模型只获得本次input，不读取历史分析/聊天/长期记忆，不扩大现有授权，输出只用于保存分析而不写任务/账本/主线。
@@ -324,7 +264,6 @@ AIProvider/百炼、流式传输及奖励账本沿用既有实现。SystemServic
 `src/decision/DecisionPage.tsx`在既有导航新增智能决策，封印逻辑沿用FEATURE_LEVELS.decision=20。页面分为条件编辑/私有记录、假设/未知、四维方案比较和条件性建议，支持输入快照/历史版本切换和修改条件重算。移动端表格局部横向滚动，正文不溢出；失败不重置表单，重试键与本次载荷绑定，避免网络丢回包重复生成。
 
 UI明确AI输出/未实时核查/未执行，不提供应用按钮。无实时搜索、加权评分、自动择优、版本差异算法或跨案例记忆；真实质量待人工验收。独立3117预览只加载tests中的UUID合成库和模拟模型，--preview模式显示独立演示标记并预置LV20；生产app不注册夹具控制路由。
-
 
 ## A005 证据扫描与候选批准（2026-10-24）
 
@@ -336,13 +275,11 @@ A004用途新增weakness，原三用途不自动扩大；每次扫描另勾选�
 
 当前仅结构与引用有效性验证，不证明AI语义与证据一致、因果关系或建议正确；无实测耗时/学习时段，不能据计划分钟/完成时间贴标签。原始观察/任务多于窗口上限则拒绝缩窗，不抽样后冒充全量；A001累计费用和A002人格/清理缺口仍保留。
 
-
 ## A001 模型配置与计量边界（2026-10-24）
 
 server/ai/settings.ts负责严格非密钥配置校验/原子替换，server/ai/meter.ts负责独立SQLite用量记录与只读聚合；BailianClient在统一传输入口计量，不散落到决策/扫描/记忆/任务模块。owner-model读取本机配置并沿用原DPAPI凭证，凭证刷新不会重设模型参数。index给费用运维库独立路径，业务store不依赖费用库。
 
 配置错误只禁用AI，任务/历史仍可用；计量失败仅警告、保持AI响应。网页只读费用汇总，本机管理CLI才能改模型/单价。阈值只用于提示，不进行配额预占/停机；既有每天成功次数限制继续原语义。四个既有百炼端点不支持任意URL，防止误发送凭证；可替换同协议模型，不宣称任意厂商/模型已实测兼容。
-
 
 ## 第二阶段剩余模块边界（2026-10-24，最新）
 

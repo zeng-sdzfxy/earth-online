@@ -58,12 +58,12 @@ export function SettingsPage({
         </div>
         <div className="setting-row">
           <div>
-            <h3>AI 与桌宠</h3>
+            <h3>AI 成长系统</h3>
             <p>
-              系统提供能力评估与任务；白龙少女支持对话与本机语音，可从任务面板申请发布和调整。
+              系统提供能力评估、成长对话与任务规划；任务奖励和历史记录统一保存在主系统。
             </p>
           </div>
-          <span className="tag">本机助手</span>
+          <span className="tag">主系统</span>
         </div>
         <div className="setting-row">
           <div>

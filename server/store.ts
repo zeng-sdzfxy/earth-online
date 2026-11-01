@@ -1,8 +1,5 @@
 import { createToolRequests } from "./tool-auth/repository.ts";
 import { resetHost } from "./maintenance.ts";
-import { createCompanionLocal } from "./companion/local-tasks.ts";
-import { createPetTasks } from "./pet/tasks.ts";
-import { createPetChatRepository } from "./pet/chat-repository.ts";
 import { createGrowthReports } from "./growth-report/repository.ts";
 import { createConversations } from "./conversation/service.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -136,15 +133,6 @@ export function createStore(
     message: system.message,
   });
   const store = {
-    companionLocal: createCompanionLocal(db, {
-      requireUser: getUser,
-      clock,
-      today,
-      transaction,
-      profile: system.profile,
-    }),
-    petChat: createPetChatRepository(db, getUser),
-    petTasks: createPetTasks(db, { requireUser: getUser, clock }),
     conversations,
     growthReports,
     toolRequests,

@@ -1,44 +1,14 @@
 # 测试报告与证据
 
-## UI010 按句同步与去爆音（2026-10-27，待人工验收）
+## 2026-11-01 当前决定：桌宠全部移除（待人工验收）
 
-最终343/343业务测试通过，live-voice-tests-final.log；新增6项包括当前首句先于整篇合成/取消丢队列、播放标记切句、240字与最多8段、波形首尾为0且中间保持。旧播放器测试按真实连续时钟验证尾样本保留、取消停止音源、上下文复用及退出关闭。类型构建live-voice-build.log与格式live-voice-format.log通过，原Three.js体积提示保留。
+用户已明确取消当前桌宠，Windows/网页角色、语音、专属聊天/任务连接、试听及Electron依赖均移除；旧接口关闭。正式账号、历史聊天/记忆、已生成任务和奖励保留，schema仍v9。唯一后续重开发依据见[桌宠停用记录](PET_RETIREMENT.md)。以下涉及原桌宠的混合重构内容仅为历史，不代表当前可用或仍待验收。
 
-完整原生123/120项及启动/退出/重启退出0，live-voice-native-verified.log，artifacts/p001/native-1793050309008。新增真实Electron按句控制器→PCM→preload/renderer→音频时钟ACK→气泡链路：第一句在剩余答复尚不存在时已播放并显文，第二句后完成不重复朗读，音频排空再显示完整答复；另验证多次发声不重建AudioContext。使用静音PCM，不冒充用户音箱爆音、真实云端首包或声线质量通过。
+验证：保留业务229/229通过；最终类型/构建/格式通过，原Three.js体积提示保持。独立3150浏览器11项流程通过，页面/控制台错误0，覆盖无悬浮桌宠、旧入口410、扫描/属性/归档/手机布局/设置及隔离账号重置。证据artifacts/pet-retirement/{tests.log,build-final.log,format.log,browser-final.log}；文档13项/63需求检查通过。
 
-失败记录保留：live-voice-native.log旧鼠标注入断言失败；live-voice-native-final.log测试返回构造函数导致Electron结果不能克隆，只改测试返回true后完整通过，未放宽产品断言。原红测live-voice-red.log/live-voice-pop-red.log。文档13必需/63需求与差异检查通过。
+当前正式本地预览3000 PID21616，health ok/systemReady true、ready schema9。本轮开始3000/3120均未运行，未终止既有正式服务；已启动原数据库预览，3150测试夹具验证后关闭。桌宠进程0，专属缓存与Electron目录不存在，已删除1个精确匹配的开机启动项。5个混合产物目录内旧桌宠截图/日志也已清理，无正式登录或测试写业务数据。
 
-实际桌宠从51612重启为54748，正式服务44628/3120=17644保持，未改密码/正式业务数据，无新增真实TTS测试、push或部署。原生临时语音会话需本人重新连接。UI009的整篇完成后合成策略已被用户最新同步要求取代，生成中的完整短句明确未完成；历史保存规则仍由原服务端控制。
-
-## UI009 流式首片验证（2026-10-26，待人工验收）
-
-新红测speech-latency-red.log/native-red.log复现原实现缺少流式输出。初次完整原生在PCM首片start=[]断言失败（speech-latency-native.log），原因是preload旧事件白名单；speech-latency-preload-red.log复现后仅追加audio-pcm/audio-done，未放宽断言。
-
-最终337/337业务测试通过（speech-latency-tests-final.log），其中新增7项验证服务端首片/截断、HTTP逐片flush/缓存/撤销、桥接首片转发、控制器停止抑制迟到、沙箱白名单、音频时钟连续排队与释放。专项speech-latency-focused-final.log。类型/构建通过speech-latency-build.log（原Three.js体积提示保留），格式speech-latency-format.log通过。
-
-完整原生退出0，119/116项及启动/退出/重启通过（speech-latency-native-final.log，artifacts/p001/native-1793028243370）；真实Electron静音PCM首片在done前start，最终片段排空才end，旧Blob与严格ACK保留。文档13必需/63需求和差异检查通过。实际服务44628健康/schema9，桌宠51612可见online/置顶true，3120=17644保持。
-
-未调用真实云端合成或写正式业务数据。模拟/原生证据不代表云端毫秒测量或主观体验验收；文字仍正常流出，完整回答验证后才合成，回答生成与云端首包等待仍存在。
-
-## UI008 在线千雪最终接线验证（2026-10-26，当前）
-
-从77a5ba2开始，本轮330/330业务测试通过，artifacts/chelsie-tests-verified.log；新增20项（固定试听4、后端6、网页播放器2、原生桥接/播放器7、陪伴措辞1）。类型与构建通过chelsie-build-verified.log，保留原Three.js体积提示；格式通过chelsie-format-check.log，差异检查0。没有把模拟调用计为真实模型质量或计费验收。
-
-`python tests/voice_browser.py`最终在全新3152内存夹具通过6项：在线默认/启动不合成、真实Blob音频元素与气泡、音量、停止/迟到抑制、错误不机械回退、390手机无横溢。pageErrors=[]/realSynthesisCalls0，chelsie-browser-final.log及chelsie-browser-result.json，截图chelsie-browser-{desktop,mobile}.png。一次复跑误用仍保留fail=true/calls>0的旧夹具而启动计数断言失败，重建夹具后通过，未放宽业务断言。
-
-原生新增与相关旧测试26/26；真实Electron静音PCM与严格ACK专项2/2通过。最终完整回归 `npm run pet:full-smoke` 退出0，首次117项、重启114项通过，日志 artifacts/chelsie-native-recheck.log，目录 artifacts/p001/native-1793027484251。初期置顶环境失败、音频专项提前创建隐藏投影导致窗口数失败、旧问候称谓断言失败均保留记录；已将专项放到原前置检查后、统一宿主称谓。一次原生鼠标注入未触发旧点击断言（chelsie-native-complete.log），保留严格断言复测后通过，未以放宽断言替代验证。音色质量仍待本人体验。
-
-真实调用证据：原三次固定尝试0通过校验，首版诊断过粗无法确定根因；追加唯一qwen3-tts-instruct-flash试验HTTP404/InvalidParameter、无音频，记录voice-audition/2026-10-26-chelsie-one/result.json。只读模型列表200，仅可见基础flash/realtime；实际实现默认基础flash/Chelsie，不发送无效指令，状态expressionControl=false。没有额外固定合成，费用未知，用户已批准运行期当前朗读文字用途。未实际认证基础声线听感，不假报温柔/活泼调音成功。
-
-正式服务32296/schema9/health ready、语音登录页200；真实桌宠38592可见/原偏好保留。无正式账号登录/测试写入、无密钥修改、push或部署。重启时曾因自动审批额度故障未执行，用户继续后成功。下一步本人连接并体验，实际状态与提交以HANDOFF和本轮工具为准。
-
-## UI008 试听与失败记录（2026-10-26，开发中）
-
-新增 `tests/voice-audition.test.ts`：缺模块红测后3项绿，HTTP200业务失败用例先红后绿，最终4/4；覆盖固定三文案、单请求不重试、音频下载不带Bearer/记录无签名URL、失败/无效WAV/非法host拒绝。`npm run check`通过。本轮不重跑上轮310业务/14浏览器/原生115与112，原数字仍为77a5ba2历史证据。
-
-获准实际3次尝试，`artifacts/voice-audition/2026-10-26-three-samples/result.json`记录attemptedCalls3/completed0/livePetChangedfalse，voice-audition-run.log未含密钥/签名URL。由于首版诊断过粗，无法确定准确失败环节；没有真实样片/准确费用证据，不能报成功或0元。之后未追加合成，仅公共无鉴权GET查连通，官方Cherry WAV793004字节/16.52秒可解析；补安全分类与HTTP200错误识别不代表线上根因已修复。
-
-3151官方播放器由真实浏览器验证3音频readyState4、16.52/13.8/17.78秒、静音播放互斥、390无横溢、pageErrors=[]、additionalSynthesisCalls0；证据artifacts/voice-audition-player-result.json及voice-audition-page.png。音频来自官方公开页面，非本次生成，未下载后冒充样片。运行中的桌宠与正式数据不改；风格/自然度等待本人听选。格式/文档与本地提交以本轮最后工具记录为准。
+红测retired-features-red.log复现旧GET /pet-connect返回200而非410；实现后对旧连接/资源及pet/companion/speech接口所有GET/POST验证410、不建Cookie，隔离exportData前后完全一致。旧桌宠专属测试随功能删除，229是剩余有效业务测试加新增停用回归，不与历史343直接比较或冒称历史全部重跑。
 
 ## UI001–UI007 最终验证（2026-10-26）
 
@@ -47,7 +17,6 @@
 - `npm test`：310/310，通过；artifacts/ui-refactor-tests-final.log。新增九项映射/空值/证据/扫描时序4、归档删除6、重置领域5+HTTP1、桌宠候选4、本机语音2、随机/改期4、原生控制1，共27项，相对283基线增加27。
 - `npm run build`：类型与生产构建通过，artifacts/ui-refactor-build-final.log；Three.js原有大于500kB分包提示保留，不称性能验收。最后仅独立预览fixture增加身份横幅，与业务/构建包无关。
 - `python tests/ui_refactor_browser.py`：14项通过，artifacts/ui-refactor-browser-verified.log和ui-refactor/browser-result.json，pageErrors=[]、consoleErrors=[]。真实Playwright浏览器+3150独立数据库/模拟模型：九项与真实字段、原评估依据、扫描重入、随机接受、重复完成只发一次、候选取消/批准、未来改期、单条取消/删除/详情清空、批量/全部删除、390手机无横溢、减少动画、WebGL失败保留数值、隔离账号取消重置再确认清除回新建入口。
-- `npm run pet:full-smoke`：最终首次115/独立重启112，通过；artifacts/ui-refactor-native-final.log与artifacts/p001/native-1792982893835/{first,restore}.json。保留原P004输入/投影/任务提醒/语音/位置等回归，新增真实置顶、滚轮renderer→IPC→规范尺寸、固定鉴权网页任务入口；置顶同步回答投影。原生任务操作打开网页面板，不把主站Cookie/任务写权限给原聊天renderer。
 - `npm run format:check`通过，artifacts/ui-refactor-format-check.log；`node scripts/check-docs.mjs`通过13份必需文档、63项覆盖与本地链接；Python AST通过；默认项目换行配置下`git diff --check`退出0，artifacts/ui-refactor-diff-check.log。一次临时禁用autocrlf的检查将现有CRLF误判尾空格，未改仓库配置或批量重写文件，按项目默认配置复核通过。下方中间测试与失败保留，不代替本节最终结果。
 
 失败链：host-panel先缺模块红测再4项绿；companion-local先缺服务、后次日预算Missing expected exception红测，修复后4项绿；pet-extra-controls先缺stepScale红测再绿。浏览器首次扫描class冲突，修为scan-phase；后续失败是alertdialog/精确按钮/新增提示checkbox的选择器歧义，修正为实际可访问角色和标签后全部通过。原生首次点击偶发idle，第二轮旧偏好白名单缺alwaysOnTop；补实际缩放坐标与有界状态等待、更新新增字段契约，并新增窗口级检查后最终115/112。没有把失败输出换成假通过，也未把合成模型当真实语义验收。
@@ -62,35 +31,11 @@
 
 范围为 [UI001 设计](FRONTEND_REFACTOR.md)，尚无新功能实现；历史 283 项/原生112与109项不是本轮重跑结果。`node scripts/check-docs.mjs` 已退出 0：13 份必需文档、63 项需求覆盖和本地链接通过；`git diff --check` 已退出 0。框架选择待回复，未运行新界面的类型/构建/业务/浏览器/原生测试，不声称视觉或功能验收通过。
 
-## P004 直接输入与全息回答（2026-10-25，最新）
-
-从fa0263b干净恢复，先核对全部必需文档/Git/3000/3120。新增8项：pet-reply-layout 3（右上优先/靠右翻左、负坐标/多屏DIP/小工作区、200次规范尺寸不累积）、pet-inline-chat 4（无需辅助窗可完成、owner关闭与迟到抑制、跨入口单次锁/真实生命周期、固定IPC不能扩大权限）、pet-inline-view 1（执行实际客户端脚本，模拟元数据延迟，Escape后不能发AI且保留草稿）。layout-red缺模块、owner-red四项失败后实现；cancel-prepare-red模型调用1本应0，增加发送epoch失效后green调用0。最终283/283（tests-verified.log），类型/构建/格式通过，旧Three.js体积提示保留。没有业务API/数据库/模型配置变更。
-
-原生pet:smoke首次61/重启64，native-first.log；首次完整native-full-first.log111/108。随后加强实际键盘验证的native-final.log失败，Contextual inline answer missing：只靠默认表单行为没有从Return事件提交；补明确keydown处理，组合态/isComposing或229不提交后，native-enter.log最终112/109通过。不是把失败换成脚本提交掩盖。真实IME选词仍须本人确认，未冒称物理手工验收。
-
-最终增加预发送取消修复后native-verified.log仍112/109通过，证据artifacts/p001/native-1792935028752/{first,restore}.json；inline-input/reply-right/reply-left/reply-projection截图已查看。覆盖初次原密码合成登录保留草稿不补发、无强制辅助窗、快速两次提交仅1次模型、严格输入焦点保持、真实Return事件、单次上下文复位、右上/左上钳制、只读投影API/纯文本防HTML、关闭历史不误停角色owner、停止/隐藏不补播；原P003提醒、SAPI合成WAV、尺寸/拖动/位置/故障恢复、沙箱和跨进程偏好均保留。投影不可聚焦、鼠标穿透使用原生配置验证；多屏其他DPI仍单位模拟，不当作物理实测。
-
-本轮所有AI为3140独立合成夹具，无新增真实模型调用、图像生成或正式登录/测试写入。P004原1次真实模型证据保持历史身份，未称重跑/质量或账单验收。实际预览改默认角色+输入，不打开辅助聊天窗；3000/3120原服务不重启、schema9及全部账号/密码/等级/聊天/记忆/历史/密钥保留。实际PID/清理/最终提交见PROGRESS最新节；待人工验收，无push部署。
-
-## P004 白龙真实对话（2026-10-25，最新）
-
-基线3417b82/Git干净，先读AGENTS/交接及必需文档。新增15项：pet-chat 9（默认最小text/空上下文、命令无业务执行、仅当前白龙上下文与归档历史、幂等/标识冲突、取消保留用户输入/显式重试、语气/归档竞态失效、额外权限/未知retry/旧revision拒绝、三语气与超长、并发与过期、105条分页），pet-chat-bridge 4（独立session网络白名单、断开迟到读取、缺done不能完成、输入限界），pet-chat-http 1（auth/Origin/query/严格body/幂等/流式done/归档历史/登录页），pet-chat-view 1（未知价不显示零，已知估算与提醒标注）。最终275/275（artifacts/p004/tests-verified.log），类型/生产构建build-verified.log与format-verified.log通过；保留既有Three.js体积提示。
-
-红测与修复：service-red、bridge-red缺模块；service-first/http-first/bridge-first通过。native-first关闭后立即重开命中了旧窗口closing状态，末尾null.close失败；真实窗口管理增加closing/reopen/disposed机制，closed后才重建，native-second首次92/重启89通过。layout-red发现520×720发送按钮bottom748.375超出视口，改flex历史滚动区/输入固定，并清理归档后不相关的live片段；layout-verified两组520/390通过，含长片段/错误状态、无横向溢出/发送可见、pageErrors=[]。版式脚本使用stub桥接，不替代原生真实IPC/HTTP。usage-view-red先缺模块，提取同一实际显示函数，补无已知计价时费用待确认，275项全量通过。
-
-最终npm run pet:full-smoke首次94项/独立重启91项（native-final.log；artifacts/p001/native-1792914968924/{first,restore}.json、chat-history/chat-narrow图）。覆盖真实原密码合成登录、独立非persist会话/无远程preload、发送主frame隔离、登录不调用模型、最小与单次上下文、流式显示/完整才朗读、HTML纯文本、失败手动重试不重复用户消息、停止/关闭抑制迟到AI、语气/确认归档/旧历史只读、关闭立即重开无重放、窄原生窗口布局；原P003提醒、四档大小/120次拖动/透明/托盘/位置/偏好写失败/语音WAV/沙箱回归保留。最终主界面仍无常驻面板。原生截图和最终窄版浏览器截图已查看，程序化输入不代替本人实际操作。
-
-真实模型仅执行tests/pet_chat_real.ts一次：独立artifacts/p004/real-22255a6f-3e58-46a8-b024-dea6bc521483/synthetic.sqlite与usage.sqlite，复用现有密钥只读加载，无正式数据库。real.log/result.json记录1次调用/11段/完整30字、两条历史，unknown=1/priced=0；无记忆提取或其他AI调用，不作为语义质量/账单准确度验收。测试用SAPI写WAV未播放扬声器，音色仍待本人。
-
-最后仅CLI --chat用于打开真实输入窗，并检查可运行预览；默认启动仍只有角色。正式3000使用原库重启新路由、health ok/systemReady true/ready schema9/initialized true，连接页200、未登录chat/state401；3120原模拟保留。新桌宠37380已打开「和白龙少女聊天」，PID/日志在artifacts/p004，正式PID47036；没有正式登录/造数据/改密钥。清理本轮独立临时库与已退出native缓存/重复WAV，保留必要usage/日志/截图/原件和有效预览，清单与提交见PROGRESS顶部。A001–A007及桌宠仍待人工验收，P005未交付，无push/部署。
-
 ## 移除常驻面板（2026-10-25，最新）
 
 从7eff7b6干净恢复，用户截图明确要求移除下方整块控制区。先调整原生断言：待机section/nav/button数量0且气泡hidden，red.log实际controls=8/bubbleHidden=false失败。随后移除面板DOM及按钮事件/状态绑定，保留不可见状态文本用于错误/离线契约验证；角色占窗口，临时气泡独立叠放，不占常驻面板位置。大小、语音、任务连接等继续固定原生菜单，不改权限/API/业务数据库。
 
 artifacts/pet-minimal/native-first.log首次60项/独立重启63项通过，artifacts/p001/native-1792912833116/{first,restore}.json与idle/speaking/size截图留证，idle/speaking已查看。覆盖无常驻控件、清除气泡立即隐藏、静音文字8.2秒后已隐藏，以及四档大小、120次拖动不增长、菜单/快捷键、语音口型/离线/偏好故障/独立重启与隔离安全。窗口仍透明；说话气泡小于原面板，待机完全消失。renderer语法/格式/diff和文档检查通过；本轮界面反馈未重复260项业务测试/构建或历史任务夹具，相关历史通过保持历史身份。
-
-实际桌宠替换、临时文件清理和提交见PROGRESS顶部。3000/3120保留不重启，未读取/写入正式业务数据、未修改密码/模型密钥、未调用模型/注册启动项、无push/部署。临时任务会话随桌宠重启需原密码重新连接。实际桌面体验仍待本人验收。
 
 ## 拖动不放大与四档大小（2026-10-25，最新）
 
@@ -101,52 +46,6 @@ tests/pet-size.test.ts先缺模块失败（red.log），实现后3/3（green.log
 原生native-red.log：120次拖动从261×441至380×560失败，已复现原bug；native-first.log修复后260/261的正常舍入被过严相等断言拒绝，改为相对设定尺寸±1DIP（不允许累计）。native-second.log首次57项/独立重启60项通过；artifacts/p001/native-1792911871429/{first,restore}.json记录120次移动/四档尺寸和内容zoom/控件无裁切/125%重启保存，以及原语音、动态、隔离、位置与故障回归。本轮pet:smoke未启用3140任务夹具，不把历史full-smoke61/57说成本轮重跑。size-75/150截图已查看。
 
 未调用模型/生成素材/改启动项，未重启3000/3120、未登录或写正式业务库。尺寸只保存在本机pet偏好；正式桌宠替换后临时任务连接需本人重连。截图/日志/必要WAV保留，临时缓存按精确目标清理。真实鼠标手工/多屏不同物理DPI仍待人工验收。最终预览/清理/文档与本地提交见PROGRESS顶部。
-
-## P003 语音/提醒与动态反馈（2026-10-25，最新）
-
-从ba4d4cc干净恢复，新增26项测试：pet-tasks 3（今日/当地日期/只读HTTP）、pet-reminders 7（窗口/冷却/去重/新鲜度/抑制）、pet-motion 2（共用真实网格算法/停播/边界）、pet-speech 5（stdin/取消/故障/静音/已结束气泡清理）、pet-companion 6（异步撤回/保存失败/唤醒/空任务）、pet-bridge 3（退出/关闭与迟到读取）。最终npm test 257/257，tests-final.log；build-final.log类型及构建通过，原有Three.js体积提示仍在。
-
-首败保留：red.log缺模块；core-first.log文案今日/今天断言差异后统一；companion-first.log过度间隔重置阻止正常每小时提醒，改由真实suspend/resume显式重置；speech-clear-red.log结束后气泡无法清理，保留lastId修复；bridge-red.log断开/关闭期间旧响应仍能恢复连接，加入generation失效。对应core-verified、companion-verified、speech-clear-green、bridge-verified、logic-verified通过。build-first.log合成provider缺source类型，补test来源后最终构建通过。
-
-原生npm run pet:full-smoke通过首次61项/重启57项（native-first.log；artifacts/p001/native-1792910137891/{first,restore}.json）。验证真实mesh帧变化/焦点无外框、动作与口型/语音事件、真实SAPI合成、静音文字、非持久会话登录/最小投影、启动不补播、任务完成后挑下一项、免打扰/休息/唤醒冷却/日内去重/独立重启、断开401；开机启动API用stub断言2次固定path/args切换，没有改注册表/实际启动项。保留P001/P002透明/托盘/恢复/沙箱/IPC/路由/偏好写失败检查。speaking/greet截图已查看，voice-verified.wav实测22.05kHz单声道19.69秒、PCM峰值4428，测试写文件未播放音箱，不能称听感已验收。
-
-tests/pet_connect_browser.py在3140独立合成库验证桌面700×700/手机390×844：仅原密码登录、错误密码、成功连接、投影只有规定字段、范围参数400、退出后401、无横向溢出、pageerror=[]/外部请求0。browser.log首败是测试退出请求缺JSON头，现有415保护正确拒绝；补测试Content-Type后browser-verified.log及browser-result.json两组通过，connect-mobile.png已查看。没有改生产退出规则。辅助with_server退出遗漏tsx子进程，随后核对命令/端口后清理本轮夹具。
-
-未重复历史17组完整浏览器回归，本轮跑新连接页两组与全量257测试。所有注册/完成/时钟变化发生在artifacts独立库；正式仅health/ready/auth-status和未登录投影保护核验。正式3000原库重启加载路由，schema9/initialized true；3120保留。未修改正式账号/密码/等级/记忆/历史/模型密钥，无业务模型调用。一次内置imagegen口型编辑，提示词/来源见ADR002。Windows UI工具历史helper初始化失败仍不作为物理人工证据；实际听感/开机/多屏/真实睡眠和长期资源待人工验收。格式/文档/清理及提交收口见PROGRESS顶部。
-
-## P002 动态/交互（2026-10-25，最新）
-
-起点1eeeefc/Git干净，读交接与必需文档，正式3000/模拟3120及原静态预览16476在运行。新增tests/pet-interaction.test.ts十项：自动眨眼返回、旧deadline中断、拖动不点击/保留休息、暂停/系统减少动画、隐藏不补播、取消/非法动作、原生光标差/阈值、拖动超时/取消/非法点、偏好严格解码和固定路由。red.log缺模块首败，随后10项及连同位置19/19通过，最终全量231/231（artifacts/p002/tests-first.log），类型/构建build-first.log与format-verified.log通过，旧Three.js体积提示保留。
-
-原生最终首次39项/独立重启41项通过（native-isolated.log；artifacts/p001/native-1792906821726/first.json、restore.json，idle/greet/rest/paused-interaction.png已查看）。真实渲染像素随动画变化、真实5秒眨眼/180ms恢复、表情PNG完整decode、点击和键盘、休息中断、暂停/隐藏/恢复、系统减少动画窗口媒体模拟、原生右键/Shift+F10菜单、6条菜单固定URL（拦截浏览器打开调用）、偏好新进程保持/写故障可见及恢复，原有透明/托盘/位置/沙箱/IPC白名单/弹窗拒绝与console error=[]均通过。拖动由光标夹具驱动实际窗口，未声称物理手工拖动验收。
-
-首败如实保留：native-first.log休息状态异常未独立确定原因；native-diagnostic.log拖动测试在边缘，真实恢复正确钳制导致位移断言失败，改为屏幕内夹具。native-verified.log眨眼等待失败时诊断记录测试步骤外的真实指针输入/拖动，重置了待机时间；测试窗口专用鼠标穿透与等待不抢焦点后最终通过，正常预览保持可交互。未修改状态机掩盖输入干扰；Windows UI工具本轮仍helper初始化失败，不能把程序化原生事件写成物理手工体验。
-
-本轮两次内置imagegen编辑原立绘，新增闭眼/招手PNG，均1024×1536RGBA，原件与原立绘保留；提示词在ADR002。Pillow只读检查透明通道，无图像编辑。主业务Web/API/schema v9与所有正式账号/密码/等级/记忆/历史/密钥未改，未调用业务AI、不push/部署、不整库哈希或旧checkout比较。未重复原17组浏览器回归，历史结果保持历史身份；新菜单不携身份/令牌、不绕过现有封印。最终预览/文档/清理和提交结果见PROGRESS最新节。
-
-## P001 白龙少女外观反馈（2026-10-25，最新）
-
-从11c4576干净工作区恢复，只改静态外观/窗口尺寸与相关验证，不扩P002/P004能力。先将位置测试改为260×440DIP验收，4项失败（artifacts/p001-visual/size-red.log），再调整policy/HTML/CSS/资源与拖动文案，9项通过（size-green.log）；旧业务断言未降低。
-
-内置imagegen生成白龙成年女性全身图，复制进desktop/pet/assets/white-dragon-v1.png，保留生成原件；Pillow只读取检查RGBA/1024×1536/alpha含0，未用于编辑。原图有真实透明通道，最终原生截图也验证透明/可见像素。参考只用于识别常见白龙娘方向，未确认具体抖音视频，不把生成图说成原版或Live2D。
-
-全量221/221、build-verified.log/format-verified.log通过，原Three.js体积提示仍在。原生首次20项/独立重启21项（native-first.log，artifacts/p001/native-1792905221321/{first,restore}.json、pet.png）通过；新增本地图decode/自然尺寸/角色与控制区无裁切遮挡断言，原透明、托盘、重复启动、工作区边界、位置写失败/恢复、离线/权限检查保留。截图已实际查看；仍只有单屏150%真机，物理多屏/休眠/鼠标级操作未补验。
-
-核对原桌宠主PID40868后替换为白龙预览，最新PID/log在artifacts/p001-visual，旧缓存/位置文件保留。正式3000/3120未重启，无业务数据库/schema/API/账号/密钥改动，无业务模型调用、push或部署。图片生成使用内置图像工具，不等同于正式业务AI连通/费用验证。文档/清理/提交结果见PROGRESS最新节。
-
-## P001 Windows 原生载体（2026-10-25，最新）
-
-起点1e26a05、工作区初始干净；读取交接与必需文档，3000/3120和正式health/ready v9确认。新增tests/pet.test.ts九项：主屏任务栏/负坐标副屏/屏幕移除及间隙/100–200%合成DPI不重复缩放/小屏损坏文件/位置版本及数值边界/服务状态/动作白名单/原生DPI取整留量。首败red.log缺模块；原生发现288→289DIP后dpi-red.log新增失败，再修实现。最终221/221见artifacts/p001/tests-verified.log；未降低原业务测试断言，不运行正式数据测试。
-
-`npm run pet:smoke`真实Electron首次19项/新进程重启20项通过：native-final.log，native-1792902898695/first.json、restore.json、pet.png。Windows真实单屏workArea=1707×1019DIP、scaleFactor=1.5；透明alpha和可见像素、置顶/固定尺寸、沙箱/Node隔离/固定IPC、真实托盘创建/菜单回调、隐藏/恢复、重复启动只恢复原窗口、独立位置文件/重启恢复/写故障提示恢复、离线和模型不可用区分/实际loopback健康恢复、弹窗拒绝、console error=[]。截图已实际查看，未用进程存在代替渲染证据。
-
-首轮native-second.log是getBackgroundColor返回六位RGB导致测试断言失败，未通过该getter冒充alpha验证；native-third/diagnostic.log定位本机150%下窗口实际height=289而工作区边缘算法按288，先补失败测试再加2DIP留量，native-dpi.log与最终通过。禁止的exec动作拒绝为预期错误，不能将该审计错误当业务异常。显示器变化/resume通过事件注入，负坐标及其他DPI为合成数据，未声称物理多屏/真实睡眠/鼠标拖动实测通过。
-
-Node默认运行时下载器卡在零字节，停止核实身份的本轮下载进程；PowerShell/curl整包下载超时留部分文件。分段命令第一次被自动审核服务额度限制而未执行；用户继续后才完成相同官方GitHub运行时分段合并及包内SHA256校验（ae53887a23bb640369c93dbd38c408a2af5c0deb86f2fa76c6c244cb444b7f47）。未降低TLS/关闭证书验证或替换未知来源二进制。native-first.log保留初次下载失败。Windows UI工具重试/重置后及备用通道均因helper初始化失败，鼠标级UI检查未完成。
-
-类型构建build.log、最终format-verified.log通过；Three.js522.51kB原提示保留。本轮不改Web/API/SQLite/schema，因此未重复原17组浏览器回归；其上一轮通过仍为历史证据。新增Electron45.0.0精确锁定；audit.json的既有body-parser/zod两项high保留，未自动跨主版本升级，不把本轮当生产安全认证。最终文档/build/清理与预览只读结果见PROGRESS最新记录。不调用真实模型，不发送正式聊天/记忆，不改账号/密码/等级/密钥，不push/部署、不整库哈希或旧checkout比较。
-
-更新：2026-10-14。此文档记录实际运行，不将测试计划视为通过。
 
 ## 1. 环境
 
@@ -267,7 +166,6 @@ R008 验证证据：
 - artifacts/r008-model-check.json：真实最小连接成功，不传宿主资料；r008-reset.json 与 r008-reset-verification.json：一次清理回执；r008-final-state.json：原账号不存在、新账号数 1、完整性 ok、五个私有 URL 404。
 - 自动音频验证不代替实体扬声器、听感与音量舒适度验收；模拟问卷不证明真实模型质量。旧报告的测试数字为历史版本。
 
-
 ## M012-01 技能成长模块（2026-10-15，优先于历史记录）
 
 - 新增 tests/skills.test.ts：初次 2 项失败、1 项通过；业务校验实现后 3 项通过，追加 HTTP 测试后 4/4 通过。
@@ -275,7 +173,6 @@ R008 验证证据：
 - python tests/skills_browser.py：6 项通过（前置封印、解锁、保存、后续约束、刷新持久化、手机布局）；pageErrors=[]，截图与结果在 artifacts/skills-browser。使用 3102 独立内存库，无真实模型请求。
 - 正式库重启前后 23 表哈希一致，1 用户，完整性 ok；3000 /api/health 返回 status=ok、systemReady=true。
 - 构建保留 Hologram 567.29 kB 提示；本次未重跑与技能无关的全部觉醒浏览器场景。用户技能操作验收尚待确认。
-
 
 ## R009 全息登录与入口辨识（2026-10-15，优先于历史记录）
 
@@ -286,7 +183,6 @@ R008 验证证据：
 - 正式 /api/health status=ok、systemReady=true；23 表哈希未变化，账号数 1，完整性 ok。
 - Three.js 共享包 522.51 kB（gzip 130.83 kB）仍有体积提示；低端设备帧率及用户正式密码登录未由自动测试验证。
 
-
 ## R010 页面职责与流式对话（2026-10-15，优先于历史记录）
 
 - npm test：35/35，通过原 31 项及新增 4 项流式测试；npm run build（含类型检查）、npm run format:check 通过。
@@ -296,7 +192,6 @@ R008 验证证据：
 - 正式预览健康成功；23 表哈希一致，账号数 1，完整性 ok；未使用正式账号或真实模型做自动对话请求。
 - Three.js 公共块 522.51 kB 体积提示仍存在；真实首字延迟、用户主观打字体验待确认。
 
-
 ## M012-02 奖励兑换模块（2026-10-15，优先于历史记录）
 
 - 新增 tests/rewards.test.ts：先运行 2/4 失败，再实现领域校验后 4/4 通过；追加 HTTP 后新增 5 项通过。
@@ -305,7 +200,6 @@ R008 验证证据：
 - python tests/rewards_browser.py：7 项通过（LV5 商店、添加、兑换扣款、单条历史、余额不足禁用、刷新、手机布局）；pageErrors=[]。截图/结果在 artifacts/rewards-browser，独立 3104 内存库，正式账户未参与。手机截图已目视检查。
 - 正式 3000 健康成功，systemReady=true；重启前后 23 表哈希一致、账号数 1、完整性 ok。
 - 本次未重跑所有觉醒/流式浏览器场景；原业务自动测试已回归。Three.js 522.51 kB（gzip 130.83 kB）体积提示保留。
-
 
 ## M012-03 任务生命周期模块（2026-10-15，优先于历史记录）
 
@@ -364,7 +258,6 @@ R008 验证证据：
 - 未重跑全部独立觉醒/商城/流式浏览器脚本；未以真实模型或正式任务做自动验收。人工体验、真实模型质量、完整恢复及生产检查仍待完成。
 
 正式预览已于 2026-10-23 恢复：http://127.0.0.1:3000/#achievements（LV3 解锁），health status=ok、systemReady=true。启动前后即时只读快照 23 张表哈希一致、账号 1、完整性 ok，证据 artifacts/m012-07/data-before.json / data-after.json。正式登录页只读检查 pageErrors=[]、失败资源响应=[]（formal-ui.json / formal-login.png），未登录或提交正式业务操作。原每日调度继续按既有规则运行，可正常追加当天业务记录。3101/3105 本次测试进程已核对身份后停止，测试库及缓存保留。
-
 
 ## M012-08 报表/聚合边界（2026-10-23，优先于历史记录）
 
@@ -443,7 +336,6 @@ M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册�
 
 正式预览已恢复并加载本次后端：http://127.0.0.1:3000/#settings。health status=ok、systemReady=true，auth/status 确认已有宿主；登录页只读检查页面异常和失败响应均为空。未登录或操作正式账号，未重建账号/改密码/撤销正式会话。依用户要求，本轮不做整库哈希或旧版本对比。
 
-
 ## M012-13 执行中记录（2026-10-24）
 
 恢复基线 674b9f3、工作区干净、正式 3000 正在运行。默认 PowerShell/Node 工具初始化失败，经受控权限执行可用；.Codex/skills 与 Skill 工具缺失，依 AGENTS 回退使用常规先测试流程及 webapp-testing 文件技能，无下载技能。
@@ -453,7 +345,6 @@ M012-12 已实现，待人工验收；M012 整体仍开发中。单用户注册�
 新增 tests/module-contracts.test.ts：真实 HTTP 初始化→评估→觉醒→确认路线→发布→完成/重试→撤销/重做→反馈/目标完成→下载→重开/会话恢复；核对账本/荣誉/自评/默认奖励/批次/历史与奖励不串用。合成触发器使成就写入失败，HTTP 500 脱敏且任务/账本/荣誉整体回滚，解除故障后两次重试只结算一次。未登录/跨站/封印/未知对象拒绝不写业务数据、不额外调用模型。重开后用写入拒绝触发器验证 dashboard 组合和导出只读。AST 检查仅覆盖服务端静态 import 和 DomainError 同一性，不声称完整插件依赖验证。
 
 所有新增数据库在 artifacts/m012-13 UUID 路径，模型为内存模拟；未加载正式密钥或正式登录，未做整库哈希/旧版比较。剩余职责/退出条件已写 ARCHITECTURE 和 PLAN，M012 整体开发中，M013 待开始。
-
 
 ## M012-13 最终交付（2026-10-24，优先于历史记录）
 
@@ -466,13 +357,11 @@ M012-13 模块契约集成验证与剩余范围复核已实现，待人工验收
 - 账号、密码、等级与历史没有被本阶段业务测试操作；原每日调度继续依既有规则运行。未清空/重复注册正式账号、改密钥、push 或部署；无整库哈希/旧版比较，不宣称本轮有正式数据逐项对账证据。
 - 完整职责矩阵及 M012 退出条件见 ARCHITECTURE.md；下一 M012-14 处理系统仓库生命周期，随后 HTTP/前端分域与最终复核。M012 仍开发中，M013 恢复/审计观测待开始；真实模型质量、人工验收、生产/HTTPS、低端设备性能未完成。
 
-
 ## M012/M013/M014 本轮连续收口（2026-10-24，优先于历史拆分）
 
 测试设计/首败与实际修正见 PROGRESS 同标题，证据目录 artifacts/mvp-closeout。M012 覆盖注册欢迎/会话故障整体验证、评估/复评提示与观察同事务，保留原依赖/幂等/版本/错误测试；M013 覆盖 WAL 一致性、原密码/会话/全部导出历史恢复、加密内容不含测试明文、错误密码/认证篡改/截断/未来版本/外键损坏/目标冲突/弱密码/缺源拒绝、无误建源库及只读探针。M014 覆盖真实管理 CLI stdin密码、备份/检查/恢复审计、恢复后真实 HTTP 登录/会话/封印/错误/readiness及日志脱敏，还有恢复后真实浏览器导出/重登/手机。
 
 不执行正式账号业务、真实模型消费、整库哈希或旧版对比。恢复对账只比较合成测试源与其新目录恢复结果，属于本功能的必要验收。当前无正式备份密码选择/正式切库/附件/忘记密码重设、异地或生产演练；文件mode不证明Windows ACL，JSONL不证明防篡改。最终数字/浏览器结果和预览以本标题后续记录为准。
-
 
 ## M012/M013/M014 最终验证与交付（2026-10-24，优先于历史记录）
 
@@ -486,7 +375,6 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - M012必要内置模块边界与本阶段退出条件已达到，之前M012-14～17合并本轮收尾，不再作为开发阻塞；X005插件等长期能力保留未来状态。M013开发/隔离演练和M014自动验收交付已完成，用户人工确认仍待完成。完整原需求的长期功能、真实模型质量、低端设备性能、无障碍全面审计、异地/生产恢复及HTTPS未由本轮认证。
 - 已知范围：Node22/Python3.11+，当前schema v5、数据库64 MiB上限；备份仅当前完整SQLite，无附件/模型密钥/忘记密码重设/自动调度或自动切换，JSONL非防篡改平台。详情 DEPLOYMENT.md M013 章节。下一阶段复核A001后推进AI与授权长期记忆，M015仍需另行授权，不是第二阶段本地开发的前置。
 
-
 ## A004 最终验证（2026-10-24，优先于历史记录）
 
 - 基线4cb04dc/Git干净/正式3000正常；137项基线复跑通过。先新增测试，初次2/2失败为缺记忆模块；中间错误和修正见PROGRESS。所有新测试用内存或UUID独立库/模拟模型，不读正式凭证、不做真实模型消费、整库哈希或旧checkout对比。
@@ -496,7 +384,6 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 新增 `tests/memory_browser.py` **13项通过、pageErrors=[]**，artifacts/a004/browser-final.log与browser/result.json。覆盖LV1空状态、手动确认/用途/有效期、授权对话、自动推断与本人来源、纠正重确认、停用、永久/自定时间、刷新、手机、二次删除、导出保留原消息、到期和提取失败不破坏对话。desktop-memory.png展开表单及mobile.png已查看并修复纵向checkbox和面板内边距。首轮select标签含选项文字导致精确定位失败，补明确aria-label；到期首轮推进100天也使7天会话失效，隔离测试重新登录后通过，没有改产品会话规则。
 - 正式服务已刷新：http://127.0.0.1:3000/#settings。preview.log确认迁移前backup；health=ok/systemReady=true，ready=ready/schemaVersion=6，initialized=true。Chromium只读登录页无异常/失败响应，formal-ui.json/formal-login.png；未登录/重复注册/发奖/发任务/写测试反馈。测试服务核对进程身份后停止，仅保留3000。面板打开返回queued，实际页面已单独验证。
 - 本轮未清空账号、改密码/等级/密钥、删除文件或Git历史、push/部署，也没有正式恢复切库。原每日调度依既有规则运行。真实模型候选与敏感分类/引用准确度、真实评估质量和用户人工验收未完成；累计费用预算仍不是已实现能力。
-
 
 ## A003 最终验证（2026-10-24，优先于历史记录）
 
@@ -509,7 +396,6 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 独立--preview服务http://localhost:3117/#decision已验证模拟标记、LV20登录和模型mock可用，demo-ui.json/demo-entry.png；localhost与正式127.0.0.1使用不同cookie主机，避免演示登录覆盖正式cookie。该夹具UUID数据/合成等级与模拟模型，不加载正式数据/所有者凭证。只保留3000正式和3117独立演示，其他测试服务已退出；面板打开queued，实际页面另验。
 - 所有测试/恢复均隔离，没有整库哈希/旧checkout对比、删除文件/历史、清空或重复注册正式账号、修改密码/等级/密钥、push或部署。验证未主动调用真实模型，原每日调度依既有规则运行。真实质量/累计费用/完整无障碍与人工验收不在这些模拟证据中。
 
-
 ## A005 最终验证（2026-10-24，优先于历史记录）
 
 - 起点697fbbb，Git干净；160项基线复跑通过。核心授权/窗口/候选范围先经四个简短问题确认。先保存4项测试，首跑缺模块失败red.log；初次3/4，修正把主线动态任务计数当作不变字段的测试，保留主线身份/内容/状态、EXP/币断言后4/4。snapshot复核修正时区精筛和原始行上限，防止先过滤后悄悄截断。最终新增14项业务/HTTP/持久化恢复覆盖，全量174/174，tests-verified.log。
@@ -521,7 +407,6 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - localhost:3118独立--preview入口和LV3登录已验（demo-ui.json），合成数据/mock、固定独立演示标记，不加载正式库/所有者密钥；页面工具返回queued，实际页面已另验。仅保留3000正式、原3117演示和新3118演示，其他测试服务已退出；不为更新本任务停止原演示。
 - 未清空账号/改密码等级/密钥、删除文件/历史、push/部署，未做整库哈希或旧checkout对比。A001累计费用/完整配置、A002人格/清理、A006报告仍未完成，真实模型质量/用户验收/生产与无障碍全面验证不由模拟检查证明。
 
-
 ## A001 验证证据（2026-10-24，最新）
 
 - 起点d110654，Git干净，正式3000 ready v8，原3117/3118在运行；基线174/174（artifacts/a001/baseline.log）。Skill工具/项目技能目录缺失，按AGENTS回退先测试/实现/验证。
@@ -532,13 +417,11 @@ M012 收尾、M013 备份恢复及 M014 集成开发均已完成，状态均为�
 - 流式include_usage字段已对照[阿里云官方流式文档](https://www.alibabacloud.com/help/en/model-studio/stream)，仅请求标准用量；供应商实际账单、缓存/阶梯/优惠/附加工具费不由简单token单价估算覆盖。
 - 业务测试全部内存或独立合成数据；本轮末段获用户明确授权后才补真实模型低输出连通验证，结果另记下文。未向正式业务库写入测试记录，不做整库哈希/旧checkout对比，不改原密钥/等级/密码，不push或部署。
 
-
 A001最终预览/真实验证/清理收口：正式3000已加载本轮实现，health=ok/systemReady=true、ready v8、initialized=true；仅只读登录页，pageErrors=[]/failedResponses=[]，未登录或向正式库写测试业务。独立localhost:3119干净模拟登录通过，密码Usage-preview-2026、合成LV1与固定mock，原3117/3118保留。面板打开queued，实际Chromium页面另验，formal-ui.json/demo-ui.json/preview-verified.log留证。
 
 用户随后允许真实模型测试：固定无个人数据提示、输出上限64，共5次请求。首次chat/JSON成功，首次stream失败（real-smoke-first.json）；脱敏诊断HTTP200、DONE和usage均有（real-stream-diagnostic.json），再经统一计量stream复验成功（real-stream-retry.json，输入20/输出1 tokens）。首败原因未确定，不能声称已永久修复网络/上游。单价未设，真实费用未知，非免费结论，真实语义质量仍未验收。未修改现有配置文件/原密钥或自动切模型。
 
 按本轮清理授权，核验绝对路径/本轮创建时间后删除52个临时目标/68个文件（旧UUID夹具、临时meter/settings/invalid库及合成伪凭证），残留目标0；当前演示库、正式数据、原密钥、验证日志/截图保留。已停核实身份的旧3119测试子进程，仅保留3000正式、原3117/3118及新3119可用预览。cleanup-plan/result.json留证。文档检查13份/63项/本地链接通过，最终格式/build/git检查见对应日志；提交摘要展示后本地commit，最终SHA以git log和交付消息为准，不push/部署。
-
 
 ## 第二阶段最终验证与收口（2026-10-24，最新）
 

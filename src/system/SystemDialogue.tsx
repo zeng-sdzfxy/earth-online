@@ -143,7 +143,7 @@ export default function SystemDialogue({
               {m.role === "user"
                 ? "宿主"
                 : m.source === "pet-ai"
-                  ? "白龙 · AI生成"
+                  ? "历史助手 · AI生成"
                   : m.source === "ai"
                     ? `AI生成 · ${{ companion: "温和陪伴", rational: "简洁理性", coach: "严格督促" }[m.personality ?? "companion"] ?? "旧语气"} v${m.personality_version ?? 1}`
                     : m.source === "system"

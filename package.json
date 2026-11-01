@@ -12,12 +12,9 @@
     "start": "tsx server/index.ts --production",
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",
-    "format": "prettier --write src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts desktop/pet scripts/pet-smoke.mjs scripts/pet-full-smoke.mjs",
-    "format:check": "prettier --check src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts desktop/pet scripts/pet-smoke.mjs scripts/pet-full-smoke.mjs",
-    "recovery": "tsx scripts/recovery.ts",
-    "pet": "electron desktop/pet/main.cjs",
-    "pet:smoke": "node scripts/pet-smoke.mjs",
-    "pet:full-smoke": "node scripts/pet-full-smoke.mjs"
+    "format": "prettier --write src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts",
+    "format:check": "prettier --check src server tests/*.ts vite.config.ts scripts/recovery.ts scripts/model-settings.ts",
+    "recovery": "tsx scripts/recovery.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -35,7 +32,6 @@
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "45.0.0",
     "prettier": "^3.9.10",
     "typescript": "~5.7.3",
     "vite": "^6.1.0"
