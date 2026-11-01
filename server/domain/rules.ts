@@ -4,25 +4,43 @@ export const ACHIEVEMENTS = [
     key: "first_step",
     name: "启程者",
     description: "完成人生系统中的第一个任务",
+    kind: "count" as const,
     target: 1,
   },
   {
     key: "steady_ten",
     name: "行动派",
     description: "累计完成 10 次任务",
+    kind: "count" as const,
     target: 10,
   },
   {
     key: "long_game",
     name: "长期主义者",
     description: "累计完成 30 次任务",
+    kind: "count" as const,
     target: 30,
   },
   {
     key: "hundred",
     name: "百步成章",
     description: "累计完成 100 次任务",
+    kind: "count" as const,
     target: 100,
+  },
+  {
+    key: "streak_7",
+    name: "七日同行",
+    description: "连续 7 个当地日，每天至少完成一个任务",
+    kind: "streak" as const,
+    target: 7,
+  },
+  {
+    key: "streak_30",
+    name: "三十日不辍",
+    description: "连续 30 个当地日，每天至少完成一个任务",
+    kind: "streak" as const,
+    target: 30,
   },
 ];
 export const SKILLS = [

@@ -66,6 +66,7 @@ export interface Attribute {
   assessedAt: string | null;
 }
 export interface Achievement {
+  kind: "count" | "streak";
   key: string;
   name: string;
   description: string;
@@ -111,6 +112,8 @@ export interface Dashboard {
     totalCompleted: number;
     todayCompleted: number;
     streak: number;
+    longestStreak: number;
+    lastActionDate: string | null;
   };
   tasks: Task[];
   goals: Goal[];

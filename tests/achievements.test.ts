@@ -62,15 +62,15 @@ test("all four achievement boundaries use effective completion counts, not conse
         list = f.achievements.list(f.user.id);
       assert.deepEqual(list, state.achievements);
       assert.deepEqual(
-        list.map((a) => a.key),
+        list.filter((a) => a.kind === "count").map((a) => a.key),
         keys,
       );
       assert.deepEqual(
-        list.map((a) => a.unlocked),
+        list.filter((a) => a.kind === "count").map((a) => a.unlocked),
         thresholds.map((n) => count >= n),
       );
       assert.deepEqual(
-        list.map((a) => a.progress),
+        list.filter((a) => a.kind === "count").map((a) => a.progress),
         thresholds.map((n) => Math.min(count, n)),
       );
       assert.equal(state.stats.totalCompleted, count);
@@ -297,11 +297,12 @@ test("HTTP keeps LV3 gating, concurrent completion idempotency and permanent hon
     assert.equal(state.stats.exp, 330);
     assert.equal(state.stats.coins, 110);
     assert.equal(state.stats.totalCompleted, 10);
-    assert.equal(state.achievements.length, 4);
+    assert.equal(state.achievements.length, 6);
     assert.equal(state.achievements[1].unlocked, true);
     assert.deepEqual(
       Object.keys(state.achievements[1]).sort(),
       [
+        "kind",
         "key",
         "name",
         "description",

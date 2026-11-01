@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Award, Coins, Sparkles } from "lucide-react";
 import type { Dashboard } from "../shared.ts";
 import type { InitialAssessment, SystemProfile } from "./contracts.ts";
+import { ActionStreak } from "../ui/ActionStreak.tsx";
 import { coreTalents, hostVerdict } from "./host-panel.ts";
 const Hologram = lazy(() => import("./Hologram.tsx"));
 
@@ -25,7 +26,8 @@ export function HostOverview({
   const honors = data.features.achievements.unlocked
     ? data.achievements.filter((a) => a.unlocked)
     : [];
-  const title = honors.at(-1)?.name ?? "初醒者";
+  const title =
+    honors.filter((a) => a.kind === "count").at(-1)?.name ?? "初醒者";
   return (
     <div className="host-overview host-overview-v2">
       <section className="panel host-model">
@@ -102,6 +104,7 @@ export function HostOverview({
             </a>
           </div>
         </div>
+        <ActionStreak data={data} compact />
         <div className="panel-heading">
           <h2>【基础天赋面板】</h2>
           <span className="tag">九项核心 / 初始评估</span>

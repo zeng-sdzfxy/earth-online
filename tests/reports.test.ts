@@ -75,6 +75,8 @@ test("empty reports use local date, 30 inclusive dates and null unknown assessme
       totalCompleted: 0,
       todayCompleted: 0,
       streak: 0,
+      longestStreak: 0,
+      lastActionDate: null,
     });
     assert.equal(r.attributes.find((a) => a.key === "learning")?.score, 42);
     const unknown = r.attributes.find((a) => a.key === "fitness")!;

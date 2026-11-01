@@ -1,25 +1,32 @@
 import type { DatabaseSync } from "node:sqlite";
-import { ACHIEVEMENTS } from "../domain/rules.ts";
-import type { Achievement } from "../../src/shared.ts";
+import { actionStreak } from "./streak.ts";
+import { ACHIEVEMENTS, dateInZone } from "../domain/rules.ts";
+import type { Achievement, User } from "../../src/shared.ts";
 interface Dependencies {
-  requireUser: (userId: string) => unknown;
+  requireUser: (userId: string) => User;
   clock: () => Date;
 }
-// Honor records are permanent. Progress counts current, non-reversed completions,
-// including archived tasks and past dates; it is not a learning-day streak.
+// Honor records are permanent; current progress is always recomputed from effective facts.
 export function createAchievements(
   db: DatabaseSync,
   dependencies: Dependencies,
 ) {
   const { requireUser, clock } = dependencies;
-  const completedCount = (userId: string) =>
-    Number(
-      db
-        .prepare(
-          "SELECT COUNT(*) count FROM completions WHERE user_id=? AND reversed=0",
-        )
-        .get(userId)!.count,
-    );
+  function progress(userId: string) {
+    const user = requireUser(userId);
+    const dates = db
+      .prepare(
+        "SELECT local_date FROM completions WHERE user_id=? AND reversed=0",
+      )
+      .all(userId) as { local_date: string }[];
+    return {
+      count: dates.length,
+      ...actionStreak(
+        dates.map((row) => row.local_date),
+        dateInZone(clock(), user.timezone),
+      ),
+    };
+  }
   function honors(userId: string) {
     return new Map(
       (
@@ -34,24 +41,30 @@ export function createAchievements(
   return {
     list(userId: string): Achievement[] {
       requireUser(userId);
-      const count = completedCount(userId),
+      const state = progress(userId),
         unlocked = honors(userId);
       return ACHIEVEMENTS.map((item) => ({
         ...item,
-        progress: Math.min(count, item.target),
+        progress: Math.min(
+          item.kind === "streak" ? state.streak : state.count,
+          item.target,
+        ),
         unlocked: unlocked.has(item.key),
         unlockedAt: unlocked.get(item.key) ?? null,
       }));
     },
-    refresh(userId: string) {
+    refresh(userId: string, streakOnly = false) {
       requireUser(userId);
       // Join task completion's transaction; direct internal refresh is also atomic.
       db.exec("SAVEPOINT achievement_refresh");
       try {
-        const count = completedCount(userId),
+        const state = progress(userId),
           unlocked = honors(userId);
         for (const item of ACHIEVEMENTS) {
-          if (count < item.target || unlocked.has(item.key)) continue;
+          if (streakOnly && item.kind !== "streak") continue;
+          const value =
+            item.kind === "streak" ? state.longestStreak : state.count;
+          if (value < item.target || unlocked.has(item.key)) continue;
           db.prepare(
             "INSERT INTO unlocks(user_id,achievement,unlocked_at) VALUES(?,?,?) ON CONFLICT(user_id,achievement) DO NOTHING",
           ).run(userId, item.key, clock().toISOString());

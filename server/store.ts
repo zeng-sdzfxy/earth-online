@@ -193,6 +193,19 @@ export function createStore(
     },
     exportData: dataExport.read,
   };
+  // Recognize existing valid streak history once. GET projections stay read-only;
+  // only the two new honor keys can be appended, with discovery time as unlocked_at.
+  try {
+    transaction(() => {
+      for (const row of db.prepare("SELECT id FROM users").all() as {
+        id: string;
+      }[])
+        achievements.refresh(row.id, true);
+    });
+  } catch (error) {
+    db.close();
+    throw error;
+  }
   return store;
 }
 export type Store = ReturnType<typeof createStore>;

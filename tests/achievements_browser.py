@@ -20,7 +20,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('button',name='撤销：成就边界行动',exact=True)).to_be_visible()
     page.goto(BASE+'/#achievements');page.wait_for_load_state('networkidle')
     expect(page.get_by_role('heading',name='每个突破，都值得被铭记。',exact=True)).to_be_visible()
-    cards=page.locator('.achievement-card');expect(cards).to_have_count(4)
+    cards=page.locator('.achievement-card');expect(cards).to_have_count(6)
     honor=cards.filter(has=page.get_by_role('heading',name='行动派',exact=True))
     expect(honor).to_have_class('panel achievement-card unlocked')
     initial=page.request.get(BASE+'/api/dashboard').json()

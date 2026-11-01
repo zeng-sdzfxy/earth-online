@@ -1,3 +1,4 @@
+import { actionStreak } from "../achievements/streak.ts";
 import type { DatabaseSync } from "node:sqlite";
 import type { Dashboard, User, Task, Goal } from "../../src/shared.ts";
 import {
@@ -106,12 +107,7 @@ export function createReports(
           exp: ledger.dailyExp(userId, date),
         };
       });
-      let streak = 0,
-        cursor = counts.has(day) ? day : shiftDate(day, -1);
-      while (counts.has(cursor)) {
-        streak++;
-        cursor = shiftDate(cursor, -1);
-      }
+      const streaks = actionStreak(counts.keys(), day);
       const level = levelFor(totals.exp);
       return {
         features: featureAccess(level.level),
@@ -122,7 +118,7 @@ export function createReports(
           ...level,
           totalCompleted: completions.length,
           todayCompleted: counts.get(day) ?? 0,
-          streak,
+          ...streaks,
         },
         tasks,
         goals,

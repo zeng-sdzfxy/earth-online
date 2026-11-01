@@ -1,5 +1,14 @@
 # API 契约与未来接口规划
 
+## G006 连续行动成就（2026-11-01，待人工验收）
+
+本轮仅实现 G006，优先于下方“连续成就后续”的历史记录；桌宠和语音保持移除。设计、日期口径与验收契约见 [G006 设计](G006_STREAK.md)。保留原累计四项，新增连续 7/30 天永久荣誉；当前连续与历史最长按有效 local_date 同日去重，今天未行动可保留截至昨天的连续，断签归零。撤销后重算进度，永久荣誉不回收，不额外发 EXP/系统币，不改变原称号/等级/天赋/奖励。
+
+验证：全量 235/235 通过（含新增6项连续日业务测试），最终构建/格式/文档检查通过；隔离浏览器8组通过，页面与控制台错误均0，桌面/手机/空状态截图已检查。证据：artifacts/g006-tests-verified.log、artifacts/g006-build-final.log、artifacts/g006-format-final.log、artifacts/g006/browser/result.json。正式3000仅健康/就绪/原账号登录页只读检查，schema9、initialized=true；未写正式测试数据。首次全量一次HTTP fetch失败，单独9/9与低并发235/235复验通过，原因未确定；保留原日志。
+
+预览：http://127.0.0.1:3000/#achievements（原账号，LV3封印保持）；隔离演示 http://127.0.0.1:3156/#achievements，合成密码 Streak-preview-2026，固定模拟日期。人工步骤见 [G006 验收](G006_STREAK.md#人工验收)。下一步仅处理本人验收反馈，不自动推进其他功能，不恢复桌宠/语音，不push/部署。
+
+
 ## 2026-11-01 当前决定：桌宠全部移除（待人工验收）
 
 用户已明确取消当前桌宠，Windows/网页角色、语音、专属聊天/任务连接、试听及Electron依赖均移除；旧接口关闭。旧`/api/pet/*`、`/api/companion/*`、`/api/speech/*`及桌宠连接/资源地址对所有方法返回410且不创建会话、不调用模型；非桌宠接口继续原鉴权。正式账号、历史聊天/记忆、已生成任务和奖励保留，schema仍v9。唯一后续重开发依据见[桌宠停用记录](PET_RETIREMENT.md)。以下涉及原桌宠的混合重构内容仅为历史，不代表当前可用或仍待验收。
@@ -400,3 +409,7 @@ GET /api/ai/usage：沿用会话认证，未登录401，不受等级限制。pro
 - POST /api/ai/tools/:id/approve：仅{revision:正整数}，客户端不能夹带执行参数。一次批准运行存储的原call；重复成功批准返回原结果，不重复执行；并发running409。成长查询本地只读返回冻结窗口，不发送业务明细给模型；弱点工具复用原prepare，保存具体pending候选，不发布。
 - POST /api/ai/tools/:id/decide：{revision,action:reject|revoke}。拒绝限pending，撤回pending/running，已执行结果不自动回滚。pending/running超过10分钟或运行实例不同（重启/独立恢复）投影expired并拒绝执行；旧结果/审计可读。
 - request记录tool/args/reason/context/status/revision/expiresAt/result/创建更新时间；状态pending/running/succeeded/rejected/revoked/failed，expired为有效性投影。events记录proposed/approved/succeeded/rejected/revoked/failed类别与时间，不存凭证。候选保存和工具result/succeeded审计同事务；撤回/到期/日期/当前任务/主线/现实限制/所用记忆变化后不写迟到候选或反馈。候选发布继续使用原 /api/weaknesses/proposals/:id/approve。
+
+## G006 Dashboard 扩展
+
+GET /api/dashboard 的 stats 保留 streak，新增 longestStreak:number 与 lastActionDate:string|null。achievements 每项新增 kind:"count"|"streak"，总定义为原4项加 streak_7/streak_30；progress 为当前有效进度（上限 target），unlocked/unlockedAt 为永久荣誉，两者可以出现已解锁而当前为0。仍沿用 LV3 对 achievements 列表封印，未解锁返回 []。任务 complete/undo 请求与鉴权、同源、事务、幂等契约不变，无手工解锁或新发奖接口。/__test__/skip-days 仅存在于 tests/streak_browser_server.ts 的隔离预览，不接入正式 app。
