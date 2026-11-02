@@ -1,5 +1,13 @@
 # API 契约与未来接口规划
 
+## G001-02 原属性历史接口（2026-11-02）
+
+GET `/api/attributes/history?attribute=learning&window=90`，本人认证、原growth LV3；默认learning/90，attribute仅原11项，window仅7/30/90/all，重复/额外查询字段拒绝。401未登录，403封印，400参数错误；Cache-Control:no-store，不写任何业务表。
+
+返回attribute/window/start(null表示全部)/end/timezone/cutoff、按保存时刻/同刻rowid升序的records、独立archives。record含id/score/source/savedAt/observedAt(null)/localDate(异常时间null)/method/comparable/methodBasis/methodChanged；旧小数和source原样保留。start/end为本人当地日期首尾包含，排除截止点之后的记录；异常旧时间仅全部中保留、不画图。
+
+archives与记录窗口/来源筛选独立，含id/source/savedAt/linkedObservationId(null)/score/reason/answers/error；初评savedAt=null，复评为原created_at。无外键，不声称档案对应某条记录。格式异常档案返回明确error，不补造理由。方法规则、隐私与大数据量限制见 [G001-02](G001_ATTRIBUTE_HISTORY.md)。现有POST自评、dashboard旧字段、个人导出契约保持。
+
 ## G001-01 子维度接口（2026-11-02）
 
 本人认证、POST严格JSON/同源；API不额外封印个人数据，成长页仍沿用原LV3门槛。新数据不进入模型/任务奖励。

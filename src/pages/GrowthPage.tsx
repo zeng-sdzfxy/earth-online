@@ -1,3 +1,4 @@
+import { AttributeHistoryPanel } from "../attribute-history/AttributeHistoryPanel.tsx";
 import { Plus } from "lucide-react";
 import { MetricsPanel } from "../metrics/MetricsPanel.tsx";
 
@@ -22,7 +23,7 @@ export function GrowthPage({
     <>
       {sectionTitle(
         "成长，有迹可循。",
-        "能力自评记录你的判断；练习经验记录你的行动。两者不会自动换算。",
+        "能力记录保留本人自评与AI评估来源；练习经验记录行动，两者不会自动换算。",
         <button className="primary" onClick={openAssessment}>
           <Plus size={17} /> 记录新自评
         </button>,
@@ -31,7 +32,7 @@ export function GrowthPage({
         <section className="panel">
           <div className="panel-heading">
             <h2>核心维度</h2>
-            <span className="tag">自评 · 0–100</span>
+            <span className="tag">能力记录 · 0–100</span>
           </div>
           <Radar data={data.attributes} />
           <p className="muted centered">
@@ -45,21 +46,11 @@ export function GrowthPage({
                 <strong>{a.name}</strong>
                 <small>
                   {a.assessedAt
-                    ? `最近自评 ${dateTime(a.assessedAt)}`
-                    : "尚未记录自评"}
+                    ? `最近记录 ${dateTime(a.assessedAt)}`
+                    : "尚无能力记录"}
                 </small>
               </div>
-              <div className="attribute-score">
-                {a.score ?? "—"}
-                {a.previous !== null && a.score !== null && (
-                  <small
-                    className={a.score - a.previous >= 0 ? "positive" : "muted"}
-                  >
-                    {a.score - a.previous >= 0 ? "+" : ""}
-                    {a.score - a.previous}
-                  </small>
-                )}
-              </div>
+              <div className="attribute-score">{a.score ?? "—"}</div>
               <span className="practice">
                 {a.practice} <small>练习 EXP</small>
               </span>
@@ -67,6 +58,10 @@ export function GrowthPage({
           ))}
         </section>
       </div>
+      <AttributeHistoryPanel
+        attributes={data.attributes}
+        timezone={user.timezone}
+      />
       <MetricsPanel attributes={data.attributes} timezone={user.timezone} />
     </>
   );

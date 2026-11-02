@@ -275,9 +275,9 @@ export function MetricsPanel({
         ))}
       </div>
       <div className="metric-summary">
-        <strong>父属性自评：{score?.score ?? "—"} / 100</strong>
+        <strong>父属性能力记录：{score?.score ?? "—"} / 100</strong>
         <p>
-          汇总方式：不自动汇总。父级仅使用独立自评，子项不平均、不跨单位换算。
+          汇总方式：不自动汇总。父级使用独立的自评或AI评估记录，子项不平均、不跨单位换算。
         </p>
         <small>
           本组配置 {group.length} 项 · 当前方法有数值{" "}

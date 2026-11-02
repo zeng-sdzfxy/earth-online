@@ -122,7 +122,11 @@ export default function App() {
         assessment,
         "自评已保存，成长经验保持独立",
       );
-    if (success) setModal(null);
+    if (success) {
+      if (modal === "assessment")
+        globalThis.dispatchEvent(new Event("attribute-history-refresh"));
+      setModal(null);
+    }
   }
   if (loadError)
     return (

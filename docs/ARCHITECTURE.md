@@ -1,5 +1,11 @@
 # 系统架构与五年以上演进
 
+## G001-02 原属性历史只读投影（2026-11-02）
+
+server/observations/history.ts按本人查询observations及独立初评/复评容器，单SAVEPOINT读取快照；store只接线，http/growth复用认证及原LV3封印。前端独立AttributeHistoryPanel/series，全部记录先判相邻可比再做来源筛选，防止过滤掉AI后跨方法连线。无模型请求、聊天记忆读取或新写入端口，账本与metrics边界保持。
+
+旧观察表缺少档案外键、独立观察时间与逐次模型版本，不能根据相同分数/时间临近推断关联。独立AI档案呈现原理由/问卷，初评不使用可变updated_at；方法不明只画点，手动仅同口径主观记录连线。详见 [规则和限制](G001_ATTRIBUTE_HISTORY.md)。
+
 ## G001-01 子维度领域边界（2026-11-02）
 
 独立metrics领域拥有定义版本、原始记录修订和幂等操作审计，store仅注入本人身份/时钟/事务；http/metrics沿用认证/同源，MetricsPanel在GrowthPage下挂载。新记录不走旧observations的0–100整数入口，不改原11项属性定义/奖励账本/技能职业，也不接模型或记忆。原0–100自评与新原始单位数值明确分开，父级只引用旧自评，不从子项平均。

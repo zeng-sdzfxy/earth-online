@@ -1,3 +1,4 @@
+import { createAttributeHistory } from "./observations/history.ts";
 import { createSubdimensions } from "./metrics/service.ts";
 import { createResearchMonitor } from "./research/monitor.ts";
 import { createResearch } from "./research/service.ts";
@@ -166,6 +167,10 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    attributeHistory: createAttributeHistory(db, {
+      clock,
+      requireUser: getUser,
+    }).read,
     subdimensions,
     researchMonitor,
     research,

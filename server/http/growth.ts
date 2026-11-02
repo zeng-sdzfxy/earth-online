@@ -9,6 +9,7 @@ export function registerGrowthRoutes(
   app: express.Express,
   store: Pick<
     Store,
+    | "attributeHistory"
     | "dashboard"
     | "finishGoal"
     | "completeTask"
@@ -63,6 +64,16 @@ export function registerGrowthRoutes(
   app.post("/api/tasks/:id/archive", (req, res) => {
     store.archiveTask(res.locals.userId, String(req.params.id));
     res.json({ ok: true });
+  });
+  app.get("/api/attributes/history", (req, res) => {
+    const query = z
+      .object({
+        attribute: z.string().default("learning"),
+        window: z.enum(["7", "30", "90", "all"]).default("90"),
+      })
+      .strict()
+      .parse(req.query);
+    res.json(store.attributeHistory(res.locals.userId, query));
   });
   app.post("/api/attributes", (req, res) => {
     store.assess(res.locals.userId, attributes.parse(req.body));

@@ -1,5 +1,11 @@
 # 数据库设计、约束与迁移
 
+## G001-02：保持schema v15（2026-11-02）
+
+本轮仅只读投影，无迁移、新表、回填、删除或旧记录重写。observations保留id/user_id/attribute/score/source/created_at；system_profiles初评JSON和assessment_revisions原档案分开读取，不猜测外键。created_at为保存时间，独立观察时间未保存；初评updated_at不是可靠评估时间。source为入口版本，不证明逐次模型/量表一致。未知/缺失不补0，历史小数/来源原样保留。
+
+个人JSON仍version=1、44业务表，加密备份仍支持v5–v15；原迁移、完整导出、备份恢复测试随本轮287项全量通过。本轮正式库仅readOnly盘点（11项各1条AI初评，1档案，无手动/复评），无整库哈希或正式业务测试/升级操作。详见 [G001-02](G001_ATTRIBUTE_HISTORY.md)。
+
 ## schema v15：身体/专业子维度（2026-11-02）
 
 仅新增metric_definition_versions（本人/metric_key UUID/version复合主键、definition_json、保存时间/操作修订）、metric_entry_versions（本人/entry_id UUID/revision复合主键、metric_key/definition_version复合外键、观察日期/value REAL可空/note/source=manual/保存时间/操作修订）及metric_operations（本人/revision主键、本人唯一request_key、request_json、created_at）。原表不改列、不重写记录。
