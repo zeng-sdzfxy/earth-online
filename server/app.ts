@@ -1,3 +1,4 @@
+import { registerResearchRoutes } from "./http/research.ts";
 import {
   hiddenCheckInput,
   hiddenPreferencesInput,
@@ -180,6 +181,7 @@ export function createApp(
     next();
   });
   registerAccountResetRoutes(app, store, options);
+  registerResearchRoutes(app, store);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(
       store.conversations.deleteArchives(

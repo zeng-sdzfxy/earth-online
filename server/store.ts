@@ -1,3 +1,4 @@
+import { createResearch } from "./research/service.ts";
 import { createHiddenCareers } from "./hidden-careers/service.ts";
 import { createCareers } from "./careers/service.ts";
 import { createToolRequests } from "./tool-auth/repository.ts";
@@ -65,6 +66,11 @@ export function createStore(
     },
   });
   const getUser = identity.getUser;
+  const research = createResearch(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
   const weaknesses = createWeaknesses(db, {
     requireUser: getUser,
     clock,
@@ -147,6 +153,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    research,
     hiddenCareers,
     careers,
     conversations,

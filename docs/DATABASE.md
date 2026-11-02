@@ -1,5 +1,11 @@
 # 数据库设计、约束与迁移
 
+## schema v13：手动研究快照（2026-11-02）
+
+只新增research_versions，不修改原表列或历史。字段：user_id（users外键）、revision（正整数，与user_id组成主键）、request_key（本人唯一UUID）、request_json（校验后的操作/原revision）、state_json（当时全部records/suggestions）、summary_json（标题/类型与决定原因）、created_at（UTC时间）。旧版本不可变，客户端只传内容/决定，不能写审计时间或开发/安装状态。每次有效新UUID都追加修订，同UUID同内容重放；失败/冲突不追加。档案研究日期与保存时间分别保留。
+
+records保存id/topic/date/sources/analysis/scope/limitations；每个source含title/url/claim/verification/basis。suggestions保存id/researchId/title/proposal/value/cost/risk/decision/reason/development/installation。最后两项固定unplanned/not_installed。建议修订会重置待评估，旧决定在快照历史保留；没有删除接口。JSON导出version=1新增此表（共37张业务导出表），敏感用户字段与会话仍排除。加密备份验证支持v5–v13，恢复到新目录保留原密码及所有修订。正式启动器先自动备份v12再升级，结果见TEST_REPORT/G007。较大规模快照/无分页限制见 [G007](G007_RESEARCH.md)。
+
 ## G005-03 隐藏职业探索（2026-11-02，待人工验收）
 
 本轮按用户明确指令开发隐藏职业探索，不代签此前人工验收。三个固定规则方向全部可见，读取明确关联的技能自评，主动检查才记录首次发现；不按名称推断、不随机分配，不读取任务正文/聊天/记忆或调用模型。可拒绝、恢复、选择/切换一个隐藏方向；普通职业关注独立保留。首次证据永久保留，当前条件与历史分开展示，等级回落不自动认证或发奖。设计与验收见 [隐藏职业探索](G005_HIDDEN_CAREERS.md)。

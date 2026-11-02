@@ -1,5 +1,18 @@
 # API 契约与未来接口规划
 
+## G007-01 研究接口（2026-11-02）
+
+所有接口本人认证，无等级门槛；POST沿用JSON/同源/CSRF保护。研究不联网/不调模型/不执行建议。
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/research | 当前revision、records、suggestions；首次空数组，GET不写 |
+| GET /api/research/history | 倒序revision/createdAt/kind/title，决定另含decision/reason |
+| GET /api/research/versions/:revision | 本人只读历史快照，不存在404 |
+| POST /api/research | {revision,requestKey,operation}，返回{revision} |
+
+operation严格三类：{kind:record,record}、{kind:suggestion,suggestion}、{kind:decision,id,decision,reason}；内容字段见DATABASE/G007。decision仅pending/accepted/deferred/rejected；采纳仍未排期/未安装。400输入/日期/URL/核验依据/未知字段错误，401未登录，403跨站，404关联/版本不存在，409并发修订或请求复用异内容/同名建议。UUID重试原结果，不隐式重复写；失败回滚。来源仅存公开域名HTTP(S)链接，拒绝带账号密码/明显本地地址，不验证远端内容，客户端以纯文本渲染。没有安装/执行接口。
+
 ## G005-03 隐藏职业探索（2026-11-02，待人工验收）
 
 本轮按用户明确指令开发隐藏职业探索，不代签此前人工验收。三个固定规则方向全部可见，读取明确关联的技能自评，主动检查才记录首次发现；不按名称推断、不随机分配，不读取任务正文/聊天/记忆或调用模型。可拒绝、恢复、选择/切换一个隐藏方向；普通职业关注独立保留。首次证据永久保留，当前条件与历史分开展示，等级回落不自动认证或发奖。设计与验收见 [隐藏职业探索](G005_HIDDEN_CAREERS.md)。

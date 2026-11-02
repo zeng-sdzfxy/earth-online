@@ -1,3 +1,4 @@
+import { ResearchPage } from "./research/ResearchPage.tsx";
 import {
   Award,
   BriefcaseBusiness,
@@ -58,6 +59,7 @@ const NAV = [
   { key: "rewards", label: "奖励商店", icon: Gift },
   { key: "reports", label: "成长报告", icon: TrendingUp },
   { key: "decision", label: "智能决策", icon: Scale },
+  { key: "research", label: "产品研究", icon: CircleHelp },
 ] as const;
 type Page = (typeof NAV)[number]["key"] | "feedback" | "settings";
 type ModalKind = "reward" | "assessment" | null;
@@ -341,6 +343,7 @@ export default function App() {
           )}
           {page === "feedback" && <FeedbackPage {...pageProps} />}
           {page === "decision" && !lockedFeature && <DecisionPage />}
+          {page === "research" && <ResearchPage />}
           {page === "settings" && <SettingsPage {...pageProps} />}
           <footer className="main-footer">
             <span>

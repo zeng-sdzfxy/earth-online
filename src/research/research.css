@@ -1,0 +1,223 @@
+.research-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.research-page button {
+  border: 1px solid rgba(121, 217, 230, 0.3);
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: rgba(70, 134, 166, 0.12);
+  color: #d4e9f4;
+  cursor: pointer;
+}
+.research-page button:hover:not(:disabled),
+.research-page button:focus-visible {
+  border-color: #79d9e6;
+  background: rgba(70, 134, 166, 0.24);
+}
+.research-page button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.research-page button.primary {
+  background: #176279;
+  border-color: #79d9e6;
+}
+.research-editor {
+  scroll-margin-top: 24px;
+}
+.research-heading h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.35;
+  margin: 8px 0;
+}
+.research-heading p,
+.research-boundary p {
+  color: var(--muted);
+  line-height: 1.8;
+}
+.research-heading .eyebrow {
+  color: #79d9e6;
+  letter-spacing: 0.09em;
+  font-size: 12px;
+}
+.research-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 14px 0;
+}
+.research-actions button {
+  min-height: 42px;
+}
+.research-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.7fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.research-page .panel {
+  padding: 24px;
+  min-width: 0;
+}
+.research-boundary {
+  border-left: 3px solid #79d9e6;
+}
+.research-index button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 16px;
+}
+.research-index button.selected {
+  border-color: #79d9e6;
+  background: rgba(80, 177, 205, 0.12);
+}
+.research-index small,
+.research-index time,
+.research-source small,
+.research-history small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.research-page p,
+.research-page dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.research-page h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+.research-page h3 {
+  font-size: 16px;
+  margin: 24px 0 10px;
+}
+.research-source {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(121, 217, 230, 0.22);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 16px 0;
+  min-width: 0;
+}
+.research-source a {
+  color: #8ae2eb;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.research-source .tag {
+  width: fit-content;
+}
+.research-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.research-editor form,
+.research-editor fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.research-editor form > fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.research-editor label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.research-editor textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.research-editor input,
+.research-editor textarea,
+.research-editor select {
+  width: 100%;
+  min-width: 0;
+}
+.research-status {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #aad6dd;
+  font-size: 13px;
+}
+.research-suggestion {
+  padding: 12px 0 24px;
+  border-bottom: 1px solid rgba(121, 217, 230, 0.2);
+}
+.research-suggestion dl {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+}
+.research-suggestion dd {
+  margin: 0;
+}
+.research-page hr {
+  border: 0;
+  border-top: 1px solid rgba(121, 217, 230, 0.2);
+  margin: 28px 0;
+}
+.research-error {
+  padding: 16px;
+  border: 1px solid #e59985;
+  color: #ffd1c4;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.research-notice {
+  color: #a3dfce;
+}
+.research-history > article {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid rgba(121, 217, 230, 0.2);
+  padding: 16px 0;
+  align-items: center;
+}
+.research-history small {
+  margin-top: 8px;
+}
+.research-snapshot {
+  border: 1px solid #79d9e6;
+  padding: 18px;
+}
+.research-snapshot summary {
+  padding: 14px 0;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .research-layout,
+  .research-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .research-page .panel {
+    padding: 18px;
+  }
+  .research-history > article {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .research-actions button {
+    flex: 1 1 auto;
+  }
+  .research-heading h1 {
+    font-size: 25px;
+  }
+}
