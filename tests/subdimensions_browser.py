@@ -1,0 +1,40 @@
+"""All writes use the isolated UUID fixture on 3163, never formal 3000."""
+import json,re
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+BASE='http://127.0.0.1:3163';OUT=Path('artifacts/subdimensions/browser');OUT.mkdir(parents=True,exist_ok=True)
+expect.set_options(timeout=20000)
+checks=[]
+def record(name):checks.append(name);print(name,flush=True)
+with sync_playwright() as p:
+    browser=p.chromium.launch(headless=True);context=browser.new_context(viewport={'width':1440,'height':1050},reduced_motion='reduce');page=context.new_page();errors=[];console=[];rejected=[]
+    page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:console.append(m.text) if m.type=='error' else None);page.on('response',lambda r:rejected.append(r.status) if r.status>=400 else None)
+    page.goto(BASE+'/#growth');page.wait_for_load_state('networkidle');page.get_by_label('访问密码',exact=True).fill('Dimensions-preview-2026');page.get_by_role('button',name='进入指挥中心',exact=True).click();page.wait_for_function("!document.querySelector('input[type=password]')");page.goto(BASE+'/#growth');page.wait_for_load_state('networkidle')
+    panel=page.locator('.metric-panel');expect(panel).to_contain_text('当前没有启用的子维度指标');baseline=page.request.get(BASE+'/api/export').json()['tables'];page.screenshot(path=str(OUT/'empty-desktop.png'),full_page=True)
+    page.get_by_label('子维度模板',exact=True).select_option('sleep');page.get_by_role('button',name='添加所选模板',exact=True).click();dialog=page.get_by_role('dialog');expect(dialog.get_by_label('原始单位',exact=True)).to_have_value('小时');dialog.get_by_role('button',name='保存指标定义',exact=True).click();expect(dialog).to_have_count(0);expect(page.locator('.metric-card')).to_contain_text('尚未记录，不能当作0');record('empty-optional-template-and-no-invented-values')
+    def add(value,date,note='',unknown=False):
+        page.get_by_role('button',name='记录指标：睡眠时长',exact=True).click();d=page.get_by_role('dialog');d.get_by_label('观察日期',exact=True).fill(date)
+        if unknown:d.get_by_label('本次未知或未测量',exact=True).check()
+        else:d.get_by_label('原始数值',exact=True).fill(value)
+        d.get_by_label('备注 / 未知原因',exact=True).fill(note);d.get_by_role('button',name='保存原始记录',exact=True).click();expect(d).to_have_count(0)
+    add('5.2','2026-10-31','原始小数');expect(page.locator('.metric-value')).to_contain_text('5.2');add('', '2026-11-02','未测量',True);expect(page.locator('.metric-value')).to_contain_text('未知');add('0','2026-11-02','本人明确记录零');expect(page.locator('.metric-value')).to_contain_text('0')
+    page.get_by_role('button',name='指标明细：睡眠时长',exact=True).click();expect(page.locator('.metric-entry')).to_have_count(3);expect(panel).to_contain_text('父属性自评：42 / 100');record('fraction-zero-and-explicit-unknown-persist-with-independent-parent')
+    page.locator('.metric-entry').filter(has_text='2026-10-31').get_by_role('button',name=re.compile('纠正记录')).click();dialog=page.get_by_role('dialog');dialog.get_by_label('原始数值',exact=True).fill('5.25');dialog.get_by_label('备注 / 未知原因',exact=True).fill('纠正原始输入');dialog.get_by_role('button',name='保存原始记录',exact=True).click();expect(dialog).to_have_count(0)
+    row=page.locator('.metric-entry').filter(has_text='2026-10-31');expect(row).to_contain_text('5.25');row.locator('summary').click();expect(row).to_contain_text('5.2');page.screenshot(path=str(OUT/'history-desktop.png'),full_page=True);record('append-only-correction-original-version-and-observation-window')
+    page.get_by_role('button',name='修订指标：睡眠时长',exact=True).click();dialog=page.get_by_role('dialog');dialog.get_by_label('原始单位',exact=True).fill('分钟');dialog.get_by_label('允许上限（可空）',exact=True).fill('1440');dialog.get_by_role('button',name='保存指标定义',exact=True).click();expect(dialog).to_have_count(0)
+    expect(page.locator('.metric-card')).to_contain_text('当前方法暂无记录');expect(page.locator('.metric-history')).to_contain_text('历史方法，不混算');expect(page.locator('.metric-history')).to_contain_text('5.25 小时');expect(page.locator('.metric-history')).to_contain_text('没有可绘制的同方法数值');add('312','2026-11-02','当前方法记录');expect(page.locator('.metric-value')).to_contain_text('312');page.screenshot(path=str(OUT/'method-desktop.png'),full_page=True);record('unit-and-method-version-separation-no-conversion-or-false-average')
+    page.get_by_label('显示停用指标',exact=True).check();page.get_by_role('button',name='修订指标：睡眠时长',exact=True).click();dialog=page.get_by_role('dialog');dialog.get_by_label('启用此指标（停用保留历史）',exact=True).uncheck();dialog.get_by_role('button',name='保存指标定义',exact=True).click();expect(dialog).to_have_count(0);expect(page.get_by_role('button',name='记录指标：睡眠时长',exact=True)).to_be_disabled();expect(page.locator('.metric-value')).to_contain_text('312')
+    page.get_by_role('button',name='修订指标：睡眠时长',exact=True).click();dialog=page.get_by_role('dialog');dialog.get_by_label('启用此指标（停用保留历史）',exact=True).check();dialog.get_by_role('button',name='保存指标定义',exact=True).click();expect(dialog).to_have_count(0);expect(page.get_by_role('button',name='记录指标：睡眠时长',exact=True)).to_be_enabled();record('disable-and-reopen-preserve-comparable-history')
+    page.get_by_role('button',name='修订指标：睡眠时长',exact=True).click();dialog=page.get_by_role('dialog');dialog.get_by_label('指标名称',exact=True).fill('未保存草稿名称')
+    second=context.new_page();second.goto(BASE+'/#growth');second.wait_for_load_state('networkidle');second.get_by_role('button',name='修订指标：睡眠时长',exact=True).click();second.get_by_role('dialog').get_by_label('补充说明',exact=True).fill('另一页面的修订');second.get_by_role('dialog').get_by_role('button',name='保存指标定义',exact=True).click();expect(second.get_by_role('dialog')).to_have_count(0);second.close()
+    dialog.get_by_role('button',name='保存指标定义',exact=True).click();expect(dialog.get_by_role('alert')).to_contain_text('其他页面更新');expect(dialog.get_by_label('指标名称',exact=True)).to_have_value('未保存草稿名称');dialog.get_by_role('button',name='取消',exact=True).click();page.reload();page.wait_for_load_state('networkidle');record('cross-page-revision-conflict-preserves-draft')
+    page.set_viewport_size({'width':390,'height':844});page.get_by_role('tab',name='专业能力',exact=True).click();page.get_by_role('button',name='新增指标',exact=True).click();dialog=page.get_by_role('dialog')
+    for label,value in [('指标名称','专业原始指标'),('原始单位','自定单位'),('记录方法','本人手动记录，未经外部评估')]:dialog.get_by_label(label,exact=True).fill(value)
+    save=dialog.get_by_role('button',name='保存指标定义',exact=True);save.scroll_into_view_if_needed();page.screenshot(path=str(OUT/'definition-mobile.png'),full_page=True);save.click();expect(dialog).to_have_count(0)
+    page.get_by_role('button',name='记录指标：专业原始指标',exact=True).click();dialog=page.get_by_role('dialog');dialog.get_by_label('原始数值',exact=True).fill('-2.75');dialog.get_by_label('备注 / 未知原因',exact=True).fill('仅验证负小数保留');dialog.get_by_role('button',name='保存原始记录',exact=True).click();expect(dialog).to_have_count(0);expect(page.locator('.metric-value')).to_contain_text('-2.75');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.get_by_role('button',name='指标明细：专业原始指标',exact=True).click();page.screenshot(path=str(OUT/'detail-mobile.png'),full_page=True)
+    page.reload();page.wait_for_load_state('networkidle');page.get_by_role('tab',name='专业能力',exact=True).click();expect(page.locator('.metric-value')).to_contain_text('-2.75');exported=page.request.get(BASE+'/api/export').json()['tables'];assert len(exported['metric_operations'])==12
+    for name in baseline:
+        if not name.startswith('metric_'):assert baseline[name]==exported[name],name
+    record('mobile-custom-negative-decimal-scroll-save-reload-and-original-data-preserved')
+    assert not errors,errors;assert rejected==[409],rejected;unexpected=[m for m in console if '409 (Conflict)' not in m];assert not unexpected,unexpected
+    result={'status':'passed','checks':checks,'pageErrors':errors,'expectedRejectedStatuses':rejected,'unexpectedConsoleErrors':unexpected,'isolated':True};(OUT/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False),flush=True);browser.close()

@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { MetricsPanel } from "../metrics/MetricsPanel.tsx";
 
 import { Radar } from "../ui/components.tsx";
 import type { PageProps } from "./contracts.ts";
@@ -66,6 +67,7 @@ export function GrowthPage({
           ))}
         </section>
       </div>
+      <MetricsPanel attributes={data.attributes} timezone={user.timezone} />
     </>
   );
 }

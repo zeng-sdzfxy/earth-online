@@ -1,5 +1,19 @@
 # API 契约与未来接口规划
 
+## G001-01 子维度接口（2026-11-02）
+
+本人认证、POST严格JSON/同源；API不额外封印个人数据，成长页仍沿用原LV3门槛。新数据不进入模型/任务奖励。
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/subdimensions | 当前全局revision、定义/当前可比最新记录、九个可选模板、账号时区；GET不写 |
+| GET /api/subdimensions/:key/history?days=90 | 本人定义版本和当前记录/各次纠正；days只允许0（全部）/7/30/90，按观察日期过滤 |
+| POST /api/subdimensions | {revision,requestKey,operation}，返回{revision} |
+
+operation为{kind:definition,definition}或{kind:entry,entry}。定义字段key/parent(fitness或professional)/name/unit/method/description/min/max/active；记录字段id/metricKey/definitionVersion/observedOn/value(number或null)/note，来源由服务器固定manual。未知必须写原因；客户端不得伪造source/版本时间；新记录必须当前定义且启用。纠正保留同指标/定义版本，原版永久在历史中。
+
+400格式/范围/日期/停用错误，401未登录，403跨站，404非本人/不存在指标，409旧revision/异内容请求重用/同父级重名/定义已变化/纠正换归属。相同UUID重放不追加，任意持久化失败整体回滚，不修改原0–100自评、EXP或币。详见 [G001-01](G001_SUBDIMENSIONS.md)。
+
 ## G007-02 定期研究接口（2026-11-02）
 
 本人认证、无等级门槛；POST沿用JSON与同源保护，严格字段。没有客户端提交URL/凭证或要求执行上游代码的入口。

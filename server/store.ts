@@ -1,3 +1,4 @@
+import { createSubdimensions } from "./metrics/service.ts";
 import { createResearchMonitor } from "./research/monitor.ts";
 import { createResearch } from "./research/service.ts";
 import { createHiddenCareers } from "./hidden-careers/service.ts";
@@ -67,6 +68,11 @@ export function createStore(
     },
   });
   const getUser = identity.getUser;
+  const subdimensions = createSubdimensions(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
   const research = createResearch(db, {
     requireUser: getUser,
     clock,
@@ -160,6 +166,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    subdimensions,
     researchMonitor,
     research,
     hiddenCareers,

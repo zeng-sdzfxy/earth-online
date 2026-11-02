@@ -1,5 +1,18 @@
 # 测试报告与证据
 
+## G001-01 最终验证（2026-11-02）
+
+新增tests/subdimensions.test.ts 8组先行红测（artifacts/subdimensions-red.log），业务实现最终7/7，全量278/278（artifacts/subdimensions-tests-final.log）。覆盖原所有非metric业务表不变、可选模板/GET无写、有限小数/零/未知/负值、范围/日期/伪造来源、改名可比/单位方法变化分离、旧定义记录拒绝、纠正版本与观察日期窗口、停用/恢复不删历史、UUID/并发/409、触发器故障原子回滚、v14迁移/重开/导出/v15加密新目录恢复原密码与全部版本。原历史DDL夹具不变，只更新当前schema/导出断言。
+
+真实桌面1440×1050/手机390×844浏览器7组通过（artifacts/subdimensions-browser-final.log、subdimensions/browser/result.json），异常0，仅一次预期409，无其他控制台错误；截图已查看。覆盖模板、5.2/0/未知、纠正原值、小时→分钟不换算、停用恢复、跨页草稿保护、手机负小数/滚动保存/刷新和所有非metric导出表不变。最后只调整复选框同行样式，重新构建和完整浏览器复验。未访问模型或正式库写数据。
+
+构建含tsc通过（artifacts/subdimensions-build-final.log），Three.js原>500kB提示保持。正式经原启动器自动备份earth-online.sqlite.before-v15-1793615127337.sqlite后v14→v15，ready v15、原账号initialized=true、新三表0行，无正式测试指标/奖励；证据artifacts/subdimensions/formal-upgrade.json。不做整库哈希或原表逐表比对。正式PID36172/隔离3163 PID13804仅为记录，恢复仍核对实时命令。已请求Codex打开3163（queued），真实体验待人工验收。
+
+最终补记：新增跨连接并发读取一致性先红后绿（artifacts/subdimensions-read-snapshot-red.log），GET定义/记录/修订号现在使用同一SQLite读取快照，避免混合新旧时点。全量278/278通过，类型测试钩子仅修正重载签名后8/8复验及最终构建通过；最终浏览器7组在新UUID夹具再次通过。format:check、check-docs与差异检查通过，Python脚本AST通过。正式/隔离已加载最终读取修复，当前正式PID28408、3163 PID27636，只作本轮记录，恢复仍核对实时命令。证据artifacts/subdimensions/final-runtime.json、subdimensions-business-final.log、subdimensions-build-final.log、subdimensions-browser-final.log。
+
+本轮开发交付收口，仍待人工验收；下一建议G001-02原11项属性完整历史趋势与来源/方法下钻，或先处理实际反馈。继续保留全部原数据，不做多人、不恢复桌宠语音，不自动安装/部署；用户本轮已允许冒烟，不恢复整库哈希比对。
+
+
 ## G007-02 定向验证（2026-11-02）
 
 新增tests/research-monitor.test.ts 9组业务测试，最初缺适配模块失败见artifacts/research-monitor-red.log；暂停后网络失败需取消另先红后绿见research-monitor-pause-red.log。最终52/52通过（artifacts/research-monitor-targeted.log），仅运行研究新旧、个人导出、迁移、加密恢复、隔离账号清理及停用入口相关业务测试，不冒称全量通过。覆盖默认暂停无网络/GET无写、设置重放/非法来源/权限、当地月界/09:00/6小时退避/每月最多3次、同版本无变化安静、已有拒绝不覆盖、手动/并发请求去重、配置暂停及迟到错误取消、租约失效、触发器故障整批回滚、通知已读幂等、适配器无认证/固定地址/禁止重定向/异常与限流/响应上限、v13→v14及重启/加密新目录恢复原密码和全部新历史。

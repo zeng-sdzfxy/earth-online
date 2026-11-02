@@ -173,6 +173,17 @@ CREATE TABLE research_release_records(user_id TEXT NOT NULL REFERENCES users(id)
 CREATE TABLE research_notifications(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),kind TEXT NOT NULL CHECK(kind IN ('releases','failure')),dedupe_key TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL,read_at TEXT,UNIQUE(user_id,dedupe_key));
 `),
   },
+  {
+    version: 15,
+    name: "versioned physical and professional subdimensions",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE metric_definition_versions(user_id TEXT NOT NULL REFERENCES users(id),metric_key TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),definition_json TEXT NOT NULL,created_at TEXT NOT NULL,operation_revision INTEGER NOT NULL,PRIMARY KEY(user_id,metric_key,version));
+CREATE TABLE metric_entry_versions(user_id TEXT NOT NULL REFERENCES users(id),entry_id TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),metric_key TEXT NOT NULL,definition_version INTEGER NOT NULL,observed_on TEXT NOT NULL,value REAL,note TEXT NOT NULL,source TEXT NOT NULL CHECK(source='manual'),created_at TEXT NOT NULL,operation_revision INTEGER NOT NULL,PRIMARY KEY(user_id,entry_id,revision),FOREIGN KEY(user_id,metric_key,definition_version) REFERENCES metric_definition_versions(user_id,metric_key,version));
+CREATE INDEX metric_entry_user ON metric_entry_versions(user_id,metric_key,observed_on);
+CREATE TABLE metric_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

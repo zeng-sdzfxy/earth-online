@@ -1,5 +1,11 @@
 # 数据库设计、约束与迁移
 
+## schema v15：身体/专业子维度（2026-11-02）
+
+仅新增metric_definition_versions（本人/metric_key UUID/version复合主键、definition_json、保存时间/操作修订）、metric_entry_versions（本人/entry_id UUID/revision复合主键、metric_key/definition_version复合外键、观察日期/value REAL可空/note/source=manual/保存时间/操作修订）及metric_operations（本人/revision主键、本人唯一request_key、request_json、created_at）。原表不改列、不重写记录。
+
+原始值有限±1e9，且满足该定义范围；NULL明确未知、0保留，禁止未来日期。定义追加版本，记录纠正追加revision；单位/方法/父级/范围变化保留旧数据并分开比较。停用不删除、禁止新记录但可纠正历史。三表同事务回滚，按user_id纳入原隔离账号清理与JSON导出；导出version=1共44张业务表，加密备份校验支持v5–v15，新目录恢复保留原密码及所有版本。正式原启动器先自动备份再v14→v15，新三表0行；无正式写测试/哈希比对。详见 [G001-01](G001_SUBDIMENSIONS.md)。
+
 ## schema v14：定期公开研究（2026-11-02）
 
 仅追加四表，不改原表列：research_schedule_versions保存user_id/revision主键、本人唯一request_key、config_json和created_at；配置默认暂停无需初始写。research_runs保存id、user_id、请求/设置revision、manual/scheduled、当地年月、running/success/failed/cancelled、起止/120秒租约时间、new_count和脱敏error；本人running唯一索引、本人请求唯一。research_release_records以本人/source_key/release_id主键及本人/source_key/tag唯一，保留发布/收录时间、research_id/suggestion_id与复合外键run_id/user_id。research_notifications保留id、本人、releases/failure、唯一dedupe_key、message、created_at/read_at；已读COALESCE幂等。

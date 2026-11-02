@@ -33,7 +33,7 @@ test("v6 backup retains permanent memory when restored and opened by the v7 appl
   assert.equal(restored.summary.schemaVersion, 6);
   const store = createStore(restored.databasePath);
   try {
-    assert.equal(store.readiness().schemaVersion, 14);
+    assert.equal(store.readiness().schemaVersion, 15);
     assert.equal(store.getUser("v6-host").nickname, "Existing v6 host");
     assert.equal(
       store.memories.context("v6-host", "dialogue")[0].expires_at,
@@ -213,7 +213,7 @@ test("decision versions and permanent memory survive reopening and encrypted res
     assert.equal(
       (await createBackup(f.path, bundle, "isolated-backup-password"))
         .schemaVersion,
-      14,
+      15,
     );
     const recovered = await restoreBackup(
         bundle,
