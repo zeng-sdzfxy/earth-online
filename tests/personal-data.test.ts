@@ -115,6 +115,10 @@ test("version-one export retains business history and excludes all authenticatio
     assert.equal(result.version, 1);
     assert.equal(result.exportedAt, f.clock().toISOString());
     assert.deepEqual(Object.keys(result.tables), [
+      "research_schedule_versions",
+      "research_runs",
+      "research_release_records",
+      "research_notifications",
       "research_versions",
       "goals",
       "tasks",

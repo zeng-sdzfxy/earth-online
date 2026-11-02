@@ -8,6 +8,7 @@ import type {
   ResearchHistory,
 } from "./contracts.ts";
 import { decisionLabels } from "./contracts.ts";
+import { ResearchMonitorPanel } from "./ResearchMonitorPanel.tsx";
 import "./research.css";
 type SuggestionDraft = Pick<
   ResearchSuggestion,
@@ -257,6 +258,7 @@ export function ResearchPage() {
           开发中、待验收和已安装需要后续开发与交付证据。本页所有建议均为开发未排期、未安装；手动保存不会触发代码修改、软件安装、任务发布或部署。
         </p>
       </section>
+      <ResearchMonitorPanel onChanged={load} />
       {error && (
         <div className="research-error" role="alert">
           {error}

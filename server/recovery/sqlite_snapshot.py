@@ -10,8 +10,8 @@ def validate(db):
     if db.execute("PRAGMA foreign_key_check").fetchall():
         raise ValueError("Foreign key check failed")
     versions=[row[0] for row in db.execute("SELECT version FROM schema_versions ORDER BY version")]
-    if versions not in tuple(list(range(1,n+1)) for n in (5,6,7,8,9,10,11,12,13)):
-        raise ValueError("Only schema v5 through v13 are supported")
+    if versions not in tuple(list(range(1,n+1)) for n in (5,6,7,8,9,10,11,12,13,14)):
+        raise ValueError("Only schema v5 through v14 are supported")
     names=[row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
     required={'users','sessions','schema_versions','tasks','completions','ledger','observations','system_profiles'}
     if versions[-1]>=6:
@@ -30,6 +30,8 @@ def validate(db):
         required.update({'hidden_career_records','hidden_career_versions'})
     if versions[-1]>=13:
         required.add('research_versions')
+    if versions[-1]>=14:
+        required.update({'research_schedule_versions','research_runs','research_release_records','research_notifications'})
     if not required.issubset(names):
         raise ValueError("Missing core tables")
     quote=lambda name:'"'+name.replace('"','""')+'"'

@@ -1,5 +1,11 @@
 # 系统架构与五年以上演进
 
+## G007-02 公开研究监测边界（2026-11-02）
+
+research/public-releases只无凭证GET三个固定GitHub latest release API，10秒超时/250000字节上限/禁止重定向，校验项目与发布链接、排除draft/prerelease。没有任意URL、密钥、代码执行或模型依赖。research/monitor拥有版本设置、月度策略、120秒持久化锁、去重和通知；网络等待在SQLite事务外，收集成功后整批通过原research唯一入口及同一外层事务入档，失败不推进游标。配置变化取消旧结果，租约过期不接纳迟到回调；无变化只记运行，不通知。
+
+index每60秒调用runResearch，默认暂停不联网；createApp只提供调度入口，测试注入合成ReleaseReader，无正式数据或外部模型。React独立ResearchMonitorPanel与导航未读标记，配置编辑修订与轮询读模型分开，避免轮询吞掉并发冲突。现有手动研究/建议采纳/任务/账本接口不扩大权限。实现/限制见 [G007-02](G007_MONTHLY_RESEARCH.md)。
+
 ## G007-01 研究模块边界（2026-11-02）
 
 独立research领域拥有研究与建议追加历史，组合根store只注入身份/时钟/事务，http/research沿用认证与同源保护；前端ResearchPage独立请求，不向系统对话/工具提供新能力。research不依赖模型、任务、账本、技能或安装器，GET只读。所有新请求校验后在BEGIN IMMEDIATE内核对UUID/全局revision、关联和标题去重，再原子写一个不可变快照/摘要。失败无部分状态，重放返回原修订；当前研究/建议由最后快照投影。开发未排期、未安装固定展示，无客户端写入这两类状态的入口。设计见 [G007](G007_RESEARCH.md)，完整更新安装仍属后续，不能用手动档案冒充完成。

@@ -161,6 +161,18 @@ CREATE TABLE skill_tree_versions (
         `CREATE TABLE research_versions(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,state_json TEXT NOT NULL,summary_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));`,
       ),
   },
+  {
+    version: 14,
+    name: "scheduled public research and station notifications",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE research_schedule_versions(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,config_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
+CREATE TABLE research_runs(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,request_json TEXT NOT NULL,settings_revision INTEGER NOT NULL,trigger TEXT NOT NULL CHECK(trigger IN ('manual','scheduled')),period TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('running','success','failed','cancelled')),started_at TEXT NOT NULL,finished_at TEXT,lease_until TEXT NOT NULL,new_count INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '',UNIQUE(user_id,request_key),UNIQUE(id,user_id));
+CREATE UNIQUE INDEX research_one_running ON research_runs(user_id) WHERE status='running';
+CREATE TABLE research_release_records(user_id TEXT NOT NULL REFERENCES users(id),source_key TEXT NOT NULL,release_id INTEGER NOT NULL,tag TEXT NOT NULL,published_at TEXT NOT NULL,research_id TEXT NOT NULL,suggestion_id TEXT NOT NULL,run_id TEXT NOT NULL,collected_at TEXT NOT NULL,PRIMARY KEY(user_id,source_key,release_id),UNIQUE(user_id,source_key,tag),FOREIGN KEY(run_id,user_id) REFERENCES research_runs(id,user_id));
+CREATE TABLE research_notifications(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),kind TEXT NOT NULL CHECK(kind IN ('releases','failure')),dedupe_key TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL,read_at TEXT,UNIQUE(user_id,dedupe_key));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

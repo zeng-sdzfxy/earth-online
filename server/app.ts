@@ -1,4 +1,5 @@
 import { registerResearchRoutes } from "./http/research.ts";
+import type { ReleaseReader } from "./research/public-releases.ts";
 import {
   hiddenCheckInput,
   hiddenPreferencesInput,
@@ -31,6 +32,7 @@ import { SystemService } from "./system/service.ts";
 export function createApp(
   store: Store,
   options: {
+    researchReader?: ReleaseReader;
     audit?: (event: {
       operation: string;
       status: number;
@@ -52,6 +54,8 @@ export function createApp(
     options.systemOptions?.clock,
   );
   app.locals.runDaily = () => system.runDaily();
+  app.locals.runResearch = () =>
+    store.researchMonitor.tick(options.researchReader);
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     const started = Date.now();
@@ -181,7 +185,7 @@ export function createApp(
     next();
   });
   registerAccountResetRoutes(app, store, options);
-  registerResearchRoutes(app, store);
+  registerResearchRoutes(app, store, options.researchReader);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(
       store.conversations.deleteArchives(

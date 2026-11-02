@@ -1,5 +1,18 @@
 # API 契约与未来接口规划
 
+## G007-02 定期研究接口（2026-11-02）
+
+本人认证、无等级门槛；POST沿用JSON与同源保护，严格字段。没有客户端提交URL/凭证或要求执行上游代码的入口。
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/research/monitor | 只读当前设置/账号时区/固定来源、最近20次运行和20条通知；不联网研究 |
+| POST /api/research/monitor/settings | {revision,requestKey,enabled,sources}，本人修订与UUID幂等；sources只允许habitica/dify/langgraph且至少一项 |
+| POST /api/research/monitor/run | {revision,requestKey}，显式手动检查，暂停时可用；返回持久化运行状态 |
+| POST /api/research/monitor/notifications/:id/read | 空JSON，标记本人通知已读，重复无额外变化 |
+
+400校验，401未登录，403跨站，404非本人/不存在通知，409旧设置/请求异内容/已有在途。合法运行的网络/保存失败返回200加status=failed和脱敏error（不能只看HTTP判断成功）；配置变化status=cancelled。重复请求可返回running，完成后同UUID重放最新已保存运行，不重复联网。上游仅最新稳定release，发布文本默认未经独立核验；无变化newCount=0且不加通知。详见 [G007-02](G007_MONTHLY_RESEARCH.md)。
+
 ## G007-01 研究接口（2026-11-02）
 
 所有接口本人认证，无等级门槛；POST沿用JSON/同源/CSRF保护。研究不联网/不调模型/不执行建议。

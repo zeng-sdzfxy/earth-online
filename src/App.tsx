@@ -1,4 +1,5 @@
 import { ResearchPage } from "./research/ResearchPage.tsx";
+import { ResearchNoticeBadge } from "./research/ResearchNoticeBadge.tsx";
 import {
   Award,
   BriefcaseBusiness,
@@ -232,6 +233,7 @@ export default function App() {
             >
               <item.icon size={18} />
               <span>{item.label}</span>
+              {item.key === "research" && <ResearchNoticeBadge />}
               {data.features[item.key] && !data.features[item.key].unlocked && (
                 <small className="nav-seal">
                   <LockKeyhole size={11} /> LV.

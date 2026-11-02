@@ -91,8 +91,17 @@ const dailyTimer = setInterval(
   30_000,
 );
 dailyTimer.unref();
+const researchTimer = setInterval(
+  () =>
+    void app.locals
+      .runResearch()
+      .catch(() => console.error("Public research scheduler failed.")),
+  60000,
+);
+researchTimer.unref();
 function shutdown() {
   clearInterval(dailyTimer);
+  clearInterval(researchTimer);
   ownerModel.close();
   server.close(() => {
     store.close();

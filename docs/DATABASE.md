@@ -1,5 +1,11 @@
 # 数据库设计、约束与迁移
 
+## schema v14：定期公开研究（2026-11-02）
+
+仅追加四表，不改原表列：research_schedule_versions保存user_id/revision主键、本人唯一request_key、config_json和created_at；配置默认暂停无需初始写。research_runs保存id、user_id、请求/设置revision、manual/scheduled、当地年月、running/success/failed/cancelled、起止/120秒租约时间、new_count和脱敏error；本人running唯一索引、本人请求唯一。research_release_records以本人/source_key/release_id主键及本人/source_key/tag唯一，保留发布/收录时间、research_id/suggestion_id与复合外键run_id/user_id。research_notifications保留id、本人、releases/failure、唯一dedupe_key、message、created_at/read_at；已读COALESCE幂等。
+
+入档/建议/游标/成功运行/通知同一事务，设置改变不覆盖旧版本或既有建议决定；失败/取消保留运行，不留半批资料。JSON导出仍version=1，新增四表共41张业务表；加密备份校验支持v5–v14，独立新目录恢复原密码、暂停设置/运行/通知已读与档案。原启动器v13→v14先自动备份，正式四表0行未启用研究。按用户要求无正式整库哈希/原表比对；迁移恢复依据为52项定向业务验证。详见 [G007-02](G007_MONTHLY_RESEARCH.md)。
+
 ## schema v13：手动研究快照（2026-11-02）
 
 只新增research_versions，不修改原表列或历史。字段：user_id（users外键）、revision（正整数，与user_id组成主键）、request_key（本人唯一UUID）、request_json（校验后的操作/原revision）、state_json（当时全部records/suggestions）、summary_json（标题/类型与决定原因）、created_at（UTC时间）。旧版本不可变，客户端只传内容/决定，不能写审计时间或开发/安装状态。每次有效新UUID都追加修订，同UUID同内容重放；失败/冲突不追加。档案研究日期与保存时间分别保留。

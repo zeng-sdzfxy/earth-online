@@ -1,5 +1,15 @@
 # 测试报告与证据
 
+## G007-02 定向验证（2026-11-02）
+
+新增tests/research-monitor.test.ts 9组业务测试，最初缺适配模块失败见artifacts/research-monitor-red.log；暂停后网络失败需取消另先红后绿见research-monitor-pause-red.log。最终52/52通过（artifacts/research-monitor-targeted.log），仅运行研究新旧、个人导出、迁移、加密恢复、隔离账号清理及停用入口相关业务测试，不冒称全量通过。覆盖默认暂停无网络/GET无写、设置重放/非法来源/权限、当地月界/09:00/6小时退避/每月最多3次、同版本无变化安静、已有拒绝不覆盖、手动/并发请求去重、配置暂停及迟到错误取消、租约失效、触发器故障整批回滚、通知已读幂等、适配器无认证/固定地址/禁止重定向/异常与限流/响应上限、v13→v14及重启/加密新目录恢复原密码和全部新历史。
+
+构建含tsc通过：artifacts/research-monitor-build-final.log，原Three.js超过500kB提示保留。三个官方公开API各一次只读实际请求成功，证据artifacts/research-monitor/public-source-check.json，不写正式档案、不调用模型。正式由原启动器自动备份后v13→v14，ready v14、原账号initialized=true、新四表均0，自动研究保持暂停；证据artifacts/research-monitor/formal-upgrade.json。没有正式登录/测试发奖或发布任务，没有修改凭证/CI。
+
+本轮用户明确省略哈希/冒烟：没有整库哈希、正式原表比较、浏览器自动化或截图验收。手机CSS已实现，真实交互/布局/长期网络可用性待人工验收。新隔离3162使用UUID库和固定合成发布记录供操作，已请求Codex打开（queued）；旧3161不作为新功能入口。最终格式/文档检查见交付补记，不沿用上轮261/261或8组浏览器作为本轮证据。
+
+交付补记：format:check通过（artifacts/research-monitor-format.log），check-docs 13份必需文档/63需求与本地链接通过，git diff --check通过。正式升级前自动备份earth-online.sqlite.before-v14-1793613642502.sqlite；本轮正式PID4768、隔离3162 PID30436仅为运行记录，下次需要启动/停止时仍核对实时进程，不能沿用。G007-02待人工验收，不把定向测试或公开来源连通性当成实际产品研究结论。
+
 ## G007-01 最终验证（2026-11-02）
 
 新增tests/research.test.ts共7项业务场景，首轮0/7失败（research-red.log），领域首轮7/7；建议内容变更回到待评估另先红后绿（research-revision-red.log）。最终全量261/261通过：artifacts/research-tests-final.log。覆盖身份/同源/低等级、严格字段和日期/URL/核验依据、去重/关联、幂等和并发重放、决定流转/历史、冲突、触发器故障回滚、重启、v12迁移全部原表保留、个人导出、加密备份新目录恢复/原密码。当前schema/导出断言更新，冻结历史DDL夹具不改。

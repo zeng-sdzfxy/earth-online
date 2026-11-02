@@ -1,3 +1,4 @@
+import { createResearchMonitor } from "./research/monitor.ts";
 import { createResearch } from "./research/service.ts";
 import { createHiddenCareers } from "./hidden-careers/service.ts";
 import { createCareers } from "./careers/service.ts";
@@ -70,6 +71,12 @@ export function createStore(
     requireUser: getUser,
     clock,
     transaction,
+  });
+  const researchMonitor = createResearchMonitor(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+    research,
   });
   const weaknesses = createWeaknesses(db, {
     requireUser: getUser,
@@ -153,6 +160,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    researchMonitor,
     research,
     hiddenCareers,
     careers,
