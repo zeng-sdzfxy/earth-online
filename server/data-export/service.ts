@@ -13,6 +13,7 @@ const tables = [
   "redemptions",
   "skill_progress",
   "skill_tree_versions",
+  "career_versions",
   "feedback",
   "system_profiles",
   "system_messages",

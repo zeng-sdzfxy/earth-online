@@ -1,5 +1,6 @@
 import {
   Award,
+  BriefcaseBusiness,
   CheckCircle2,
   ChevronRight,
   CircleHelp,
@@ -38,6 +39,7 @@ import { GrowthPage } from "./pages/GrowthPage.tsx";
 import { ReportsPage } from "./pages/ReportsPage.tsx";
 import { RewardsPage } from "./pages/RewardsPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { CareersPage } from "./careers/CareersPage.tsx";
 import { SkillsPage } from "./pages/SkillsPage.tsx";
 import { WorkspaceModal } from "./pages/WorkspaceModal.tsx";
 import SystemConsole from "./system/SystemConsole.tsx";
@@ -51,6 +53,7 @@ const NAV = [
   { key: "goals", label: "人生主线", icon: Compass },
   { key: "growth", label: "成长档案", icon: RadarIcon },
   { key: "skills", label: "技能树", icon: GitBranch },
+  { key: "careers", label: "职业路线", icon: BriefcaseBusiness },
   { key: "achievements", label: "成就殿堂", icon: Award },
   { key: "rewards", label: "奖励商店", icon: Gift },
   { key: "reports", label: "成长报告", icon: TrendingUp },
@@ -323,6 +326,9 @@ export default function App() {
           {page === "growth" && !lockedFeature && <GrowthPage {...pageProps} />}
           {page === "skills" && !lockedFeature && (
             <SkillsPage {...pageProps} refresh={refresh} />
+          )}
+          {page === "careers" && !lockedFeature && (
+            <CareersPage {...pageProps} />
           )}
           {page === "achievements" && !lockedFeature && (
             <AchievementsPage {...pageProps} />

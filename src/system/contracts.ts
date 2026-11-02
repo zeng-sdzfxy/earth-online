@@ -10,6 +10,7 @@ export const FEATURE_LEVELS = {
   achievements: 3,
   rewards: 5,
   skills: 10,
+  careers: 10,
   decision: 20,
 } as const;
 export type FeatureKey = keyof typeof FEATURE_LEVELS;

@@ -1,3 +1,4 @@
+import { createCareers } from "./careers/service.ts";
 import { createToolRequests } from "./tool-auth/repository.ts";
 import { resetHost } from "./maintenance.ts";
 import { createGrowthReports } from "./growth-report/repository.ts";
@@ -101,6 +102,12 @@ export function createStore(
   const reports = createReports(db, { requireUser: getUser, clock, ledger });
   const achievements = createAchievements(db, { requireUser: getUser, clock });
   const skills = createSkills(db, getUser, clock);
+  const careers = createCareers(db, {
+    requireUser: getUser,
+    skills: (id) => skills.list(id),
+    clock,
+    transaction,
+  });
   const rewards = createRewards(db, {
     requireUser: getUser,
     clock,
@@ -133,6 +140,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    careers,
     conversations,
     growthReports,
     toolRequests,

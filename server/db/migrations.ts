@@ -137,6 +137,14 @@ CREATE TABLE skill_tree_versions (
  PRIMARY KEY(user_id,revision), UNIQUE(user_id,request_key)
 );`),
   },
+  {
+    version: 11,
+    name: "versioned career exploration routes",
+    up: (db) =>
+      db.exec(
+        `CREATE TABLE career_versions(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,state_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));`,
+      ),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

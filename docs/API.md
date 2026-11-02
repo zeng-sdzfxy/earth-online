@@ -1,5 +1,17 @@
 # API 契约与未来接口规划
 
+## G005-02 普通职业路线（2026-11-02，待人工验收）
+
+本轮按用户“继续开发”推进F027普通职业路线，不据此代签旧功能验收。提供程序员/教师/医生/工程师四个探索模板、自定义路线、0–3条关注、显式技能关联和只读历史；目标是学习探索，不进行就业/执业认证。学习达标数取当前技能自评，未关联显示待关联，不读取聊天/记忆或调用AI，不改主线/任务/天赋/奖励。设计与验收见 [普通职业路线](G005_CAREERS.md)。
+
+schema v11仅追加career_versions快照表，原技能和业务表不改列；职业模块LV10，与技能树一致。最终验证：新增6项业务测试，全量247/247通过（artifacts/careers-tests.log）；职业浏览器7组和原技能6项回归通过，页面异常0，跨页旧版本409为唯一预期资源提示，无其他控制台错误。构建、格式、文档和差异检查通过；桌面1440×1050/手机390×844截图及可滚动保存操作已检查。
+
+正式3000通过原启动器自动备份v10再升级v11，36张原业务表与升级前完全一致，备份匹配原库，新career_versions为0行，integrity ok、外键异常0；health ok/systemReady=true、ready v11、原账号仍已初始化。仅只读登录页检查，未向正式账号写测试路线或改凭证。证据artifacts/careers/{formal-upgrade.json,formal-ui.json,browser/result.json}。
+
+入口：http://127.0.0.1:3000/#careers（原账号，LV10）；隔离演示http://127.0.0.1:3158/#careers，密码Career-preview-2026。人工步骤与限制见 [职业路线验收](G005_CAREERS.md#人工验收)。普通职业开发交付完成，待本人验收；隐藏职业G005-03待开始。本轮不push/部署，不恢复桌宠/语音。
+
+
+
 ## G005 可编辑技能树（2026-11-02，待人工验收）
 
 用户明确要求进入下一阶段并选择G005，优先于G006旧接续提示的“仅处理验收反馈”；G006仍待人工验收，不自动改为已验收。本轮只做可编辑技能树，不扩展职业或AI自动改树，桌宠/语音保持移除。设计、规则与验收见 [G005 技能树设计](G005_SKILL_TREE.md)。保留内置技能标识、全部自评等级与原奖励；支持新增独立分支、多前置、名称/描述编辑和只读历史。保存前检查DAG、等级约束、版本冲突，重复请求不重复追加。
@@ -432,3 +444,10 @@ GET /api/dashboard 的 stats 保留 streak，新增 longestStreak:number 与 las
 - GET /api/skills/tree/history：本人配置快照数组，按revision降序，每项{revision,createdAt,nodes}；v0原始模板不占历史记录，未编辑时[]。无删除/回滚接口。
 - GET /api/dashboard：新增skillTreeRevision；skills从本人最新定义和原skill_progress组合，并以前置拓扑顺序展示。原0–5自评POST /api/skills/:key不变，标识tree也可正常自评，不与配置保存冲突。
 - 所有/skills接口保持认证、LV10封印与同源写入保护。配置不接受level、EXP或币字段；拒绝缺失原节点、未知/重复/自依赖前置和循环。新节点key小写字母开头、最多48字符；名称1–60、说明0–500、每节点最多10前置、全图最多100节点。
+
+## G005-02 职业接口
+
+- GET /api/careers：{revision,activeKeys,notice,skills,routes}，routes每项包含definition、active、metCount与带skillName/actualLevel/met的学习要求；skills只供明确关联选择，无聊天/记忆/模型内容。v0未保存时内置四模板、不写数据库。
+- POST /api/careers：{revision,requestKey,activeKeys,routes}，routes为完整CareerDefinition数组；关注0–3项，路线最多20条含4模板。已有路线key/origin保留，模板只能改requirements.skillKey，自定义可编辑说明/条件/建议和1–8项学习要求；要求目标level1–5，skillKey可null表示未关联，否则须本人技能存在。文字和数量由严格schema校验，拒绝未知奖励字段。
+- 成功返回{revision}，配置未变化不增加版本；UUID requestKey相同内容重放幂等，异内容重用/旧revision返回409。错误400/401/403保持现有语义。原请求重放即使后来版本变化也不覆盖新版。
+- GET /api/careers/history：按revision降序只读返回{revision,createdAt,routes,activeKeys}；没有删除/回滚或发奖/任务接口。所有/careers接口认证和LV10封印，写入同源JSON保护。Dashboard.features新增careers，requiredLevel=10。

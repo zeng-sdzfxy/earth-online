@@ -1,3 +1,4 @@
+import { careerInput } from "./careers/service.ts";
 import { ToolService, toolCatalog } from "./tool-auth/service.ts";
 import { WeaknessService } from "./weakness/service.ts";
 import { GrowthReportService } from "./growth-report/service.ts";
@@ -247,6 +248,18 @@ export function createApp(
     };
   app.use("/api/rewards", requireFeature("rewards"));
   app.use("/api/skills", requireFeature("skills"));
+  app.use("/api/careers", requireFeature("careers"));
+  app.get("/api/careers", (_req, res) =>
+    res.json(store.careers.read(res.locals.userId)),
+  );
+  app.get("/api/careers/history", (_req, res) =>
+    res.json(store.careers.history(res.locals.userId)),
+  );
+  app.post("/api/careers", (req, res) =>
+    res.json(
+      store.careers.save(res.locals.userId, careerInput.parse(req.body)),
+    ),
+  );
   app.use("/api/attributes", requireFeature("growth"));
   app.use("/api/decisions", requireFeature("decision"));
   app.use("/api/weaknesses", requireFeature("reports"));
