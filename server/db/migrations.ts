@@ -145,6 +145,14 @@ CREATE TABLE skill_tree_versions (
         `CREATE TABLE career_versions(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,state_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));`,
       ),
   },
+  {
+    version: 12,
+    name: "evidenced hidden career exploration",
+    up: (db) =>
+      db.exec(`
+ CREATE TABLE hidden_career_records(user_id TEXT NOT NULL REFERENCES users(id),career_key TEXT NOT NULL,rule_version INTEGER NOT NULL CHECK(rule_version>0),evidence_json TEXT NOT NULL,discovered_at TEXT NOT NULL,PRIMARY KEY(user_id,career_key,rule_version));
+ CREATE TABLE hidden_career_versions(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,operation TEXT NOT NULL CHECK(operation IN ('check','preferences')),request_json TEXT NOT NULL,state_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

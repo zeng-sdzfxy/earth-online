@@ -3463,3 +3463,149 @@ textarea:hover {
     flex: 1;
   }
 }
+
+.career-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.career-tabs button {
+  padding: 12px 20px;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.career-tabs button[aria-selected="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.hidden-intro {
+  padding: 24px;
+  margin-bottom: 24px;
+  line-height: 1.8;
+}
+.hidden-intro h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.hidden-intro p {
+  margin: 14px 0;
+}
+.hidden-current {
+  color: var(--mint);
+}
+.hidden-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.hidden-toolbar span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hidden-notice {
+  margin: 18px 0;
+  color: var(--mint);
+  line-height: 1.8;
+}
+.hidden-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.hidden-career-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.hidden-career-card h3 {
+  font-size: 21px;
+}
+.hidden-career-card p,
+.hidden-career-card li {
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.hidden-career-card > p {
+  color: var(--muted);
+}
+.hidden-active {
+  border-color: var(--mint);
+}
+.hidden-requirements {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+.hidden-requirements li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hidden-requirements span {
+  color: var(--blue);
+}
+.hidden-requirements small {
+  color: var(--muted);
+}
+.hidden-evidence {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.hidden-evidence summary,
+.hidden-version summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+.hidden-evidence ul {
+  padding-left: 18px;
+}
+.hidden-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.hidden-actions button {
+  flex: 1;
+  min-width: 100px;
+}
+.hidden-binding-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  line-height: 1.8;
+}
+.hidden-binding-editor label {
+  margin: 0;
+}
+.hidden-version {
+  margin: 18px 0;
+  line-height: 1.8;
+}
+@media (max-width: 1100px) {
+  .hidden-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .hidden-grid {
+    grid-template-columns: 1fr;
+  }
+  .hidden-intro {
+    padding: 20px;
+  }
+  .hidden-toolbar button {
+    width: 100%;
+  }
+}

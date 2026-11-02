@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import { Plus, History, BriefcaseBusiness } from "lucide-react";
+import { HiddenCareersPanel } from "./HiddenCareersPanel.tsx";
 import { api } from "../api.ts";
 import { Modal, Progress } from "../ui/components.tsx";
 import type { PageProps } from "../pages/contracts.ts";
@@ -22,6 +23,7 @@ type Editor = {
   revision: number;
 };
 export function CareersPage({ data, sectionTitle, dateTime }: PageProps) {
+  const [tab, setTab] = useState<"ordinary" | "hidden">("ordinary");
   const [state, setState] = useState<CareersState | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -157,149 +159,183 @@ export function CareersPage({ data, sectionTitle, dateTime }: PageProps) {
       {sectionTitle(
         "方向可以改变，探索持续积累。",
         "选择值得了解的职业方向，让学习要求连接到你自己的技能记录。",
+        tab === "ordinary" ? (
+          <button
+            className="primary"
+            onClick={() => open()}
+            disabled={busy || state.routes.length >= 20}
+          >
+            <Plus size={16} />
+            自定义路线
+          </button>
+        ) : null,
+      )}
+      <div className="career-tabs" role="tablist" aria-label="职业探索类别">
         <button
-          className="primary"
-          onClick={() => open()}
-          disabled={busy || state.routes.length >= 20}
+          role="tab"
+          aria-selected={tab === "ordinary"}
+          disabled={busy}
+          onClick={() => {
+            setTab("ordinary");
+            setError("");
+          }}
         >
-          <Plus size={16} />
-          自定义路线
-        </button>,
+          普通职业
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === "hidden"}
+          disabled={busy}
+          onClick={() => {
+            setTab("hidden");
+            setError("");
+          }}
+        >
+          隐藏探索
+        </button>
+      </div>
+      {tab === "hidden" && (
+        <HiddenCareersPanel skillStamp={skillStamp} dateTime={dateTime} />
       )}
-      <section className="panel career-intro">
-        <h2>
-          <BriefcaseBusiness size={18} />
-          职业探索 · 当前关注 {state.activeKeys.length} / 3
-        </h2>
-        <p>
-          {state.activeKeys.length
-            ? state.routes
-                .filter((r) => r.active)
-                .map((r) => r.definition.name)
-                .join(" · ")
-            : "还没有关注的路线。可以先查看模板，再选择感兴趣的方向；也可以暂不选择。"}
-        </p>
-        <p className="career-notice">{state.notice}</p>
-        <div className="career-toolbar">
-          <a href="#skills">查看与编辑技能树 →</a>
-          <span>配置 v{state.revision}</span>
-          <button
-            className="secondary"
-            onClick={() => void showHistory()}
-            disabled={busy}
-          >
-            <History size={16} />
-            路线历史
-          </button>
-        </div>
-      </section>
-      {error && !editor && (
-        <div role="alert" className="form-error">
-          {error}
-          <button
-            className="secondary"
-            onClick={() =>
-              void load()
-                .then(() => setError(""))
-                .catch((e) => setError(e.message))
-            }
-          >
-            重新加载
-          </button>
-        </div>
-      )}
-      <div className="career-grid">
-        {state.routes.map((route) => (
-          <article
-            className={`panel career-card ${route.active ? "career-active" : ""}`}
-            key={route.definition.key}
-          >
-            <div className="career-card-top">
-              <span className="eyebrow">
-                {route.definition.origin === "template"
-                  ? `探索模板 v${route.definition.templateVersion}`
-                  : "自定义探索"}
-              </span>
-              {route.active && <span className="tag">正在关注</span>}
-            </div>
-            <h2>{route.definition.name}</h2>
-            <p>{route.definition.description}</p>
-            <p className="career-conditions">
-              适用提示：{route.definition.conditions}
+      {tab === "ordinary" && (
+        <>
+          <section className="panel career-intro">
+            <h2>
+              <BriefcaseBusiness size={18} />
+              职业探索 · 当前关注 {state.activeKeys.length} / 3
+            </h2>
+            <p>
+              {state.activeKeys.length
+                ? state.routes
+                    .filter((r) => r.active)
+                    .map((r) => r.definition.name)
+                    .join(" · ")
+                : "还没有关注的路线。可以先查看模板，再选择感兴趣的方向；也可以暂不选择。"}
             </p>
-            <div className="career-readiness">
-              <strong>
-                学习要求已达标 {route.metCount} / {route.requirements.length} 项
-              </strong>
-              <Progress
-                label={`${route.definition.name}学习要求进度`}
-                value={(route.metCount / route.requirements.length) * 100}
-              />
-              <small>仅依据关联技能的自评，不代表职业胜任或资质。</small>
-            </div>
-            <ul className="career-requirements">
-              {route.requirements.map((req) => (
-                <li key={req.key}>
-                  <strong>{req.name}</strong>
-                  <span>
-                    {req.skillName
-                      ? `${req.skillName} · 自评 ${req.actualLevel} / 5，目标 ≥ ${req.level}`
-                      : "待关联技能"}
-                  </span>
-                  <small>
-                    {req.met
-                      ? "学习自评已达标"
-                      : req.skillName
-                        ? "继续学习与练习"
-                        : "请明确选择对应技能，不自动猜测"}
-                  </small>
-                </li>
-              ))}
-            </ul>
-            <details>
-              <summary>探索行动建议</summary>
-              <ul>
-                {route.definition.explorations.map((text, i) => (
-                  <li key={i}>{text}</li>
-                ))}
-              </ul>
-              <small>仅供参考，不自动发布任务或结算奖励。</small>
-            </details>
-            <div className="career-actions">
-              <button
-                className={route.active ? "secondary" : "primary"}
-                aria-label={`${route.active ? "取消关注" : "关注路线"}：${route.definition.name}`}
-                disabled={
-                  busy || (!route.active && state.activeKeys.length >= 3)
-                }
-                onClick={() =>
-                  void save(
-                    state.routes.map((r) => r.definition),
-                    route.active
-                      ? state.activeKeys.filter(
-                          (key) => key !== route.definition.key,
-                        )
-                      : [...state.activeKeys, route.definition.key],
-                    state.revision,
-                  )
-                }
-              >
-                {route.active ? "取消关注" : "关注路线"}
-              </button>
+            <p className="career-notice">{state.notice}</p>
+            <div className="career-toolbar">
+              <a href="#skills">查看与编辑技能树 →</a>
+              <span>配置 v{state.revision}</span>
               <button
                 className="secondary"
-                aria-label={`配置路线：${route.definition.name}`}
+                onClick={() => void showHistory()}
                 disabled={busy}
-                onClick={() => open(route.definition)}
               >
-                {route.definition.origin === "template"
-                  ? "关联技能"
-                  : "编辑路线"}
+                <History size={16} />
+                路线历史
               </button>
             </div>
-          </article>
-        ))}
-      </div>
+          </section>
+          {error && !editor && (
+            <div role="alert" className="form-error">
+              {error}
+              <button
+                className="secondary"
+                onClick={() =>
+                  void load()
+                    .then(() => setError(""))
+                    .catch((e) => setError(e.message))
+                }
+              >
+                重新加载
+              </button>
+            </div>
+          )}
+          <div className="career-grid">
+            {state.routes.map((route) => (
+              <article
+                className={`panel career-card ${route.active ? "career-active" : ""}`}
+                key={route.definition.key}
+              >
+                <div className="career-card-top">
+                  <span className="eyebrow">
+                    {route.definition.origin === "template"
+                      ? `探索模板 v${route.definition.templateVersion}`
+                      : "自定义探索"}
+                  </span>
+                  {route.active && <span className="tag">正在关注</span>}
+                </div>
+                <h2>{route.definition.name}</h2>
+                <p>{route.definition.description}</p>
+                <p className="career-conditions">
+                  适用提示：{route.definition.conditions}
+                </p>
+                <div className="career-readiness">
+                  <strong>
+                    学习要求已达标 {route.metCount} /{" "}
+                    {route.requirements.length} 项
+                  </strong>
+                  <Progress
+                    label={`${route.definition.name}学习要求进度`}
+                    value={(route.metCount / route.requirements.length) * 100}
+                  />
+                  <small>仅依据关联技能的自评，不代表职业胜任或资质。</small>
+                </div>
+                <ul className="career-requirements">
+                  {route.requirements.map((req) => (
+                    <li key={req.key}>
+                      <strong>{req.name}</strong>
+                      <span>
+                        {req.skillName
+                          ? `${req.skillName} · 自评 ${req.actualLevel} / 5，目标 ≥ ${req.level}`
+                          : "待关联技能"}
+                      </span>
+                      <small>
+                        {req.met
+                          ? "学习自评已达标"
+                          : req.skillName
+                            ? "继续学习与练习"
+                            : "请明确选择对应技能，不自动猜测"}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+                <details>
+                  <summary>探索行动建议</summary>
+                  <ul>
+                    {route.definition.explorations.map((text, i) => (
+                      <li key={i}>{text}</li>
+                    ))}
+                  </ul>
+                  <small>仅供参考，不自动发布任务或结算奖励。</small>
+                </details>
+                <div className="career-actions">
+                  <button
+                    className={route.active ? "secondary" : "primary"}
+                    aria-label={`${route.active ? "取消关注" : "关注路线"}：${route.definition.name}`}
+                    disabled={
+                      busy || (!route.active && state.activeKeys.length >= 3)
+                    }
+                    onClick={() =>
+                      void save(
+                        state.routes.map((r) => r.definition),
+                        route.active
+                          ? state.activeKeys.filter(
+                              (key) => key !== route.definition.key,
+                            )
+                          : [...state.activeKeys, route.definition.key],
+                        state.revision,
+                      )
+                    }
+                  >
+                    {route.active ? "取消关注" : "关注路线"}
+                  </button>
+                  <button
+                    className="secondary"
+                    aria-label={`配置路线：${route.definition.name}`}
+                    disabled={busy}
+                    onClick={() => open(route.definition)}
+                  >
+                    {route.definition.origin === "template"
+                      ? "关联技能"
+                      : "编辑路线"}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
       {editor && (
         <Modal
           title={

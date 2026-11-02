@@ -1,3 +1,4 @@
+import { createHiddenCareers } from "./hidden-careers/service.ts";
 import { createCareers } from "./careers/service.ts";
 import { createToolRequests } from "./tool-auth/repository.ts";
 import { resetHost } from "./maintenance.ts";
@@ -102,6 +103,12 @@ export function createStore(
   const reports = createReports(db, { requireUser: getUser, clock, ledger });
   const achievements = createAchievements(db, { requireUser: getUser, clock });
   const skills = createSkills(db, getUser, clock);
+  const hiddenCareers = createHiddenCareers(db, {
+    requireUser: getUser,
+    skills: (id) => skills.snapshot(id),
+    clock,
+    transaction,
+  });
   const careers = createCareers(db, {
     requireUser: getUser,
     skills: (id) => skills.list(id),
@@ -140,6 +147,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    hiddenCareers,
     careers,
     conversations,
     growthReports,

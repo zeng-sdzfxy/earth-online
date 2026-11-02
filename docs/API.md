@@ -1,5 +1,17 @@
 # API 契约与未来接口规划
 
+## G005-03 隐藏职业探索（2026-11-02，待人工验收）
+
+本轮按用户明确指令开发隐藏职业探索，不代签此前人工验收。三个固定规则方向全部可见，读取明确关联的技能自评，主动检查才记录首次发现；不按名称推断、不随机分配，不读取任务正文/聊天/记忆或调用模型。可拒绝、恢复、选择/切换一个隐藏方向；普通职业关注独立保留。首次证据永久保留，当前条件与历史分开展示，等级回落不自动认证或发奖。设计与验收见 [隐藏职业探索](G005_HIDDEN_CAREERS.md)。
+
+schema v12只新增hidden_career_records/hidden_career_versions，原表不改列；GET只读，检查/偏好带revision与幂等UUID，发现按用户/方向/规则版本去重，失败整批回滚。最终验证：新增7项业务场景，全量254/254通过（artifacts/hidden-careers-tests.log）；隐藏探索7组与独立普通职业7组浏览器回归通过，页面异常0，仅预期跨页409资源提示，无其他控制台错误。构建、格式、文档和差异检查通过，桌面1440×1050/手机390×844与证据/关联对话框截图已检查。
+
+正式3000经原启动器自动备份v11后升级v12；37张原业务表及备份比较完全不变，integrity ok、外键异常0，新证据表和审计表均0行。health ok/systemReady=true、ready v12、原账号initialized=true；仅只读登录页验证，未造正式探索记录或修改凭证。证据artifacts/hidden-careers/{formal-upgrade.json,formal-ui.json,browser/result.json}。
+
+入口仍http://127.0.0.1:3000/#careers（原账号，LV10），点击“隐藏探索”；独立演示http://127.0.0.1:3159/#careers，密码Hidden-preview-2026。限制/人工步骤见 [隐藏探索验收](G005_HIDDEN_CAREERS.md#人工验收)。G005-03开发交付完成、待人工验收；不代表职业认证或此前功能已验收。本轮不push/部署，不恢复桌宠/语音。
+
+
+
 ## G005-02 普通职业路线（2026-11-02，待人工验收）
 
 本轮按用户“继续开发”推进F027普通职业路线，不据此代签旧功能验收。提供程序员/教师/医生/工程师四个探索模板、自定义路线、0–3条关注、显式技能关联和只读历史；目标是学习探索，不进行就业/执业认证。学习达标数取当前技能自评，未关联显示待关联，不读取聊天/记忆或调用AI，不改主线/任务/天赋/奖励。设计与验收见 [普通职业路线](G005_CAREERS.md)。
@@ -451,3 +463,11 @@ GET /api/dashboard 的 stats 保留 streak，新增 longestStreak:number 与 las
 - POST /api/careers：{revision,requestKey,activeKeys,routes}，routes为完整CareerDefinition数组；关注0–3项，路线最多20条含4模板。已有路线key/origin保留，模板只能改requirements.skillKey，自定义可编辑说明/条件/建议和1–8项学习要求；要求目标level1–5，skillKey可null表示未关联，否则须本人技能存在。文字和数量由严格schema校验，拒绝未知奖励字段。
 - 成功返回{revision}，配置未变化不增加版本；UUID requestKey相同内容重放幂等，异内容重用/旧revision返回409。错误400/401/403保持现有语义。原请求重放即使后来版本变化也不覆盖新版。
 - GET /api/careers/history：按revision降序只读返回{revision,createdAt,routes,activeKeys}；没有删除/回滚或发奖/任务接口。所有/careers接口认证和LV10封印，写入同源JSON保护。Dashboard.features新增careers，requiredLevel=10。
+
+## G005-03 隐藏探索接口
+
+- GET /api/hidden-careers：{revision,bindings,rejectedKeys,activeKey,notice,skills,items}；items包含key/name/description/ruleVersion、requirements当前显式技能/等级/目标/met、eligible、discovery首次证据、rejected/active。三个方向始终可见，查询只读。
+- POST /api/hidden-careers/check：{revision,requestKey}，同事务按当前技能检查全部方向、只追加首次达标证据，返回{revision,discoveredKeys}。每次新请求检查增加一条审计；重放同一UUID返回原结果；不自动选择/恢复已拒绝方向。严格schema拒绝evidence/资格/奖励等客户端伪造字段。
+- POST /api/hidden-careers/preferences：{revision,requestKey,bindings,rejectedKeys,activeKey}，bindings必须含三个方向全部槽位，每值是本人skill key或null。阈值只在服务规则中；拒绝/恢复必须已发现，新激活/切换必须已发现/未拒绝/当前eligible。拒绝当前方向同事务清空activeKey，取消/停止可设null；已选方向条件回落仅展示变化，不自动删除用户选择。
+- GET /api/hidden-careers/history：{versions,discoveries}，只读检查/偏好审计与全部首次证据，无删除/回滚/任务发布/发奖入口。
+- 全部接口认证及职业LV10封印；写操作同源JSON。旧revision/异内容重用请求409，输入/条件错误400，未知身份401，等级/跨站403。所有身份/事务使用原store端口，普通职业关注与技能不被修改。

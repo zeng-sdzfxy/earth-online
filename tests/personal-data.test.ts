@@ -126,6 +126,8 @@ test("version-one export retains business history and excludes all authenticatio
       "skill_progress",
       "skill_tree_versions",
       "career_versions",
+      "hidden_career_records",
+      "hidden_career_versions",
       "feedback",
       "system_profiles",
       "system_messages",

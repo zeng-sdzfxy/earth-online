@@ -1,3 +1,7 @@
+import {
+  hiddenCheckInput,
+  hiddenPreferencesInput,
+} from "./hidden-careers/service.ts";
 import { careerInput } from "./careers/service.ts";
 import { ToolService, toolCatalog } from "./tool-auth/service.ts";
 import { WeaknessService } from "./weakness/service.ts";
@@ -249,6 +253,29 @@ export function createApp(
   app.use("/api/rewards", requireFeature("rewards"));
   app.use("/api/skills", requireFeature("skills"));
   app.use("/api/careers", requireFeature("careers"));
+  app.use("/api/hidden-careers", requireFeature("careers"));
+  app.get("/api/hidden-careers", (_req, res) =>
+    res.json(store.hiddenCareers.read(res.locals.userId)),
+  );
+  app.get("/api/hidden-careers/history", (_req, res) =>
+    res.json(store.hiddenCareers.history(res.locals.userId)),
+  );
+  app.post("/api/hidden-careers/check", (req, res) =>
+    res.json(
+      store.hiddenCareers.check(
+        res.locals.userId,
+        hiddenCheckInput.parse(req.body),
+      ),
+    ),
+  );
+  app.post("/api/hidden-careers/preferences", (req, res) =>
+    res.json(
+      store.hiddenCareers.preferences(
+        res.locals.userId,
+        hiddenPreferencesInput.parse(req.body),
+      ),
+    ),
+  );
   app.get("/api/careers", (_req, res) =>
     res.json(store.careers.read(res.locals.userId)),
   );

@@ -161,7 +161,7 @@ test("schema v5 encrypted backups remain restorable and upgrade only on normal s
   assert.equal(result.summary.schemaVersion, 5);
   const store = createStore(result.databasePath);
   try {
-    assert.equal(store.readiness().schemaVersion, 11);
+    assert.equal(store.readiness().schemaVersion, 12);
     assert.equal(store.initialized(), false);
   } finally {
     store.close();

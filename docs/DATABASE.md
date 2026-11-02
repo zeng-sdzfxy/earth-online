@@ -1,5 +1,17 @@
 # 数据库设计、约束与迁移
 
+## G005-03 隐藏职业探索（2026-11-02，待人工验收）
+
+本轮按用户明确指令开发隐藏职业探索，不代签此前人工验收。三个固定规则方向全部可见，读取明确关联的技能自评，主动检查才记录首次发现；不按名称推断、不随机分配，不读取任务正文/聊天/记忆或调用模型。可拒绝、恢复、选择/切换一个隐藏方向；普通职业关注独立保留。首次证据永久保留，当前条件与历史分开展示，等级回落不自动认证或发奖。设计与验收见 [隐藏职业探索](G005_HIDDEN_CAREERS.md)。
+
+schema v12只新增hidden_career_records/hidden_career_versions，原表不改列；GET只读，检查/偏好带revision与幂等UUID，发现按用户/方向/规则版本去重，失败整批回滚。最终验证：新增7项业务场景，全量254/254通过（artifacts/hidden-careers-tests.log）；隐藏探索7组与独立普通职业7组浏览器回归通过，页面异常0，仅预期跨页409资源提示，无其他控制台错误。构建、格式、文档和差异检查通过，桌面1440×1050/手机390×844与证据/关联对话框截图已检查。
+
+正式3000经原启动器自动备份v11后升级v12；37张原业务表及备份比较完全不变，integrity ok、外键异常0，新证据表和审计表均0行。health ok/systemReady=true、ready v12、原账号initialized=true；仅只读登录页验证，未造正式探索记录或修改凭证。证据artifacts/hidden-careers/{formal-upgrade.json,formal-ui.json,browser/result.json}。
+
+入口仍http://127.0.0.1:3000/#careers（原账号，LV10），点击“隐藏探索”；独立演示http://127.0.0.1:3159/#careers，密码Hidden-preview-2026。限制/人工步骤见 [隐藏探索验收](G005_HIDDEN_CAREERS.md#人工验收)。G005-03开发交付完成、待人工验收；不代表职业认证或此前功能已验收。本轮不push/部署，不恢复桌宠/语音。
+
+
+
 ## G005-02 普通职业路线（2026-11-02，待人工验收）
 
 本轮按用户“继续开发”推进F027普通职业路线，不据此代签旧功能验收。提供程序员/教师/医生/工程师四个探索模板、自定义路线、0–3条关注、显式技能关联和只读历史；目标是学习探索，不进行就业/执业认证。学习达标数取当前技能自评，未关联显示待关联，不读取聊天/记忆或调用AI，不改主线/任务/天赋/奖励。设计与验收见 [普通职业路线](G005_CAREERS.md)。
@@ -364,3 +376,11 @@ schema 保持 v9，无新表/列/迁移。唯一 (user_id,achievement) 追加 st
 career_versions包含user_id外键、revision>0、request_key、state_json、created_at；主键(user_id,revision)、唯一(user_id,request_key)。state_json同时保存路线定义/模板版本/技能关联与activeKeys，所有历史只追加，不复制等级或密码。v0读取版本1静态模板、默认无关注；后续读最新快照并与当前技能只读组合。提交事务重新校验当前版本、关联技能和已有路线保留，旧requestKey原样重放返回原revision、不覆盖较新配置；相同内容不加版本。
 
 仅新增一表，无原数据UPDATE/DELETE，职业选择不入账本或生成任务。个人导出新增career_versions，加密恢复校验支持v5–v11并要求v11含新表，账号清理沿用按user_id拓扑清理机制（本轮不执行正式清理）。index正常启动自动备份升级前库。
+
+## G005-03 v12 隐藏探索证据与审计
+
+hidden_career_records：(user_id,career_key,rule_version)主键，evidence_json与discovered_at；唯一首次证据不覆盖，不随拒绝/等级变化删除。证据包含规则版本、技能配置版本、明确关联skill key/name/自评等级/目标；来源标记skill_self_report。
+
+hidden_career_versions：(user_id,revision)主键、(user_id,request_key)唯一，operation只允许check/preferences、request_json/state_json/result_json/created_at。检查即使没有新发现也记录审计版本，相同请求重放原结果不重复增加；偏好无变更不增加版本。state保留bindings/rejectedKeys/activeKey，客户端不上传首次证据或阈值。发现批次和审计在store同一事务，任一失败全部回滚。
+
+两表user_id外键指向users，纳入个人导出和v5–v12完整加密恢复校验；现有账号清理按user_id识别新表，不执行正式清理。本次不改普通career_versions、技能进度、任务、奖励、成就或聊天/记忆数据。index正常启动先备份升级前库，GET不自动扫描/补记发现。
