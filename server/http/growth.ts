@@ -1,3 +1,4 @@
+import { skillTreeInput } from "../skills/service.ts";
 import express from "express";
 import { z } from "zod";
 import { DomainError } from "../domain/error.ts";
@@ -17,6 +18,8 @@ export function registerGrowthRoutes(
     | "createReward"
     | "redeem"
     | "updateSkill"
+    | "saveSkillTree"
+    | "skillTreeHistory"
     | "feedback"
     | "exportData"
   >,
@@ -84,6 +87,14 @@ export function registerGrowthRoutes(
     store.redeem(res.locals.userId, String(req.params.id), requestKey);
     res.json({ ok: true });
   });
+  app.get("/api/skills/tree/history", (_req, res) =>
+    res.json(store.skillTreeHistory(res.locals.userId)),
+  );
+  app.post("/api/skills/tree/configuration", (req, res) =>
+    res.json(
+      store.saveSkillTree(res.locals.userId, skillTreeInput.parse(req.body)),
+    ),
+  );
   app.post("/api/skills/:key", (req, res) => {
     const { level } = z
       .object({ level: z.number().int().min(0).max(5) })

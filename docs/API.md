@@ -1,5 +1,17 @@
 # API 契约与未来接口规划
 
+## G005 可编辑技能树（2026-11-02，待人工验收）
+
+用户明确要求进入下一阶段并选择G005，优先于G006旧接续提示的“仅处理验收反馈”；G006仍待人工验收，不自动改为已验收。本轮只做可编辑技能树，不扩展职业或AI自动改树，桌宠/语音保持移除。设计、规则与验收见 [G005 技能树设计](G005_SKILL_TREE.md)。保留内置技能标识、全部自评等级与原奖励；支持新增独立分支、多前置、名称/描述编辑和只读历史。保存前检查DAG、等级约束、版本冲突，重复请求不重复追加。
+
+schema v10只新增skill_tree_versions配置快照表；原用户/完成/账本/技能进度表不改列。导出包含配置历史，加密备份恢复支持v5–v10；测试仅隔离库。验证完成：新增6项技能树业务测试，最终全量241/241通过（artifacts/g005-tests-final.log）；构建/格式/文档通过。隔离浏览器7组和原技能6项回归通过，页面异常0；循环/等级/并发冲突对应400/400/409三次预期拒绝，其他控制台错误0。桌面1440×1050、手机390×844及可滚动保存操作截图已检查。
+
+正式3000由原启动器自动生成v9升级前备份后升级v10；35张原业务表逐表完全不变，备份匹配原库，新配置表0行，完整性ok、外键异常0。健康ok/systemReady=true、ready v10、原账号initialized=true，登录页仅只读验证。证据artifacts/g005/formal-upgrade.json、formal-ui.json；未登录/造正式技能或修改凭证，不push/部署。
+
+预览：http://127.0.0.1:3000/#skills（原账号，LV10封印保持）；http://127.0.0.1:3157/#skills为独立合成LV10演示，密码Skill-tree-preview-2026。操作和限制见 [G005验收](G005_SKILL_TREE.md#人工验收)。下一阶段建议G005普通职业路线，先设计再开发；本轮不把普通/隐藏职业标成完成，也不强制只做旧功能验收反馈。
+
+
+
 ## G006 连续行动成就（2026-11-01，待人工验收）
 
 本轮仅实现 G006，优先于下方“连续成就后续”的历史记录；桌宠和语音保持移除。设计、日期口径与验收契约见 [G006 设计](G006_STREAK.md)。保留原累计四项，新增连续 7/30 天永久荣誉；当前连续与历史最长按有效 local_date 同日去重，今天未行动可保留截至昨天的连续，断签归零。撤销后重算进度，永久荣誉不回收，不额外发 EXP/系统币，不改变原称号/等级/天赋/奖励。
@@ -413,3 +425,10 @@ GET /api/ai/usage：沿用会话认证，未登录401，不受等级限制。pro
 ## G006 Dashboard 扩展
 
 GET /api/dashboard 的 stats 保留 streak，新增 longestStreak:number 与 lastActionDate:string|null。achievements 每项新增 kind:"count"|"streak"，总定义为原4项加 streak_7/streak_30；progress 为当前有效进度（上限 target），unlocked/unlockedAt 为永久荣誉，两者可以出现已解锁而当前为0。仍沿用 LV3 对 achievements 列表封印，未解锁返回 []。任务 complete/undo 请求与鉴权、同源、事务、幂等契约不变，无手工解锁或新发奖接口。/__test__/skip-days 仅存在于 tests/streak_browser_server.ts 的隔离预览，不接入正式 app。
+
+## G005 技能配置接口
+
+- POST /api/skills/tree/configuration：{revision,requestKey,nodes:[{key,name,description,prerequisites}]}，revision为打开编辑时的当前版本；成功返回{revision}。校验400，旧版本或冲突请求409。requestKey为UUID；已保存请求原样重放返回原版本，不覆盖新版。无内容变更不新增版本。
+- GET /api/skills/tree/history：本人配置快照数组，按revision降序，每项{revision,createdAt,nodes}；v0原始模板不占历史记录，未编辑时[]。无删除/回滚接口。
+- GET /api/dashboard：新增skillTreeRevision；skills从本人最新定义和原skill_progress组合，并以前置拓扑顺序展示。原0–5自评POST /api/skills/:key不变，标识tree也可正常自评，不与配置保存冲突。
+- 所有/skills接口保持认证、LV10封印与同源写入保护。配置不接受level、EXP或币字段；拒绝缺失原节点、未知/重复/自依赖前置和循环。新节点key小写字母开头、最多48字符；名称1–60、说明0–500、每节点最多10前置、全图最多100节点。

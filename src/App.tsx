@@ -321,7 +321,9 @@ export default function App() {
             <SystemConsole data={data} mode={page} onRefresh={refresh} />
           )}
           {page === "growth" && !lockedFeature && <GrowthPage {...pageProps} />}
-          {page === "skills" && !lockedFeature && <SkillsPage {...pageProps} />}
+          {page === "skills" && !lockedFeature && (
+            <SkillsPage {...pageProps} refresh={refresh} />
+          )}
           {page === "achievements" && !lockedFeature && (
             <AchievementsPage {...pageProps} />
           )}

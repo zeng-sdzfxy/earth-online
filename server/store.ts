@@ -181,6 +181,8 @@ export function createStore(
     createReward: rewards.create,
     redeem: rewards.redeem,
     updateSkill: skills.update,
+    saveSkillTree: skills.save,
+    skillTreeHistory: skills.history,
     feedback: feedback.create,
     dashboard(userId: string): Dashboard {
       return {
@@ -188,7 +190,7 @@ export function createStore(
         achievements: achievements.list(userId),
         rewards: rewards.list(userId),
         redemptions: rewards.history(userId),
-        skills: skills.list(userId),
+        ...skills.snapshot(userId),
       };
     },
     exportData: dataExport.read,

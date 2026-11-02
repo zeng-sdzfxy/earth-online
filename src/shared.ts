@@ -86,11 +86,13 @@ export interface Redemption {
   cost: number;
   created_at: string;
 }
-export interface Skill {
+export interface SkillDefinition {
   key: string;
   name: string;
   description: string;
   prerequisites: string[];
+}
+export interface Skill extends SkillDefinition {
   level: number;
   available: boolean;
 }
@@ -123,6 +125,7 @@ export interface Dashboard {
   redemptions: Redemption[];
   activity: DayActivity[];
   skills: Skill[];
+  skillTreeRevision: number;
   feedback: {
     id: string;
     content: string;

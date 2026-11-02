@@ -126,6 +126,17 @@ CREATE TABLE conversation_archives(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REF
 CREATE TABLE conversation_message_meta(message_id TEXT PRIMARY KEY REFERENCES system_messages(id),user_id TEXT NOT NULL REFERENCES users(id),generation INTEGER NOT NULL,personality TEXT NOT NULL,personality_version INTEGER NOT NULL,source TEXT NOT NULL);
 `),
   },
+  {
+    version: 10,
+    name: "versioned editable skill trees",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE skill_tree_versions (
+ user_id TEXT NOT NULL REFERENCES users(id), revision INTEGER NOT NULL CHECK(revision>0),
+ request_key TEXT NOT NULL, definitions_json TEXT NOT NULL, created_at TEXT NOT NULL,
+ PRIMARY KEY(user_id,revision), UNIQUE(user_id,request_key)
+);`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

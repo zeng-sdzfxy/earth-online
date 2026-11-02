@@ -124,6 +124,7 @@ test("version-one export retains business history and excludes all authenticatio
       "reward_items",
       "redemptions",
       "skill_progress",
+      "skill_tree_versions",
       "feedback",
       "system_profiles",
       "system_messages",
