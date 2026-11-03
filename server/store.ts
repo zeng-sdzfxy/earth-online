@@ -1,3 +1,4 @@
+import { createInterest } from "./interests/service.ts";
 import { createPersonality } from "./personality/service.ts";
 import { seedAttributeDefinitions } from "./attributes/defaults.ts";
 import { createAttributeDefinitions } from "./attributes/service.ts";
@@ -171,6 +172,7 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    interests: createInterest(db, { clock, requireUser: getUser, transaction }),
     personality: createPersonality(db, {
       clock,
       requireUser: getUser,

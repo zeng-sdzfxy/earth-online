@@ -7,6 +7,7 @@ export const FEATURE_LEVELS = {
   feedback: 1,
   research: 1,
   personality: 1,
+  interests: 1,
   growth: 3,
   reports: 3,
   achievements: 3,

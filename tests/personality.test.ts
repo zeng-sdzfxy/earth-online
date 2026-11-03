@@ -215,7 +215,7 @@ test("v16 upgrade, restart and encrypted new-directory restore preserve original
   db.close();
   const upgraded = createStore(path);
   try {
-    assert.equal(upgraded.readiness().schemaVersion, 17);
+    assert.equal(upgraded.readiness().schemaVersion, 18);
     assert.equal(upgraded.personality.read("old").records.length, 0);
   } finally {
     upgraded.close();

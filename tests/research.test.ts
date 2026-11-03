@@ -294,7 +294,7 @@ test("v12 migration preserves every old table and restart/export/encrypted resto
     } finally {
       check.close();
     }
-    assert.equal(upgraded.readiness().schemaVersion, 17);
+    assert.equal(upgraded.readiness().schemaVersion, 18);
   } finally {
     upgraded.close();
   }

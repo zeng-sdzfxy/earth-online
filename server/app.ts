@@ -1,3 +1,4 @@
+import { registerInterestsRoutes } from "./http/interests.ts";
 import { registerPersonalityRoutes } from "./http/personality.ts";
 import { registerMetricRoutes } from "./http/metrics.ts";
 import { registerResearchRoutes } from "./http/research.ts";
@@ -189,6 +190,7 @@ export function createApp(
   registerAccountResetRoutes(app, store, options);
   registerMetricRoutes(app, store);
   registerPersonalityRoutes(app, store);
+  registerInterestsRoutes(app, store);
   registerResearchRoutes(app, store, options.researchReader);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(

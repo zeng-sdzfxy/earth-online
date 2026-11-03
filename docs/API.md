@@ -1,5 +1,13 @@
 # API 契约与未来接口规划
 
+## G002-02 兴趣探索接口（2026-11-03）
+
+本人认证、GET no-store、POST JSON/同源，无额外等级门槛。GET `/api/interests` → `{revision,currentId,records,catalog}`；GET `/api/interests/:id` → `{record,versions}`，每版冻结answers/result/catalog/version/createdAt。result保留generatedAt、exploration_v1、线索标签/候选/理由/剩余预算。本人不存在404，非法UUID400。
+
+POST `/api/interests`严格接收`{revision,requestKey:UUID,operation}`。save为`{kind:"save",id:UUID,consent:true,catalogVersion:1,answers}`；confirm/withdraw为`{kind,id}`。answers严格为`{domains:{目录key:{preference:0..4整数|null,horizon:"try"|"sustain"|"decline"|null}},activities:目录key[],weeklyMinutes:0..10080有限数|null,sessionMinutes:0..1440有限数|null}`。领域可为空、活动不重复、未知key/版本/额外字段拒绝400。空值null代表未知，0保留，领域缺键不推断不感兴趣；清空{}和[]可保存/确认。
+
+写入返回`{revision,id}`，本人revision乐观锁/UUID同内容幂等、不同内容或旧revision409；每人100份、每份100版本，超限413；事务失败回滚。保存默认草稿，确认最新草稿替换旧当前，撤回/编辑不自动回退；GET无写入。所有候选纯本地、共用每周预算；无任务/主线/奖励或外部模型副作用。清空/撤回保留历史，本接口不含删除操作。仅隔离预览已接入，正式仍schema17。
+
 ## G002-01 性格自述接口（2026-11-03）
 
 本人认证、GET no-store、POST JSON/同源，无额外等级门槛。GET `/api/personality` 返回revision/currentId/records（仅档案元数据）/questionnaire。GET `/api/personality/:id` 返回本人record与所有未删除的versions；每版含answers、result、冻结questionnaire、version/createdAt。删除档案仍返回最少元数据，versions=[]，不暴露已清除内容。状态时间按账户时区显示，保存不是客观测量时间。

@@ -210,6 +210,17 @@ CREATE TABLE personality_versions(user_id TEXT NOT NULL REFERENCES users(id),ass
 CREATE TABLE personality_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_hash TEXT,assessment_id TEXT NOT NULL,kind TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key),FOREIGN KEY(assessment_id,user_id) REFERENCES personality_assessments(id,user_id));
 `),
   },
+  {
+    version: 18,
+    name: "private voluntary interests exploration",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE interests_assessments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),catalog_version INTEGER NOT NULL CHECK(catalog_version=1),status TEXT NOT NULL CHECK(status IN ('draft','confirmed','superseded','withdrawn')),version INTEGER NOT NULL CHECK(version>0),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(id,user_id));
+CREATE UNIQUE INDEX interests_one_current ON interests_assessments(user_id) WHERE status='confirmed';
+CREATE TABLE interests_versions(user_id TEXT NOT NULL REFERENCES users(id),assessment_id TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),answers_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(assessment_id,version),FOREIGN KEY(assessment_id,user_id) REFERENCES interests_assessments(id,user_id));
+CREATE TABLE interests_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_hash TEXT NOT NULL,assessment_id TEXT NOT NULL,kind TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key),FOREIGN KEY(assessment_id,user_id) REFERENCES interests_assessments(id,user_id));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

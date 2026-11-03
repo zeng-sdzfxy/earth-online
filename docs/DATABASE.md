@@ -1,5 +1,13 @@
 # 数据库设计、约束与迁移
 
+## schema v18：私有兴趣探索（2026-11-03）
+
+追加三表，不改旧表列：interests_assessments（id主键、user_id外键、catalog_version=1、status=draft/confirmed/superseded/withdrawn、version>0、created_at/updated_at、id/user唯一）；本人confirmed部分唯一索引。interests_versions（assessment_id/version主键、本人复合外键、非空answers_json/result_json、created_at）。interests_operations（本人/revision主键、本人唯一request_key、非空request_hash、assessment_id复合外键、kind/time）。result_json冻结{analysis,catalog}，规则结果含generatedAt，不在读取时重新生成。
+
+保存、替换当前、追加版本、操作审计同事务；revision从本人操作序列读取，读取使用一致快照。清空只追加空输入版本；撤回保留历史，不恢复旧当前。上限每人100份/每份100版本，无历史删除。JSON version仍1、53业务表，账号清理表清单自动覆盖；加密恢复支持v5–v18，隔离原密码/所有表与历史恢复通过。
+
+正式库仅只读核对为v17、1账号、无兴趣表。自动审批拒绝本次正式启动/升级，被拒命令未执行；不要把代码迁移或隔离验证说成正式已升级。后续正式迁移须单独授权，再走原启动器自动一致性备份。未做正式逐行/整库哈希比较或测试写入。
+
 ## schema v17：私有性格情境问卷（2026-11-03）
 
 仅追加personality_assessments（id、本人、questionnaire_version=1、status、当前问卷version、建立/更新时间，id/user唯一）、personality_versions（assessment_id/version主键、本人复合外键、answers_json/result_json可空、保存时间）、personality_operations（本人/revision主键、本人唯一request_key、request_hash可空、assessment_id复合外键、kind/time）。当前confirmed本人部分唯一索引。版本result_json冻结{analysis,questionnaire}，原题/方法版本随答案保存；不修改旧画像、能力、任务、账本等表。
