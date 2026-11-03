@@ -1,5 +1,13 @@
 # 本地运行、预览与服务器部署准备
 
+## G002-02 正式启动与迁移授权补充（2026-11-03）
+
+用户明确允许以后启动本项目正式本地服务，并授权本次v17→v18迁移；此前自动审批拒绝已由本次明确授权解决，不再属于当前阻塞。长期授权仅指正式本地服务启动，不等于公开部署或任意未来迁移授权。
+
+原启动器已自动生成`.data/earth-online.sqlite.before-v18-1793704561483.sqlite`并成功升级v18。正式入口 http://127.0.0.1:3000/#interests ，使用原账号密码；服务保持运行。ready18、initialized=true、health正常，integrity=ok/外键异常0，新兴趣三表0行；原表计数和EXP/币/练习总额与v17备份一致。此为计数/总额核对，未作原表逐行或整库hash比较，未正式登录或填写兴趣测试数据。正常日任务/月度研究定时器按既有设置继续运行。
+
+首次验证脚本请求受保护的`/api/session`得到401，随即停止服务；迁移已经成功，修正为`/api/auth/status`后只重启、不重复迁移，1.656秒内完成启动核验。只读正式登录页浏览器验证通过，pageErrors/failedResponses为空。证据artifacts/interests/{formal-upgrade-authorized.json,formal-start-authorized.log,formal-restart-authorized.log,formal-ui-authorized.json}。下方“正式仍17/需另授”的内容为授权前历史，本节优先。隔离3167仍可操作，G002-02仍待人工验收；本轮只完成运行收尾，不继续开发其他功能。
+
 ## G002-02 本地预览与恢复
 
 代码最新schema18，正式仍17（升级被自动审批拒绝，需另行授权）。本轮不启动正式服务、不部署。隔离预览`node --import tsx tests/interests_preview.ts`，端口3167、密码`Interests-preview-2026`；每次启动新建artifacts/interests/preview-UUID/test.sqlite，不使用正式库。先核对端口与runtime，避免重复启动。合成LV1/固定mock，不访问外部模型；浏览器操作只对合成库。
