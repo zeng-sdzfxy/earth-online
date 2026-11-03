@@ -1,3 +1,4 @@
+import { AttributeDefinitionPanel } from "../attributes/AttributeDefinitionPanel.tsx";
 import { AttributeHistoryPanel } from "../attribute-history/AttributeHistoryPanel.tsx";
 import { Plus } from "lucide-react";
 import { MetricsPanel } from "../metrics/MetricsPanel.tsx";
@@ -18,7 +19,8 @@ export function GrowthPage({
   setPeriod,
   navigate,
   logout,
-}: PageProps) {
+  refresh,
+}: PageProps & { refresh: () => Promise<void> }) {
   return (
     <>
       {sectionTitle(
@@ -28,6 +30,7 @@ export function GrowthPage({
           <Plus size={17} /> 记录新自评
         </button>,
       )}
+      <AttributeDefinitionPanel onChanged={refresh} />
       <div className="growth-layout">
         <section className="panel">
           <div className="panel-heading">
@@ -43,11 +46,14 @@ export function GrowthPage({
           {data.attributes.map((a) => (
             <div className="attribute-row" key={a.key}>
               <div>
-                <strong>{a.name}</strong>
+                <strong>
+                  {a.name}
+                  {a.active === false ? "（停用）" : ""}
+                </strong>
                 <small>
                   {a.assessedAt
                     ? `最近记录 ${dateTime(a.assessedAt)}`
-                    : "尚无能力记录"}
+                    : "当前方法尚无能力记录"}
                 </small>
               </div>
               <div className="attribute-score">{a.score ?? "—"}</div>

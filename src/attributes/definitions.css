@@ -1,0 +1,97 @@
+.definition-panel {
+  padding: 20px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+.definition-panel > summary {
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1.8;
+  font-weight: 600;
+}
+.definition-panel > summary span {
+  font-size: 12px;
+  margin-left: 10px;
+}
+.definition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.definition-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.definition-row p,
+.definition-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.definition-form {
+  display: grid;
+  gap: 16px;
+}
+.definition-form > label:not(.definition-checkbox) {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.definition-form textarea {
+  min-height: 80px;
+}
+.definition-key,
+.definition-version {
+  overflow-wrap: anywhere;
+}
+.definition-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.definition-checkbox input {
+  width: 18px;
+  height: 18px;
+}
+.definition-version {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.8;
+  font-size: 13px;
+}
+@media (max-width: 650px) {
+  .definition-panel {
+    padding: 16px;
+  }
+  .definition-panel > summary span {
+    display: block;
+    margin: 0;
+  }
+  .definition-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.definition-form > label {
+  margin-bottom: 0;
+}
+.definition-form .definition-checkbox {
+  flex-direction: row;
+  min-height: 32px;
+}
+.definition-form .definition-checkbox input[type="checkbox"] {
+  min-height: 18px;
+  min-width: 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+}

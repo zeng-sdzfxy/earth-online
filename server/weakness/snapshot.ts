@@ -1,3 +1,4 @@
+import { ATTRIBUTES } from "../../src/shared.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { dateInZone, shiftDate } from "../domain/rules.ts";
 import { DomainError } from "../domain/error.ts";
@@ -30,9 +31,14 @@ export function captureSnapshot(
       .all(user.id, start, end, cutoff) as any[];
     const rawObservations = db
       .prepare(
-        "SELECT id,attribute,score,source,created_at FROM observations WHERE user_id=? AND source='self_report' AND created_at>=? AND created_at<=? ORDER BY rowid LIMIT 501",
+        `SELECT id,attribute,score,source,created_at FROM observations WHERE user_id=? AND source='self_report' AND attribute IN (${ATTRIBUTES.map(() => "?").join(",")}) AND created_at>=? AND created_at<=? ORDER BY rowid LIMIT 501`,
       )
-      .all(user.id, `${shiftDate(start, -2)}T00:00:00.000Z`, cutoff) as any[];
+      .all(
+        user.id,
+        ...ATTRIBUTES.map((a) => a.key),
+        `${shiftDate(start, -2)}T00:00:00.000Z`,
+        cutoff,
+      ) as any[];
     if (
       rawTasks.length > 500 ||
       completions.length > 1000 ||

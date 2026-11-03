@@ -1,3 +1,4 @@
+import { seedAttributeDefinitions } from "../attributes/defaults.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { baseSchema } from "./schema.ts";
 export interface Migration {
@@ -183,6 +184,20 @@ CREATE TABLE metric_entry_versions(user_id TEXT NOT NULL REFERENCES users(id),en
 CREATE INDEX metric_entry_user ON metric_entry_versions(user_id,metric_key,observed_on);
 CREATE TABLE metric_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
 `),
+  },
+  {
+    version: 16,
+    name: "versioned main attribute definitions and observation bindings",
+    up: (db) => {
+      db.exec(`
+CREATE TABLE attribute_definition_versions(user_id TEXT NOT NULL REFERENCES users(id),attribute_key TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),definition_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,attribute_key,version));
+CREATE TABLE attribute_definition_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
+CREATE TABLE observation_definition_links(user_id TEXT NOT NULL REFERENCES users(id),observation_id TEXT NOT NULL PRIMARY KEY REFERENCES observations(id),attribute_key TEXT NOT NULL,definition_version INTEGER NOT NULL,FOREIGN KEY(user_id,attribute_key,definition_version) REFERENCES attribute_definition_versions(user_id,attribute_key,version));
+      `);
+      const at = new Date().toISOString();
+      for (const row of db.prepare("SELECT id FROM users").all())
+        seedAttributeDefinitions(db, String(row.id), at);
+    },
   },
 ];
 function validateRegistry(registry: readonly Migration[]) {

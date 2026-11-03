@@ -26,7 +26,8 @@ with sync_playwright() as p:
  page.get_by_label('记录来源与方法',exact=True).select_option('all');page.get_by_role('button',name='记录新自评',exact=True).click();dialog=page.get_by_role('dialog');dialog.get_by_label('学习能力',exact=True).fill('0');dialog.get_by_role('button',name='保存自评',exact=True).click();expect(dialog).to_have_count(0);expect(panel.locator('.history-records > details')).to_have_count(9);expect(panel.locator('.history-records > details').first).to_contain_text('0 / 100');
  page.reload();page.wait_for_load_state('networkidle');expect(panel.locator('.history-records > details')).to_have_count(8);after=page.request.get(BASE+'/api/export').json()['tables'];newdashboard=page.request.get(BASE+'/api/dashboard').json();assert len(after['observations'])==len(before['observations'])+1
  for name in before:
-  if name!='observations':assert before[name]==after[name],name
+  if name not in ('observations','observation_definition_links'):assert before[name]==after[name],name
+ assert len(after['observation_definition_links'])==len(before['observation_definition_links'])+1
  assert dashboard['stats']==newdashboard['stats'];expect(page.locator('.metric-panel')).to_be_visible();expect(page.locator('.metric-panel')).to_contain_text('当前没有启用的子维度指标');page.screenshot(path=str(OUT/'saved-mobile.png'),full_page=True);record('self-report-zero-refresh-restart-and-all-other-data-exp-coins-subdimensions-preserved')
  assert not errors,errors
  unexpected=[m for m in console if '503 (Service Unavailable)' not in m];assert not unexpected,unexpected

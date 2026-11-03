@@ -1,5 +1,15 @@
 # API 契约与未来接口规划
 
+## G001-03 主属性定义接口（2026-11-03）
+
+本人认证、原growth LV3封印、GET no-store，POST JSON/同源。GET `/api/attributes/definitions` 返回revision和当前definitions（含停用）；GET `/api/attributes/definitions/:key/history` 返回本人全部定义版本。定义含key/name/short/description/unit=分/parent=null/method/order/active/version/createdAt/builtin；配置创建时间不是评估时间。
+
+POST `/api/attributes/definitions`：严格{revision,requestKey:UUID,definition:{key,name,short,description,unit,parent,method,order,active}}。新增key须custom_UUIDv4，内置名称可改而稳定key/分/无父级/方法/启用状态不可变；当前逻辑key唯一，修订追加版本。名称不可与其他项重复（含停用），最多64项；order为0–999整数。400格式/内置约束/停用，401未登录，403封印或跨站，404历史不存在，409旧revision/重名/请求重用。
+
+POST `/api/attributes` 保留原11项原始{key:score}请求，新增版本封装{values:{key:score},definitionVersions:{key:version}}；分数仍0–100整数、只追加修改项。自定义必须带版本，版本字段须与values范围一致；旧页版本拒绝409、停用拒绝400，失败整批回滚。新手动观察与定义关联同事务，AI入口仍只接受原11项。
+
+GET `/api/dashboard` attributes含全部主属性（包括停用），追加definitionVersion/active/builtin/unit/method/description/order等配置字段；自定义当前分只取当前方法阶段，未记录为null，练习EXP独立。GET `/api/attributes/history`可查所有已定义key，records追加definition（旧记录null）与comparisonKey；方法阶段不同不连线，AI档案仍不猜关联，自定义不生成AI档案。其他原协议保持。详见 [G001-03](G001_ATTRIBUTE_DEFINITIONS.md)。
+
 ## G001-02 原属性历史接口（2026-11-02）
 
 GET `/api/attributes/history?attribute=learning&window=90`，本人认证、原growth LV3；默认learning/90，attribute仅原11项，window仅7/30/90/all，重复/额外查询字段拒绝。401未登录，403封印，400参数错误；Cache-Control:no-store，不写任何业务表。

@@ -1,3 +1,5 @@
+import { seedAttributeDefinitions } from "./attributes/defaults.ts";
+import { createAttributeDefinitions } from "./attributes/service.ts";
 import { createAttributeHistory } from "./observations/history.ts";
 import { createSubdimensions } from "./metrics/service.ts";
 import { createResearchMonitor } from "./research/monitor.ts";
@@ -64,6 +66,7 @@ export function createStore(
     clock,
     transaction,
     initialize: (id, attributes) => {
+      seedAttributeDefinitions(db, id, clock().toISOString());
       observations.selfReport(id, attributes);
       rewards.initializeDefaults(id);
     },
@@ -167,6 +170,11 @@ export function createStore(
     message: system.message,
   });
   const store = {
+    attributeDefinitions: createAttributeDefinitions(db, {
+      requireUser: getUser,
+      clock,
+      transaction,
+    }),
     attributeHistory: createAttributeHistory(db, {
       clock,
       requireUser: getUser,

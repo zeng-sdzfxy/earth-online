@@ -1,5 +1,13 @@
 # 数据库设计、约束与迁移
 
+## schema v16：主属性定义与新观察关联（2026-11-03）
+
+仅追加attribute_definition_versions（本人/attribute_key/version复合主键、definition_json、created_at）、attribute_definition_operations（本人/revision主键、本人唯一request_key、request_json、created_at）、observation_definition_links（observation_id主键/观察外键、本人/attribute_key/definition_version复合定义外键）。所有新自评与绑定同事务；原observations仍唯一分数存储，不添加用户属性列、不改原表数值或source。
+
+迁移为既有本人种入11个当前定义v1，不给旧观察回填外键；种子时间是配置时间。注册在原同一事务内先创建定义再保存自评。内置语义协议不可改写；自定义unit分、parent空、0–100整数，方法变化按修订链派生新阶段，元信息/启停不切换阶段。定义只追加，无删除。
+
+JSON导出仍version=1，新增三表共47业务表；账号隔离清理自动依外键覆盖，备份恢复校验支持v5–v16。测试v15升级、重启、完整导出/加密新目录恢复原密码通过；正式原启动器before-v16备份后升级，11种子/0绑定、ready16、完整性ok/外键0。关键历史计数与余额/备份一致，无整库hash/逐行比较或正式业务测试写入。证据artifacts/attribute-definitions/formal-upgrade.json，详见 [G001-03](G001_ATTRIBUTE_DEFINITIONS.md)。
+
 ## G001-02：保持schema v15（2026-11-02）
 
 本轮仅只读投影，无迁移、新表、回填、删除或旧记录重写。observations保留id/user_id/attribute/score/source/created_at；system_profiles初评JSON和assessment_revisions原档案分开读取，不猜测外键。created_at为保存时间，独立观察时间未保存；初评updated_at不是可靠评估时间。source为入口版本，不证明逐次模型/量表一致。未知/缺失不补0，历史小数/来源原样保留。

@@ -64,28 +64,38 @@ export function WorkspaceModal({
               0–100。只保存你修改的项；留空表示暂不评估。这是自评，不是客观能力检测。
             </p>
             <div className="assessment-fields">
-              {data.attributes.map((a) => (
-                <label key={a.key}>
-                  {a.name}
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={1}
-                    placeholder={a.score === null ? "待评估" : String(a.score)}
-                    value={assessment[a.key] ?? ""}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setAssessment((previous) => {
-                        const next = { ...previous };
-                        if (value === "") delete next[a.key];
-                        else next[a.key] = Number(value);
-                        return next;
-                      });
-                    }}
-                  />
-                </label>
-              ))}
+              {data.attributes
+                .filter((a) => a.active !== false)
+                .map((a) => (
+                  <label key={a.key}>
+                    {a.name}
+                    {a.builtin === false && (
+                      <small>
+                        私有手动 · 定义v{a.definitionVersion} · {a.method}
+                      </small>
+                    )}
+                    <input
+                      aria-label={a.name}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      placeholder={
+                        a.score === null ? "待评估" : String(a.score)
+                      }
+                      value={assessment[a.key] ?? ""}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setAssessment((previous) => {
+                          const next = { ...previous };
+                          if (value === "") delete next[a.key];
+                          else next[a.key] = Number(value);
+                          return next;
+                        });
+                      }}
+                    />
+                  </label>
+                ))}
             </div>
           </>
         )}

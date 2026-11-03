@@ -1,6 +1,8 @@
 export type HistoryMethod =
   "self_report" | "ai_initial_v1" | "ai_followup_v2" | "legacy";
 export interface HistoryRecord {
+  definition?: import("../attributes/contracts.ts").AttributeDefinition | null;
+  comparisonKey?: string | null;
   id: string;
   score: number;
   source: string;

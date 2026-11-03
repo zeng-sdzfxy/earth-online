@@ -57,6 +57,12 @@ export interface Task {
   coins: number;
 }
 export interface Attribute {
+  definitionVersion?: number;
+  active?: boolean;
+  builtin?: boolean;
+  unit?: string;
+  method?: string;
+  description?: string;
   key: string;
   name: string;
   short: string;

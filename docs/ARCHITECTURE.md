@@ -1,5 +1,13 @@
 # 系统架构与五年以上演进
 
+## G001-03 主属性定义与协议边界（2026-11-03）
+
+attributes领域拥有版本化定义及配置操作；默认11项只作为迁移/注册种子与既有AI/经济兼容协议，reports、自评写入、历史选择运行时查询本人数据定义。stable key使旧observations、tasks、ledger、talent/问卷/职业条件无需改写引用。原六维雷达按稳定key选轴，显示排序不变换轴。定义读/观察历史使用读快照，配置/观察与新绑定同事务。
+
+内置key/unit/parent/method/active保护，新增custom_UUID只用于私有主观自评。新观察绑定定义版本，方法阶段从定义修订链派生，方法A→B→A视为三个阶段；名字/排序/说明/启停修订不切换方法阶段。旧观察不推断定义外键或AI档案关联。
+
+防止dashboard新增字段泄漏：路线复盘modelAttributes恢复原11项的规范名称和原响应字段，不发送别名/说明/自定义值；weakness快照在SQL范围内限定内置11项，growth-report与工具复用该快照。AI问卷/初评/复评/任务发布与账本仍遵循原协议，不开放私有属性经济或AI用途。详见 [G001-03](G001_ATTRIBUTE_DEFINITIONS.md)。
+
 ## G001-02 原属性历史只读投影（2026-11-02）
 
 server/observations/history.ts按本人查询observations及独立初评/复评容器，单SAVEPOINT读取快照；store只接线，http/growth复用认证及原LV3封印。前端独立AttributeHistoryPanel/series，全部记录先判相邻可比再做来源筛选，防止过滤掉AI后跨方法连线。无模型请求、聊天记忆读取或新写入端口，账本与metrics边界保持。

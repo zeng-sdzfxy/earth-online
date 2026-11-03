@@ -1,3 +1,4 @@
+import { modelAttributes } from "../attributes/defaults.ts";
 import { personalities } from "../conversation/service.ts";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
@@ -323,7 +324,7 @@ export class SystemService {
             reason,
             activity: dashboard.activity,
             stats: dashboard.stats,
-            attributes: dashboard.attributes,
+            attributes: modelAttributes(dashboard.attributes),
           },
         );
       this.store.memories.assertCurrent(userId, memory.token);

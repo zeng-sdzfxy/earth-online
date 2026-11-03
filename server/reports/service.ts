@@ -1,3 +1,7 @@
+import {
+  attributeDefinitions,
+  definitionComparisonKeys,
+} from "../attributes/service.ts";
 import { actionStreak } from "../achievements/streak.ts";
 import type { DatabaseSync } from "node:sqlite";
 import type { Dashboard, User, Task, Goal } from "../../src/shared.ts";
@@ -85,14 +89,31 @@ export function createReports(
         ...g,
         ...(progress.get(g.id) ?? { total: 0, done: 0 }),
       }));
-      const attributes = ATTRIBUTES.map((a) => {
-        const values = all<{ score: number; created_at: string }>(
+      const attributes = attributeDefinitions(db, userId).map((a) => {
+        let values = all<{ score: number; created_at: string }>(
           "SELECT score,created_at FROM observations WHERE user_id=? AND attribute=? ORDER BY created_at DESC,rowid DESC LIMIT 2",
           userId,
           a.key,
         );
+        if (!a.builtin) {
+          const methodKeys = definitionComparisonKeys(db, userId, a.key);
+          values = all<{ score: number; created_at: string }>(
+            "SELECT o.score,o.created_at,d.definition_json,l.definition_version FROM observations o JOIN observation_definition_links l ON l.observation_id=o.id AND l.user_id=o.user_id JOIN attribute_definition_versions d ON d.user_id=l.user_id AND d.attribute_key=l.attribute_key AND d.version=l.definition_version WHERE o.user_id=? AND o.attribute=? ORDER BY o.created_at DESC,o.rowid DESC",
+            userId,
+            a.key,
+          )
+            .filter(
+              (v) =>
+                methodKeys.get(
+                  (v as unknown as { definition_version: number })
+                    .definition_version,
+                ) === methodKeys.get(a.version),
+            )
+            .slice(0, 2);
+        }
         return {
           ...a,
+          definitionVersion: a.version,
           score: values[0]?.score ?? null,
           previous: values[1]?.score ?? null,
           assessedAt: values[0]?.created_at ?? null,

@@ -7,7 +7,8 @@ export function comparableLinks(
     const previous = records[index];
     return previous.comparable &&
       current.comparable &&
-      previous.method === current.method
+      previous.method === current.method &&
+      previous.comparisonKey === current.comparisonKey
       ? [[previous, current] as [HistoryRecord, HistoryRecord]]
       : [];
   });

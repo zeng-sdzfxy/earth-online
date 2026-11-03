@@ -115,6 +115,9 @@ test("version-one export retains business history and excludes all authenticatio
     assert.equal(result.version, 1);
     assert.equal(result.exportedAt, f.clock().toISOString());
     assert.deepEqual(Object.keys(result.tables), [
+      "attribute_definition_versions",
+      "attribute_definition_operations",
+      "observation_definition_links",
       "metric_definition_versions",
       "metric_entry_versions",
       "metric_operations",

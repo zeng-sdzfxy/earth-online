@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
-import { ATTRIBUTES, type Attribute } from "../shared.ts";
+import { type Attribute } from "../shared.ts";
 import {
   METHOD_LABELS,
   type AttributeHistory,
@@ -91,9 +91,9 @@ export function AttributeHistoryPanel({
   const y = (r: HistoryRecord) => 180 - r.score * 1.5;
   const ids = new Set(visible.map((r) => r.id));
   return (
-    <section className="panel history-panel" aria-label="原11项属性历史">
+    <section className="panel history-panel" aria-label="主属性历史">
       <div className="panel-heading">
-        <h2>原11项 · 历史与依据</h2>
+        <h2>主属性 · 历史与依据</h2>
         <button
           className="secondary"
           onClick={() => setRefresh((n) => n + 1)}
@@ -116,7 +116,7 @@ export function AttributeHistoryPanel({
               setMethod("all");
             }}
           >
-            {ATTRIBUTES.map((a) => (
+            {attributes.map((a) => (
               <option key={a.key} value={a.key}>
                 {a.name}
               </option>
@@ -331,6 +331,12 @@ export function AttributeHistoryPanel({
                       <dd>{r.savedAt}</dd>
                       <dt>观察 / 实际评估时间</dt>
                       <dd>未知，原记录未独立保存</dd>
+                      <dt>当时定义</dt>
+                      <dd>
+                        {r.definition
+                          ? `v${r.definition.version} · ${r.definition.name} · ${r.definition.unit}；${r.definition.method}`
+                          : "旧记录未绑定定义版本，不追补关联"}
+                      </dd>
                       <dt>方法依据</dt>
                       <dd>{r.methodBasis}</dd>
                       <dt>可比范围</dt>

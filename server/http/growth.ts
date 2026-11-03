@@ -1,3 +1,4 @@
+import { attributeDefinitionInput } from "../attributes/service.ts";
 import { skillTreeInput } from "../skills/service.ts";
 import express from "express";
 import { z } from "zod";
@@ -9,6 +10,7 @@ export function registerGrowthRoutes(
   app: express.Express,
   store: Pick<
     Store,
+    | "attributeDefinitions"
     | "attributeHistory"
     | "dashboard"
     | "finishGoal"
@@ -65,6 +67,25 @@ export function registerGrowthRoutes(
     store.archiveTask(res.locals.userId, String(req.params.id));
     res.json({ ok: true });
   });
+  app.get("/api/attributes/definitions", (_req, res) =>
+    res.json(store.attributeDefinitions.read(res.locals.userId)),
+  );
+  app.get("/api/attributes/definitions/:key/history", (req, res) =>
+    res.json(
+      store.attributeDefinitions.history(
+        res.locals.userId,
+        String(req.params.key),
+      ),
+    ),
+  );
+  app.post("/api/attributes/definitions", (req, res) =>
+    res.json(
+      store.attributeDefinitions.save(
+        res.locals.userId,
+        attributeDefinitionInput.parse(req.body),
+      ),
+    ),
+  );
   app.get("/api/attributes/history", (req, res) => {
     const query = z
       .object({
@@ -76,7 +97,16 @@ export function registerGrowthRoutes(
     res.json(store.attributeHistory(res.locals.userId, query));
   });
   app.post("/api/attributes", (req, res) => {
-    store.assess(res.locals.userId, attributes.parse(req.body));
+    const envelope = z
+      .object({
+        values: z.record(z.string(), z.number().int().min(0).max(100)),
+        definitionVersions: z.record(z.string(), z.number().int().positive()),
+      })
+      .strict();
+    if (req.body && typeof req.body.values === "object") {
+      const input = envelope.parse(req.body);
+      store.assess(res.locals.userId, input.values, input.definitionVersions);
+    } else store.assess(res.locals.userId, attributes.parse(req.body));
     res.json({ ok: true });
   });
   app.post("/api/rewards", (req, res) =>

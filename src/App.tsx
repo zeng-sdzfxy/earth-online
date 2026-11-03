@@ -102,7 +102,15 @@ export default function App() {
     location.hash = next;
     setMobileOpen(false);
   }
+  const [assessmentVersions, setAssessmentVersions] = useState<
+    Record<string, number>
+  >({});
   function openAssessment() {
+    setAssessmentVersions(
+      Object.fromEntries(
+        (data?.attributes ?? []).map((a) => [a.key, a.definitionVersion ?? 1]),
+      ),
+    );
     setAssessment({});
     setModal("assessment");
   }
@@ -119,7 +127,15 @@ export default function App() {
     if (modal === "assessment")
       success = await mutate(
         "/attributes",
-        assessment,
+        {
+          values: assessment,
+          definitionVersions: Object.fromEntries(
+            Object.keys(assessment).map((key) => [
+              key,
+              assessmentVersions[key],
+            ]),
+          ),
+        },
         "自评已保存，成长经验保持独立",
       );
     if (success) {
@@ -331,7 +347,9 @@ export default function App() {
             page === "goals") && (
             <SystemConsole data={data} mode={page} onRefresh={refresh} />
           )}
-          {page === "growth" && !lockedFeature && <GrowthPage {...pageProps} />}
+          {page === "growth" && !lockedFeature && (
+            <GrowthPage {...pageProps} refresh={refresh} />
+          )}
           {page === "skills" && !lockedFeature && (
             <SkillsPage {...pageProps} refresh={refresh} />
           )}
