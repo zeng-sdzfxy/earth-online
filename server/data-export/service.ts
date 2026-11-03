@@ -3,6 +3,9 @@ import { DomainError } from "../domain/error.ts";
 import type { User } from "../../src/shared.ts";
 // Fixed business-table allowlist. Auth/session/owner credentials are excluded.
 const tables = [
+  "personality_assessments",
+  "personality_versions",
+  "personality_operations",
   "attribute_definition_versions",
   "attribute_definition_operations",
   "observation_definition_links",

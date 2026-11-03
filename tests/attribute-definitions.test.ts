@@ -301,7 +301,7 @@ test("v15 migration, restart and encrypted restore preserve original account, ob
   db.close();
   const upgraded = createStore(old);
   try {
-    assert.equal(upgraded.readiness().schemaVersion, 16);
+    assert.equal(upgraded.readiness().schemaVersion, 17);
     assert.equal(
       upgraded.attributeDefinitions.read("old").definitions.length,
       11,

@@ -1,5 +1,13 @@
 # API 契约与未来接口规划
 
+## G002-01 性格自述接口（2026-11-03）
+
+本人认证、GET no-store、POST JSON/同源，无额外等级门槛。GET `/api/personality` 返回revision/currentId/records（仅档案元数据）/questionnaire。GET `/api/personality/:id` 返回本人record与所有未删除的versions；每版含answers、result、冻结questionnaire、version/createdAt。删除档案仍返回最少元数据，versions=[]，不暴露已清除内容。状态时间按账户时区显示，保存不是客观测量时间。
+
+POST `/api/personality` 严格{revision,requestKey:UUID,operation}。operation可为{kind:save,id:UUID,consent:true,questionnaireVersion:1,answers:{题目key:0..4整数或null}}；{kind:confirm|withdraw,id}；{kind:delete,id,confirmed:true}。未填为缺键，不补0；未知题/版本/额外字段拒绝。保存默认草稿；每方面≥2明确回答才生成描述，至少一方面有足够信息才可确认最新草稿。新确认替换旧当前，撤回不回退；保存修改已确认会回草稿。最多100档案（含删除元数据）、每档案100问卷版本。
+
+400格式/同意/信息不足/状态错误，401未登录，403跨站，404非本人或不存在，409旧revision/异内容重放/已删旧操作重放，410已删档案不能复活，413数量上限。相同UUID/内容返回原revision/id，不追加版本；原指纹因删除清除后不重放。删除清空所选本模块全部答案/结果JSON和旧操作指纹，其他记录不变；旧备份/导出副本不自动擦除。所有写入原子。见 [规则/限制](G002_PERSONALITY.md)，不与AI对话语气接口混同。
+
 ## G001-03 主属性定义接口（2026-11-03）
 
 本人认证、原growth LV3封印、GET no-store，POST JSON/同源。GET `/api/attributes/definitions` 返回revision和当前definitions（含停用）；GET `/api/attributes/definitions/:key/history` 返回本人全部定义版本。定义含key/name/short/description/unit=分/parent=null/method/order/active/version/createdAt/builtin；配置创建时间不是评估时间。

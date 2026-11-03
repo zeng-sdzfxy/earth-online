@@ -1,3 +1,4 @@
+import { PersonalityPage } from "./personality/PersonalityPage.tsx";
 import { ResearchPage } from "./research/ResearchPage.tsx";
 import { ResearchNoticeBadge } from "./research/ResearchNoticeBadge.tsx";
 import {
@@ -54,6 +55,7 @@ const NAV = [
   { key: "tasks", label: "任务日志", icon: ListChecks },
   { key: "goals", label: "人生主线", icon: Compass },
   { key: "growth", label: "成长档案", icon: RadarIcon },
+  { key: "personality", label: "性格自述", icon: MessageSquare },
   { key: "skills", label: "技能树", icon: GitBranch },
   { key: "careers", label: "职业路线", icon: BriefcaseBusiness },
   { key: "achievements", label: "成就殿堂", icon: Award },
@@ -368,6 +370,9 @@ export default function App() {
           {page === "feedback" && <FeedbackPage {...pageProps} />}
           {page === "decision" && !lockedFeature && <DecisionPage />}
           {page === "research" && <ResearchPage />}
+          {page === "personality" && (
+            <PersonalityPage timezone={user.timezone} />
+          )}
           {page === "settings" && <SettingsPage {...pageProps} />}
           <footer className="main-footer">
             <span>

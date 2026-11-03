@@ -115,6 +115,9 @@ test("version-one export retains business history and excludes all authenticatio
     assert.equal(result.version, 1);
     assert.equal(result.exportedAt, f.clock().toISOString());
     assert.deepEqual(Object.keys(result.tables), [
+      "personality_assessments",
+      "personality_versions",
+      "personality_operations",
       "attribute_definition_versions",
       "attribute_definition_operations",
       "observation_definition_links",

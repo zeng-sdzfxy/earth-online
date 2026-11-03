@@ -266,7 +266,7 @@ test("v9 upgrade preserves every old table and skill progress; restart and encry
       assert.deepEqual(db.prepare(`SELECT * FROM ${name}`).all(), rows);
     db.close();
     assert.equal(upgraded.dashboard("old").skills[0].level, 3);
-    assert.equal(upgraded.readiness().schemaVersion, 16);
+    assert.equal(upgraded.readiness().schemaVersion, 17);
   } finally {
     upgraded.close();
   }

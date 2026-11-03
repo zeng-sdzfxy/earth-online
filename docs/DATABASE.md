@@ -1,5 +1,13 @@
 # 数据库设计、约束与迁移
 
+## schema v17：私有性格情境问卷（2026-11-03）
+
+仅追加personality_assessments（id、本人、questionnaire_version=1、status、当前问卷version、建立/更新时间，id/user唯一）、personality_versions（assessment_id/version主键、本人复合外键、answers_json/result_json可空、保存时间）、personality_operations（本人/revision主键、本人唯一request_key、request_hash可空、assessment_id复合外键、kind/time）。当前confirmed本人部分唯一索引。版本result_json冻结{analysis,questionnaire}，原题/方法版本随答案保存；不修改旧画像、能力、任务、账本等表。
+
+确认/撤回只更新本模块状态；修改追加问卷版。明确删除在事务内清空所选全部版本JSON及此前操作指纹，状态deleted保留最少审计；旧保存不可重放复活。此为应用层清除，未承诺WAL/磁盘或旧备份安全擦除。JSON导出仍version=1，共50业务表；账号隔离清理与加密恢复纳入新表，支持v5–v17，原密码/所有剩余版本和删除标记恢复通过。
+
+正式原启动器自动before-v17备份后v16→v17，新三表0行、ready17、integrity ok/外键0，20类关键计数及经济总值与升级前/备份一致，无hash/逐行比对或正式问卷/删除测试。就绪后停止，避免定时发布。证据artifacts/personality/formal-upgrade.json，详见 [G002-01](G002_PERSONALITY.md)。
+
 ## schema v16：主属性定义与新观察关联（2026-11-03）
 
 仅追加attribute_definition_versions（本人/attribute_key/version复合主键、definition_json、created_at）、attribute_definition_operations（本人/revision主键、本人唯一request_key、request_json、created_at）、observation_definition_links（observation_id主键/观察外键、本人/attribute_key/definition_version复合定义外键）。所有新自评与绑定同事务；原observations仍唯一分数存储，不添加用户属性列、不改原表数值或source。
