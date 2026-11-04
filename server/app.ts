@@ -262,11 +262,27 @@ export function createApp(
     ),
   );
   app.post("/api/actions/:id/decide", (req, res) => {
-    const p = z.object({ accept: z.boolean() }).strict().parse(req.body);
+    const p = z
+      .object({ accept: z.boolean(), growth: z.unknown().optional() })
+      .strict()
+      .parse(req.body);
     res.json(
-      store.actions.decide(res.locals.userId, String(req.params.id), p.accept),
+      store.actions.decide(
+        res.locals.userId,
+        String(req.params.id),
+        p.accept,
+        p.growth,
+      ),
     );
   });
+  app.get("/api/tasks/:id/growth", (req, res) =>
+    res.json(store.growth.read(res.locals.userId, String(req.params.id))),
+  );
+  app.post("/api/tasks/:id/growth", (req, res) =>
+    res.json(
+      store.growth.save(res.locals.userId, String(req.params.id), req.body),
+    ),
+  );
   app.post("/api/actions/publish-week", async (_req, res) =>
     res.json(await publishWeek(res.locals.userId)),
   );

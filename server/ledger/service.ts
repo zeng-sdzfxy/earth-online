@@ -1,3 +1,4 @@
+import { readTaskGrowth } from "../tasks/growth.ts";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { DomainError } from "../domain/error.ts";
@@ -95,6 +96,7 @@ export function createLedger(db: DatabaseSync, dependencies: Dependencies) {
     if (!Number.isSafeInteger(revision) || revision < 1)
       throw new DomainError("完成修订无效");
     const value = one<{
+      task_id: string;
       local_date: string;
       revision: number;
       reversed: number;
@@ -103,7 +105,7 @@ export function createLedger(db: DatabaseSync, dependencies: Dependencies) {
       attribute: string;
       rule_version: number;
     }>(
-      "SELECT c.local_date,c.revision,c.reversed,t.exp,t.coins,t.attribute,t.rule_version FROM completions c JOIN tasks t ON t.id=c.task_id AND t.user_id=c.user_id WHERE c.id=? AND c.user_id=?",
+      "SELECT c.task_id,c.local_date,c.revision,c.reversed,t.exp,t.coins,t.attribute,t.rule_version FROM completions c JOIN tasks t ON t.id=c.task_id AND t.user_id=c.user_id WHERE c.id=? AND c.user_id=?",
       id,
       userId,
     );
@@ -138,6 +140,15 @@ export function createLedger(db: DatabaseSync, dependencies: Dependencies) {
           id,
           userId,
         );
+        const growth = readTaskGrowth(db, userId, c.task_id);
+        const points = backfill
+          ? Object.fromEntries(Object.keys(growth.points).map((k) => [k, 0]))
+          : growth.points;
+        if (
+          !backfill &&
+          Object.values(points).reduce((a, b) => a + b, 0) !== c.exp
+        )
+          throw new DomainError("任务分配总额与奖励快照不一致", 409);
         append(
           {
             user_id: userId,
@@ -145,12 +156,27 @@ export function createLedger(db: DatabaseSync, dependencies: Dependencies) {
             exp: backfill?.exp ?? c.exp,
             coins: backfill?.coins ?? c.coins,
             attribute: c.attribute,
-            practice: backfill ? 0 : c.exp,
+            practice: points[c.attribute] ?? 0,
             local_date: c.local_date,
             rule_version: c.rule_version,
           },
           "系统币不足",
         );
+        for (const [attribute, practice] of Object.entries(points))
+          if (attribute !== c.attribute && practice > 0)
+            append(
+              {
+                user_id: userId,
+                source: `complete:${id}:${revision}:practice:${attribute}`,
+                exp: 0,
+                coins: 0,
+                attribute,
+                practice,
+                local_date: c.local_date,
+                rule_version: c.rule_version,
+              },
+              "系统币不足",
+            );
       });
     },
     reverseCompletion(userId: string, id: string, revision: number) {
@@ -175,6 +201,23 @@ export function createLedger(db: DatabaseSync, dependencies: Dependencies) {
           },
           "奖励系统币已使用，余额不足，无法撤销",
         );
+        const prefix = `complete:${id}:${revision}:practice:`;
+        const parts = db
+          .prepare(
+            "SELECT * FROM ledger WHERE user_id=? AND substr(source,1,length(?))=? ORDER BY source",
+          )
+          .all(userId, prefix, prefix) as unknown as Entry[];
+        for (const part of parts)
+          append(
+            {
+              ...part,
+              source: `undo:${id}:${revision}:practice:${part.attribute}`,
+              exp: 0,
+              coins: 0,
+              practice: -part.practice,
+            },
+            "系统币不足",
+          );
       });
     },
     debitRedemption(userId: string, id: string) {

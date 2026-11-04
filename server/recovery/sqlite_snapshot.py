@@ -10,8 +10,8 @@ def validate(db):
     if db.execute("PRAGMA foreign_key_check").fetchall():
         raise ValueError("Foreign key check failed")
     versions=[row[0] for row in db.execute("SELECT version FROM schema_versions ORDER BY version")]
-    if versions not in tuple(list(range(1,n+1)) for n in (5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24)):
-        raise ValueError("Only schema v5 through v24 are supported")
+    if versions not in tuple(list(range(1,n+1)) for n in (5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25)):
+        raise ValueError("Only schema v5 through v25 are supported")
     names=[row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
     required={'users','sessions','schema_versions','tasks','completions','ledger','observations','system_profiles'}
     if versions[-1]>=6:
@@ -36,6 +36,8 @@ def validate(db):
         required.update({'metric_definition_versions','metric_entry_versions','metric_operations'})
     if versions[-1]>=16:
         required.update({"attribute_definition_versions","attribute_definition_operations","observation_definition_links"})
+    if versions[-1]>=25:
+        required.add("task_growth_versions")
     if versions[-1]>=24:
         required.update({"action_preferences","action_proposals","weekly_task_windows","weekly_publications","action_evidence_links"})
     if versions[-1]>=23:

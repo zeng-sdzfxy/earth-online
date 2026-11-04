@@ -1,3 +1,9 @@
+import {
+  growthInput,
+  checkedPoints,
+  saveTaskGrowth,
+  readTaskGrowth,
+} from "./growth.ts";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
@@ -36,6 +42,7 @@ const configSchema = z
     weekdays,
     dates,
     paused: z.boolean(),
+    growth: growthInput.optional(),
   })
   .strict()
   .refine(
@@ -198,6 +205,7 @@ export function createPersonalSchedules(db: DatabaseSync, deps: Dependencies) {
           "本人日程；基础奖励快照；不叠加天赋",
           c.minutes,
         );
+        if (c.growth) saveTaskGrowth(db, id, taskId, c.growth, stamp());
         db.prepare("INSERT INTO personal_instances VALUES(?,?,?,?,?,?)").run(
           id,
           entity,
@@ -239,7 +247,15 @@ export function createPersonalSchedules(db: DatabaseSync, deps: Dependencies) {
         day,
         id,
         shiftDate(day, -7),
-      ),
+      ).map((t) => ({
+        ...t,
+        growth: readTaskGrowth(db, id, t.id),
+        growthFrozen: !!db
+          .prepare(
+            "SELECT 1 FROM completions WHERE user_id=? AND task_id=? LIMIT 1",
+          )
+          .get(id, t.id),
+      })),
       backfills: all<{
         completion_id: string;
         action_day: string;
@@ -293,6 +309,11 @@ export function createPersonalSchedules(db: DatabaseSync, deps: Dependencies) {
           entity,
         );
         if (op.kind === "save") {
+          if (op.config.growth)
+            checkedPoints(
+              op.config.growth.points,
+              REWARDS[op.config.difficulty].exp,
+            );
           if (
             !previous &&
             Number(

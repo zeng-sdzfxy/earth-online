@@ -118,3 +118,34 @@
 .personal-schedules .panel-heading label {
   max-width: 100%;
 }
+
+.growth-allocation {
+  min-width: 0;
+  border: 1px solid #36536c;
+  border-radius: 8px;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+.growth-point-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.growth-point-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.growth-allocation input[type="checkbox"] {
+  width: auto;
+}
+.task-growth-editor {
+  margin-top: 14px;
+}
+.growth-allocation .personal-days label {
+  font-size: 12px;
+}
+.growth-allocation p {
+  margin: 0;
+}

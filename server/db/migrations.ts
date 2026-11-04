@@ -284,6 +284,14 @@ CREATE TABLE weekly_publications(user_id TEXT NOT NULL REFERENCES users(id),week
 CREATE TABLE action_evidence_links(user_id TEXT NOT NULL REFERENCES users(id),proposal_id TEXT NOT NULL REFERENCES action_proposals(id),completion_id TEXT NOT NULL REFERENCES completions(id),revision INTEGER NOT NULL,PRIMARY KEY(proposal_id,completion_id));
 `),
   },
+  {
+    version: 25,
+    name: "versioned task growth allocations",
+    up: (db) =>
+      db.exec(
+        `CREATE TABLE task_growth_versions(user_id TEXT NOT NULL REFERENCES users(id),task_id TEXT NOT NULL REFERENCES tasks(id),version INTEGER NOT NULL CHECK(version>0),allocation_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(task_id,version));`,
+      ),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

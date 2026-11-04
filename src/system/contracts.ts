@@ -4,6 +4,7 @@ export const FEATURE_LEVELS = {
   tasks: 1,
   "personal-schedules": 1,
   "weekly-actions": 1,
+  "multi-growth": 1,
   goals: 1,
   settings: 1,
   feedback: 1,

@@ -1,3 +1,4 @@
+import { createTaskGrowth } from "./tasks/growth.ts";
 import { createActions } from "./tasks/actions.ts";
 import { createPersonalSchedules } from "./tasks/personal.ts";
 import { createBugTickets } from "./bug-tickets/service.ts";
@@ -221,6 +222,7 @@ export function createStore(
     observe: observations.actionAssessment,
   });
   const store = {
+    growth: createTaskGrowth(db, { requireUser: getUser, clock, transaction }),
     actions,
     personal,
     bugTickets: createBugTickets(db, {

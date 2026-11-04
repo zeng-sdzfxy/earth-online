@@ -1,15 +1,29 @@
+import {
+  GrowthAllocation,
+  TaskGrowthEditor,
+  type GrowthValue,
+} from "./GrowthAllocation.tsx";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api.ts";
-import { ATTRIBUTES, type Dashboard } from "../shared.ts";
+import { ATTRIBUTES, REWARDS, type Dashboard } from "../shared.ts";
 interface Proposal {
   id: string;
   kind: string;
   status: string;
   evidenceCurrent: boolean;
+  appliedGrowth?: { points: Record<string, number>; source: string } | null;
   created_at: string;
-  input: { title?: string };
+  input: {
+    title?: string;
+    attribute?: string;
+    attributes?: string[];
+    day?: string;
+  };
   snapshot: {
-    result?: unknown;
+    result?: {
+      difficulty?: "easy" | "normal" | "hard";
+      allocation?: Record<string, number>;
+    };
     baseline?: unknown;
     evidence?: unknown;
     model?: { model: string };
@@ -27,6 +41,14 @@ interface State {
     coins: number;
     week_end: string;
     completed: number;
+    minutes?: number;
+    growth?: {
+      points: Record<string, number>;
+      total: number;
+      source: string;
+      version: number;
+    };
+    growthFrozen?: boolean;
   }[];
   completions: { id: string; title: string; local_date: string }[];
   proposals: Proposal[];
@@ -50,7 +72,9 @@ export function WeeklyActionsPanel({
     [result, setResult] = useState(""),
     [attribute, setAttribute] = useState("learning"),
     [distinct, setDistinct] = useState(false),
-    [chosen, setChosen] = useState<string[]>([]);
+    [chosen, setChosen] = useState<string[]>([]),
+    [directions, setDirections] = useState<string[]>(["learning"]),
+    [overrides, setOverrides] = useState<Record<string, GrowthValue>>({});
   const lock = useRef(false),
     request = useRef<{ signature: string; key: string } | null>(null);
   const load = async () => {
@@ -213,6 +237,20 @@ export function WeeklyActionsPanel({
               >
                 {t.completed ? "撤销周任务" : "完成周任务"}：{t.title}
               </button>
+              {data.features["multi-growth"] && (
+                <TaskGrowthEditor
+                  taskId={t.id}
+                  title={t.title}
+                  initial={t.growth}
+                  frozen={t.growthFrozen}
+                  minutes={t.minutes}
+                  disabled={busy}
+                  onSaved={async () => {
+                    await load();
+                    await onChanged();
+                  }}
+                />
+              )}
             </article>
           ))}
         </form>
@@ -227,6 +265,9 @@ export function WeeklyActionsPanel({
               minutes: duration,
               result,
               attribute,
+              ...(data.features["multi-growth"]
+                ? { attributes: directions }
+                : {}),
               distinct,
             });
           }}
@@ -277,20 +318,49 @@ export function WeeklyActionsPanel({
               onChange={(e) => setResult(e.target.value)}
             />
           </label>
-          <label>
-            成长方向
-            <select
-              aria-label="自主行动方向"
-              value={attribute}
-              onChange={(e) => setAttribute(e.target.value)}
-            >
-              {ATTRIBUTES.map((a) => (
-                <option value={a.key} key={a.key}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {data.features["multi-growth"] ? (
+            <fieldset>
+              <legend>自主行动成长方向（可多选）</legend>
+              <div className="personal-days">
+                {ATTRIBUTES.map((a) => (
+                  <label key={a.key}>
+                    <input
+                      type="checkbox"
+                      aria-label={`自主行动方向：${a.name}`}
+                      checked={directions.includes(a.key)}
+                      disabled={busy}
+                      onChange={() => {
+                        const keys = directions.includes(a.key)
+                          ? directions.filter((k) => k !== a.key)
+                          : [...directions, a.key];
+                        setDirections(keys);
+                        setAttribute(keys[0] ?? "learning");
+                      }}
+                    />
+                    {a.name}
+                  </label>
+                ))}
+              </div>
+              <p>
+                AI评奖时会建议各方向练习点，你可在候选中手动调整，合计等于本次总练习点。
+              </p>
+            </fieldset>
+          ) : (
+            <label>
+              成长方向
+              <select
+                aria-label="自主行动方向"
+                value={attribute}
+                onChange={(e) => setAttribute(e.target.value)}
+              >
+                {ATTRIBUTES.map((a) => (
+                  <option key={a.key} value={a.key}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="personal-checkbox">
             <input
               type="checkbox"
@@ -344,75 +414,129 @@ export function WeeklyActionsPanel({
       </section>
       <section className="panel">
         <h2>AI候选与决定历史</h2>
-        {s?.proposals.map((p) => (
-          <article className="personal-entry" key={p.id}>
-            <h3>
-              {p.kind === "week"
-                ? "周任务"
-                : p.kind === "action"
-                  ? "自主行动奖励"
-                  : "能力评分变化"}{" "}
-              · {p.input.title ?? ""} · {p.status}
-            </h3>
-            <p>
-              生成于 {p.created_at} · 模型 {p.snapshot.model?.model}{" "}
-              {p.kind === "ability" && !p.evidenceCurrent
-                ? "· 行动依据已变化，原记录保留"
-                : ""}
-            </p>
-            <details open={p.status === "pending"}>
-              <summary>原分、建议与依据</summary>
-              {p.snapshot.baseline !== undefined && (
+        {s?.proposals
+          .filter((p) => p.kind !== "allocation")
+          .map((p) => (
+            <article className="personal-entry" key={p.id}>
+              <h3>
+                {p.kind === "week"
+                  ? "周任务"
+                  : p.kind === "action"
+                    ? "自主行动奖励"
+                    : "能力评分变化"}{" "}
+                · {p.input.title ?? ""} · {p.status}
+              </h3>
+              <p>
+                生成于 {p.created_at} · 模型 {p.snapshot.model?.model}{" "}
+                {p.kind === "ability" && !p.evidenceCurrent
+                  ? "· 行动依据已变化，原记录保留"
+                  : ""}
+              </p>
+              <details open={p.status === "pending"}>
+                <summary>原分、建议与依据</summary>
+                {p.snapshot.baseline !== undefined && (
+                  <pre
+                    style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                  >
+                    {JSON.stringify(p.snapshot.baseline, null, 2)}
+                  </pre>
+                )}
                 <pre
                   style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
                 >
-                  {JSON.stringify(p.snapshot.baseline, null, 2)}
+                  {JSON.stringify(
+                    p.snapshot.result ?? "评估未完成，可重新提交",
+                    null,
+                    2,
+                  )}
                 </pre>
+              </details>
+              {p.appliedGrowth && (
+                <p>
+                  实际采用练习点：
+                  {Object.entries(p.appliedGrowth.points)
+                    .map(
+                      ([k, v]) =>
+                        `${ATTRIBUTES.find((a) => a.key === k)?.name ?? k} ${v}`,
+                    )
+                    .join("、")}
+                  （
+                  {p.appliedGrowth.source === "ai"
+                    ? "采用AI建议"
+                    : "本人确认的手动分配"}
+                  ）；上方保留AI原建议。
+                </p>
               )}
-              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {JSON.stringify(
-                  p.snapshot.result ?? "评估未完成，可重新提交",
-                  null,
-                  2,
+              {p.kind === "action" &&
+                p.status === "pending" &&
+                data.features["multi-growth"] && (
+                  <GrowthAllocation
+                    value={
+                      overrides[p.id] ?? {
+                        points: p.snapshot.result?.allocation ?? {
+                          [p.input.attribute ?? "learning"]:
+                            p.input.day === s?.today
+                              ? REWARDS[p.snapshot.result?.difficulty ?? "easy"]
+                                  .exp
+                              : 0,
+                        },
+                      }
+                    }
+                    primary={p.input.attribute ?? "learning"}
+                    total={
+                      p.input.day === s?.today
+                        ? REWARDS[p.snapshot.result?.difficulty ?? "easy"].exp
+                        : 0
+                    }
+                    title={p.input.title ?? "自主行动"}
+                    prefix="行动候选方向"
+                    fixedDirections
+                    suggest={false}
+                    disabled={busy}
+                    onChange={(v) => setOverrides({ ...overrides, [p.id]: v })}
+                  />
                 )}
-              </pre>
-            </details>
-            {p.status === "pending" && (
-              <div className="personal-actions">
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() =>
-                    void call(
-                      `/actions/${p.id}/decide`,
-                      { accept: true },
-                      p.kind === "ability"
-                        ? "已确认能力估计，原评分历史保留"
-                        : "已确认并结算，重复确认不会重复奖励",
-                    )
-                  }
-                >
-                  {p.kind === "ability"
-                    ? "确认后更新能力评分"
-                    : "确认采用并结算"}
-                </button>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    void call(
-                      `/actions/${p.id}/decide`,
-                      { accept: false },
-                      "已拒绝，余额与评分保持原样",
-                    )
-                  }
-                >
-                  拒绝此候选
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
+              {p.status === "pending" && (
+                <div className="personal-actions">
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void call(
+                        `/actions/${p.id}/decide`,
+                        {
+                          accept: true,
+                          ...(p.kind === "action" && overrides[p.id]
+                            ? { growth: overrides[p.id] }
+                            : {}),
+                        },
+                        p.kind === "ability"
+                          ? "已确认能力估计，原评分历史保留"
+                          : "已确认并结算，重复确认不会重复奖励",
+                      )
+                    }
+                  >
+                    {p.kind === "ability"
+                      ? "确认后更新能力评分"
+                      : "确认采用并结算"}
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void call(
+                        `/actions/${p.id}/decide`,
+                        { accept: false },
+                        "已拒绝，余额与评分保持原样",
+                      )
+                    }
+                  >
+                    拒绝此候选
+                  </button>
+                </div>
+              )}
+            </article>
+          ))}
       </section>
     </section>
   );

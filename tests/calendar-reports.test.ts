@@ -361,7 +361,7 @@ test("v20 upgrade, restart, complete export and encrypted restore keep frozen re
   db.close();
   const old = createStore(path);
   try {
-    assert.equal(old.readiness().schemaVersion, 24);
+    assert.equal(old.readiness().schemaVersion, 25);
     const c = new DatabaseSync(path);
     assert.equal(
       c.prepare("SELECT password_hash FROM users").get()!.password_hash,

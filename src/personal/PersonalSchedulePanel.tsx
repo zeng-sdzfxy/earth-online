@@ -1,3 +1,4 @@
+import { GrowthAllocation, TaskGrowthEditor } from "./GrowthAllocation.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api.ts";
 import { ATTRIBUTES, REWARDS, TASK_LABELS, type Dashboard } from "../shared.ts";
@@ -294,22 +295,41 @@ export function PersonalSchedulePanel({
               ))}
             </select>
           </label>
-          <label>
-            成长方向
-            <select
-              aria-label="成长方向"
-              value={draft.attribute}
-              onChange={(e) =>
-                setDraft({ ...draft, attribute: e.target.value })
+          {data.features["multi-growth"] ? (
+            <GrowthAllocation
+              value={draft.growth}
+              primary={draft.attribute}
+              total={REWARDS[draft.difficulty].exp}
+              title={draft.title}
+              minutes={draft.minutes}
+              prefix="成长方向"
+              disabled={busy}
+              onChange={(growth) =>
+                setDraft({
+                  ...draft,
+                  growth,
+                  attribute: Object.keys(growth.points)[0] ?? draft.attribute,
+                })
               }
-            >
-              {ATTRIBUTES.map((a) => (
-                <option key={a.key} value={a.key}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          ) : (
+            <label>
+              成长方向
+              <select
+                aria-label="成长方向"
+                value={draft.attribute}
+                onChange={(e) =>
+                  setDraft({ ...draft, attribute: e.target.value })
+                }
+              >
+                {ATTRIBUTES.map((a) => (
+                  <option key={a.key} value={a.key}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             计划分钟
             <input
@@ -624,6 +644,20 @@ export function PersonalSchedulePanel({
                 归档：{t.title}
               </button>
             </div>
+            {data.features["multi-growth"] && (
+              <TaskGrowthEditor
+                taskId={t.id}
+                title={t.title}
+                initial={t.growth}
+                frozen={t.growthFrozen}
+                minutes={t.minutes}
+                disabled={busy || !!t.archived}
+                onSaved={async () => {
+                  await load();
+                  await onChanged();
+                }}
+              />
+            )}
           </article>
         ))}
       </section>
