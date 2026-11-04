@@ -175,6 +175,15 @@ export function createTaskOperations(
           task.scheduled_date !== day
         )
           throw new DomainError("该任务不是今日日期，无法领取奖励");
+        const window = one<{ week_start: string; week_end: string }>(
+          "SELECT week_start,week_end FROM weekly_task_windows WHERE task_id=? AND user_id=?",
+          id,
+          userId,
+        );
+        if (window && (day < window.week_start || day > window.week_end))
+          throw new DomainError("该周任务不在本周，不能领取奖励");
+        if (task.origin === "action" && task.scheduled_date !== day)
+          throw new DomainError("自主行动请通过原补录记录处理");
         const existing = one<{
           id: string;
           reversed: number;

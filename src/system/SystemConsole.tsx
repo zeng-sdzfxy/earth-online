@@ -908,7 +908,7 @@ export default function SystemConsole({
                 </div>
               </section>
             )}
-            {mode === "tasks" && (
+            {mode === "tasks" && !data.features["weekly-actions"] && (
               <section className="panel system-quest-panel">
                 <div className="panel-heading">
                   <h2>

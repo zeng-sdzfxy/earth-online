@@ -13,6 +13,7 @@ const COLORS: Record<HistoryMethod, string> = {
   self_report: "#8bdfcf",
   ai_initial_v1: "#8baaff",
   ai_followup_v2: "#e8c78c",
+  ai_action_v1: "#e5a3cd",
   legacy: "#b8a5eb",
 };
 

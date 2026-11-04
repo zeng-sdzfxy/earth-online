@@ -1,3 +1,4 @@
+import { WeeklyActionsPanel } from "./personal/WeeklyActionsPanel.tsx";
 import { PersonalSchedulePanel } from "./personal/PersonalSchedulePanel.tsx";
 import { RandomEventsPage } from "./random-events/RandomEventsPage.tsx";
 import { HiddenTasksPage } from "./hidden-tasks/HiddenTasksPage.tsx";
@@ -355,6 +356,9 @@ export default function App() {
                 <Zap size={17} /> 查看系统任务
               </button>
             </section>
+          )}
+          {page === "tasks" && data.features["weekly-actions"] && (
+            <WeeklyActionsPanel data={data} onChanged={refresh} />
           )}
           {(page === "dashboard" ||
             page === "system" ||

@@ -11,7 +11,8 @@ export function createObservations(
   db: DatabaseSync,
   { clock }: { clock: () => Date },
 ) {
-  type Source = "self_report" | "ai_initial_v1" | "ai_followup_v2";
+  type Source =
+    "self_report" | "ai_initial_v1" | "ai_followup_v2" | "ai_action_v1";
   function append(
     userId: string,
     entries: [string, number][],
@@ -80,6 +81,9 @@ export function createObservations(
     return Object.entries(attributes).map(([key, value]) => [key, value.score]);
   }
   return {
+    actionAssessment(userId: string, values: Record<string, number>) {
+      append(userId, Object.entries(values), "ai_action_v1");
+    },
     selfReport(
       userId: string,
       values: Record<string, number>,

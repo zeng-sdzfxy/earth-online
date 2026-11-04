@@ -67,8 +67,11 @@ export function createReports(
         counts.set(c.local_date, (counts.get(c.local_date) ?? 0) + 1);
       }
       const tasks = all<Task>(
-        "SELECT id,title,type,difficulty,attribute,goal_id,created_at,exp,coins,origin,scheduled_date,rationale,minutes FROM tasks WHERE user_id=? AND archived=0 AND (origin='legacy' OR scheduled_date=?) ORDER BY created_at DESC,rowid DESC",
+        "SELECT id,title,type,difficulty,attribute,goal_id,created_at,exp,coins,origin,scheduled_date,rationale,minutes FROM tasks WHERE user_id=? AND archived=0 AND (origin='legacy' OR scheduled_date=? OR id IN (SELECT task_id FROM weekly_task_windows WHERE user_id=? AND week_start<=? AND week_end>=?)) ORDER BY created_at DESC,rowid DESC",
         userId,
+        day,
+        userId,
+        day,
         day,
       ).map((t) => ({
         ...t,

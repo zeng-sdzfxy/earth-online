@@ -356,8 +356,9 @@ export function createPersonalSchedules(db: DatabaseSync, deps: Dependencies) {
         if (!t) throw new DomainError("任务不存在", 404);
         if (t.archived) throw new DomainError("任务已归档，不能新补录");
         if (
-          dateInZone(new Date(t.created_at), requireUser(id).timezone) >
-            op.day ||
+          (t.origin !== "action" &&
+            dateInZone(new Date(t.created_at), requireUser(id).timezone) >
+              op.day) ||
           (t.scheduled_date && t.scheduled_date !== op.day)
         )
           throw new DomainError("行动日期与原任务不匹配");

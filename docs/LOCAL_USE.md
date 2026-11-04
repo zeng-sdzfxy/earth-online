@@ -1,6 +1,6 @@
 # 本机长期使用手册
 
-正式已接入schema v23，开发与自动验证完成，待本人验收。正式入口：http://127.0.0.1:3000/#system 。使用原账号和密码；任务日程在 /#tasks，随机事件 /#random-events，报告 /#reports，工单与附件 /#feedback。当前仅本机，未公开部署。手机布局验证不代表手机能访问本机127.0.0.1。
+正式已接入schema v24，开发与自动验证完成，待本人验收。正式入口：http://127.0.0.1:3000/#system 。使用原账号和密码；任务日程在 /#tasks，随机事件 /#random-events，报告 /#reports，工单与附件 /#feedback。当前仅本机，未公开部署。手机布局验证不代表手机能访问本机127.0.0.1。
 
 ## 启动与停止
 
@@ -56,3 +56,10 @@ node --import tsx scripts/recovery.ts restore 'D:\backup\earth-online-UNIQUE.eob
 5. 运行status/backup，检查备份verified记录。恢复演练使用新目录，勿覆盖正式库。
 
 建议定期检查磁盘、服务日志和备份验证状态；备份与服务健康不能替代本人内容/长期体验验收。暂无自动登录启动、系统服务管理器崩溃重启、异地自动备份；本轮不改凭证、CI或公开部署。不开职业/研究/模拟器/插件/多人新任务；完成当前收口后暂停。
+
+
+## P004 更新后仍仅本机运行
+
+周任务、自主行动与能力候选统一在 /#tasks；首次需自己填写每周预算后启用。暂停旧日程不等同于关闭周功能，周设置关闭后已发布本周任务仍可完成。
+
+启动：python scripts/local_service.py start；关闭服务：python scripts/local_service.py stop；查看：python scripts/local_service.py status。关闭浏览器不停止服务。已经提交的账号/余额/任务/历史保存在 .data/earth-online.sqlite，不会因正常停止清空；停止前会先备份并验证。请等当前保存完成，未提交表单或正在进行的模型请求可能中断，不能保证断电或磁盘损坏不丢资料，因此保留备份和定期外存仍有必要。不要删除WAL/SHM或移动运行中的数据库。

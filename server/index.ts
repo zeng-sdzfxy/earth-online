@@ -89,7 +89,7 @@ const server = httpServer.listen(port, host, () =>
 const dailyTimer = setInterval(
   () =>
     void app.locals
-      .runDaily()
+      .runWeekly()
       .catch(() => console.error("Daily quest scheduler failed.")),
   30_000,
 );

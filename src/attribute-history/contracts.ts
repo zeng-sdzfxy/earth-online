@@ -1,5 +1,9 @@
 export type HistoryMethod =
-  "self_report" | "ai_initial_v1" | "ai_followup_v2" | "legacy";
+  | "self_report"
+  | "ai_initial_v1"
+  | "ai_followup_v2"
+  | "ai_action_v1"
+  | "legacy";
 export interface HistoryRecord {
   definition?: import("../attributes/contracts.ts").AttributeDefinition | null;
   comparisonKey?: string | null;
@@ -38,5 +42,6 @@ export const METHOD_LABELS: Record<HistoryMethod, string> = {
   self_report: "本人自评 · 主观输入口径",
   ai_initial_v1: "AI初评 · 来源版本v1",
   ai_followup_v2: "AI后续评估 · 来源版本v2",
+  ai_action_v1: "行动依据AI估计 · 本人确认v1",
   legacy: "旧记录 · 方法不明",
 };

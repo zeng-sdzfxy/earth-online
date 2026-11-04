@@ -526,7 +526,7 @@ test("v22 to v23 appends only five tables and preserves original rows and foreig
       .all()
       .map((r) => String(r.name));
     const before = names.map((n) => db.prepare(`SELECT * FROM "${n}"`).all());
-    const result = runMigrations(db);
+    const result = runMigrations(db, migrations.slice(0, 23));
     assert.deepEqual(result.applied, [23]);
     assert.deepEqual(
       names.map((n) => db.prepare(`SELECT * FROM "${n}"`).all()),

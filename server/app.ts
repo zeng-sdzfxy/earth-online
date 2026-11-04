@@ -60,6 +60,54 @@ export function createApp(
     for (const user of store.system.users()) store.personal.tick(user.id);
     await system.runDaily();
   };
+  const publishWeek = async (id: string) => {
+    const state = store.actions.read(id);
+    if (!state.preferences?.enabled)
+      throw new DomainError("请在任务日志设置每周可投入分钟并启用周任务");
+    if (!store.personal.allowed(id))
+      throw new DomainError("今天休息或已暂停，不发布新周任务");
+    const p = await store.actions.generate(
+      id,
+      { kind: "week", requestKey: crypto.randomUUID() },
+      provider,
+    );
+    if (p.status === "pending") store.actions.decide(id, p.id, true);
+    return store.actions.read(id).tasks;
+  };
+  app.locals.runWeekly = async () => {
+    for (const u of store.system.users()) {
+      store.personal.tick(u.id);
+      const s = store.actions.read(u.id);
+      if (
+        s.preferences?.enabled &&
+        store.personal.allowed(u.id) &&
+        !s.tasks.length
+      ) {
+        const latest = s.proposals.find(
+          (p) => p.kind === "week" && p.snapshot.week?.start === s.week.start,
+        );
+        if (
+          latest?.status === "failed" &&
+          Date.now() - Date.parse(latest.created_at) < 15 * 60_000
+        )
+          continue;
+        if (
+          s.proposals.filter(
+            (p) =>
+              p.kind === "week" &&
+              p.snapshot.week?.start === s.week.start &&
+              p.status === "failed",
+          ).length >= 3
+        )
+          continue;
+        try {
+          await publishWeek(u.id);
+        } catch {
+          /* Keep the durable failure record, no forged publication. */
+        }
+      }
+    }
+  };
   app.locals.runResearch = () =>
     store.researchMonitor.tick(options.researchReader);
   app.disable("x-powered-by");
@@ -199,6 +247,29 @@ export function createApp(
     res.locals.userId = user.id;
     next();
   });
+  app.get("/api/actions", (_req, res) =>
+    res.json({
+      ...store.actions.read(res.locals.userId),
+      model: provider.status(),
+    }),
+  );
+  app.post("/api/actions/preferences", (req, res) =>
+    res.json(store.actions.preferences(res.locals.userId, req.body)),
+  );
+  app.post("/api/actions/generate", async (req, res) =>
+    res.json(
+      await store.actions.generate(res.locals.userId, req.body, provider),
+    ),
+  );
+  app.post("/api/actions/:id/decide", (req, res) => {
+    const p = z.object({ accept: z.boolean() }).strict().parse(req.body);
+    res.json(
+      store.actions.decide(res.locals.userId, String(req.params.id), p.accept),
+    );
+  });
+  app.post("/api/actions/publish-week", async (_req, res) =>
+    res.json(await publishWeek(res.locals.userId)),
+  );
   app.get("/api/personal-schedules", (_req, res) =>
     res.json(store.personal.read(res.locals.userId)),
   );

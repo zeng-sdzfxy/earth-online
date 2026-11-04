@@ -99,6 +99,7 @@ export function createAttributeHistory(
           "self_report",
           "ai_initial_v1",
           "ai_followup_v2",
+          "ai_action_v1",
         ].includes(row.source);
         const validScore =
           Number.isInteger(row.score) && row.score >= 0 && row.score <= 100;
@@ -134,9 +135,11 @@ export function createAttributeHistory(
               ? "未绑定定义版本，方法未知，仅保留原值，不参与比较。"
               : method === "self_report"
                 ? "本人手动0–100整数输入；仅作同口径主观记录对比，未保存标准化量表版本。"
-                : method === "legacy"
-                  ? "旧来源或数值不符合当前输入口径；方法依据未保存，保留原值，不参与比较。"
-                  : "由系统评估入口生成；source仅标记入口版本，逐次模型/量表版本未保存，无法确认可比性。",
+                : method === "ai_action_v1"
+                  ? "基于本人选定行动的AI能力估计，经本人确认；与问卷/手动自评方法不同，完整证据在任务日志能力候选历史。"
+                  : method === "legacy"
+                    ? "旧来源或数值不符合当前输入口径；方法依据未保存，保留原值，不参与比较。"
+                    : "由系统评估入口生成；source仅标记入口版本，逐次模型/量表版本未保存，无法确认可比性。",
           methodChanged:
             previousMethod !== null && previousMethod !== signature,
         });

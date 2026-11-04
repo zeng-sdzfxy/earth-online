@@ -1,3 +1,4 @@
+import { createActions } from "./tasks/actions.ts";
 import { createPersonalSchedules } from "./tasks/personal.ts";
 import { createBugTickets } from "./bug-tickets/service.ts";
 import { createCalendarReports } from "./calendar-reports/service.ts";
@@ -204,7 +205,23 @@ export function createStore(
     reverseCompletion: ledger.reverseCompletion,
     refreshAchievements: achievements.refresh,
   });
+  const actions = createActions(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+    complete: tasks.completeTask,
+    allowed: personal.allowed,
+    backfill: (id, taskId, day) => {
+      personal.write(id, {
+        revision: personal.read(id).revision,
+        requestKey: crypto.randomUUID(),
+        operation: { kind: "backfill", taskId, day },
+      });
+    },
+    observe: observations.actionAssessment,
+  });
   const store = {
+    actions,
     personal,
     bugTickets: createBugTickets(db, {
       requireUser: getUser,

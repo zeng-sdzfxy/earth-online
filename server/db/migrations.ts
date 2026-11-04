@@ -272,6 +272,18 @@ CREATE TABLE personal_backfills(completion_id TEXT PRIMARY KEY REFERENCES comple
 CREATE TABLE personal_backfill_events(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),completion_id TEXT NOT NULL REFERENCES personal_backfills(completion_id),kind TEXT NOT NULL CHECK(kind IN ('complete','undo')),revision INTEGER NOT NULL,action_day TEXT NOT NULL,recorded_at TEXT NOT NULL,UNIQUE(completion_id,kind,revision));
 `),
   },
+  {
+    version: 24,
+    name: "weekly tasks and reviewed actions",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE action_preferences(user_id TEXT PRIMARY KEY REFERENCES users(id),minutes INTEGER NOT NULL,enabled INTEGER NOT NULL,updated_at TEXT NOT NULL);
+CREATE TABLE action_proposals(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,input_json TEXT NOT NULL,snapshot_json TEXT NOT NULL,created_at TEXT NOT NULL,decided_at TEXT,UNIQUE(user_id,request_key));
+CREATE TABLE weekly_task_windows(task_id TEXT PRIMARY KEY REFERENCES tasks(id),user_id TEXT NOT NULL REFERENCES users(id),week_start TEXT NOT NULL,week_end TEXT NOT NULL,proposal_id TEXT NOT NULL REFERENCES action_proposals(id));
+CREATE TABLE weekly_publications(user_id TEXT NOT NULL REFERENCES users(id),week_start TEXT NOT NULL,proposal_id TEXT NOT NULL REFERENCES action_proposals(id),PRIMARY KEY(user_id,week_start));
+CREATE TABLE action_evidence_links(user_id TEXT NOT NULL REFERENCES users(id),proposal_id TEXT NOT NULL REFERENCES action_proposals(id),completion_id TEXT NOT NULL REFERENCES completions(id),revision INTEGER NOT NULL,PRIMARY KEY(proposal_id,completion_id));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (
