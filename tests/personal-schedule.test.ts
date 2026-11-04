@@ -535,7 +535,7 @@ test("v22 to v23 appends only five tables and preserves original rows and foreig
     assert.equal(
       db
         .prepare(
-          "SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name LIKE 'personal_%'",
+          "SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name GLOB 'personal_*'",
         )
         .get()!.n,
       5,
