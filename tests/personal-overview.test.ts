@@ -16,14 +16,14 @@ function fixture() {
   });
   return { store, user, data: store.dashboard(user.id) };
 }
-test("personal overview keeps all eleven dimensions including zero and unknown scores", () => {
+test("personal overview shows nine main cards while retaining grouped values, zeros and unknown scores", () => {
   const f = fixture();
   try {
     const html = renderToStaticMarkup(
       createElement(PersonalOverview, { data: f.data, profile: null }),
     );
     for (const a of ATTRIBUTES) assert.ok(html.includes(a.name), a.name);
-    assert.equal((html.match(/data-attribute=/g) ?? []).length, 11);
+    assert.equal((html.match(/data-attribute=/g) ?? []).length, 9);
     assert.match(
       html,
       /data-attribute="learning"[\s\S]*?当前能力<\/span><strong>0<\//,
@@ -115,6 +115,29 @@ test("personal overview exposes real balance, earned honors, title and awakening
     assert.ok(html.includes("坚心行者"));
     assert.ok(html.includes("已获成就"));
     assert.ok(!html.includes("未获得的称号"));
+  } finally {
+    f.store.close();
+  }
+});
+
+test("language and resilience remain separately recorded subitems without changing or averaging main scores", () => {
+  const f = fixture();
+  try {
+    const before = f.store.exportData(f.user.id);
+    const html = renderToStaticMarkup(
+      createElement(PersonalOverview, { data: f.data, profile: null }),
+    );
+    assert.equal((html.match(/data-subattribute=/g) ?? []).length, 2);
+    assert.ok(html.includes('data-subattribute="language"'));
+    assert.ok(html.includes('data-subattribute="mindset"'));
+    assert.ok(!html.includes('data-attribute="language"'));
+    assert.ok(!html.includes('data-attribute="mindset"'));
+    assert.match(html, /data-subattribute="language"[\s\S]*?67/);
+    assert.match(
+      html,
+      /data-attribute="learning"[\s\S]*?当前能力<\/span><strong>0<\//,
+    );
+    assert.deepEqual(f.store.exportData(f.user.id), before);
   } finally {
     f.store.close();
   }

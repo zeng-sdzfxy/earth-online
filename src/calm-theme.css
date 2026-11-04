@@ -744,7 +744,7 @@ html[data-theme="calm"] button.primary {
   color: #fff;
 }
 html[data-theme="calm"] .basic-attribute-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 html[data-theme="calm"] .basic-attribute {
   padding: 17px 16px;
@@ -821,4 +821,15 @@ html[data-theme="calm"] .auth-gateway .auth-form .primary:hover {
 }
 html[data-theme="calm"] .auth-gateway .auth-story .eyebrow {
   color: var(--mint);
+}
+
+.attribute-subitem {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.attribute-subitem h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
 }

@@ -10,10 +10,10 @@ with sync_playwright() as p:
  page.goto(BASE+'/#dashboard');page.wait_for_load_state('networkidle');page.get_by_label('访问密码',exact=True).fill('GreenUI-preview-2026');page.get_by_role('button',name='进入个人面板',exact=True).click();page.wait_for_selector('.basic-attribute-grid');page.wait_for_load_state('networkidle')
  before=page.request.get(BASE+'/api/export').json()['tables']
  assert page.get_by_role('navigation',name='核心功能').get_by_role('button').count()==5
- region=page.get_by_role('region',name='个人基础数值');assert region.locator('[data-attribute]').count()==11
+ region=page.get_by_role('region',name='个人基础数值');assert region.locator('[data-attribute]').count()==9
  math=region.locator('[data-attribute="math"]');expect(math.locator('.current-score strong')).to_have_text('0');expect(math.locator('.attribute-baseline')).to_contain_text('42')
  expect(page.get_by_role('region',name='个人荣誉与天赋')).to_contain_text('长期主义者');assert page.locator('.personal-honors details').count()==0
- expect(page.locator('.summary-balance strong')).to_have_text(str(page.request.get(BASE+'/api/dashboard').json()['stats']['coins']));checks.append('all eleven dimensions, zero, initial/current/practice separation, balance and honor names')
+ expect(page.locator('.summary-balance strong')).to_have_text(str(page.request.get(BASE+'/api/dashboard').json()['stats']['coins']));checks.append('nine main cards with grouped language and resilience, zero, initial/current/practice separation, balance and honor names')
  page.screenshot(path=str(OUT/'live-dashboard.png'),full_page=True)
  page.get_by_role('navigation',name='核心功能').get_by_role('button',name=re.compile('任务系统')).click();expect(page.get_by_role('tab',name='本周任务')).to_have_attribute('aria-selected','true')
  page.get_by_role('tab',name='登记行动').click();page.get_by_label('自主行动名称',exact=True).fill('草稿保留验证');page.get_by_role('tab',name='个人安排').click();page.get_by_role('tab',name='登记行动').click();expect(page.get_by_label('自主行动名称',exact=True)).to_have_value('草稿保留验证');checks.append('task tabs preserve action draft')

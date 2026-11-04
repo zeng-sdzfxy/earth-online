@@ -8,6 +8,20 @@ export function PersonalOverview({
   data: Dashboard;
   profile: SystemProfile | null;
 }) {
+  const coreKeys = [
+    "learning",
+    "professional",
+    "math",
+    "execution",
+    "fitness",
+    "social",
+    "emotional",
+    "decision",
+    "finance",
+  ];
+  const coreAttributes = coreKeys.flatMap((key) =>
+    data.attributes.filter((a) => a.key === key),
+  );
   const honors = data.achievements.filter((a) => a.unlocked);
   const title =
     honors.filter((a) => a.kind === "count").at(-1)?.name ?? "初醒者";
@@ -105,14 +119,19 @@ export function PersonalOverview({
         <div className="panel-heading">
           <div>
             <h2>我的基础能力</h2>
-            <p>初始评估、当前能力和练习经验分别保留。</p>
+            <p>九项核心能力 · 初始评估、当前能力和练习经验分别保留。</p>
           </div>
           <a className="text-button" href="#growth">
             查看完整档案 →
           </a>
         </div>
         <div className="basic-attribute-grid">
-          {data.attributes.map((a) => {
+          {coreAttributes.map((a) => {
+            const subitems = data.attributes.filter(
+              (item) =>
+                (a.key === "learning" && item.key === "language") ||
+                (a.key === "emotional" && item.key === "mindset"),
+            );
             const initial =
               a.builtin === false
                 ? undefined
@@ -141,7 +160,11 @@ export function PersonalOverview({
                   </span>
                 </div>
                 <details>
-                  <summary>评分来源与依据</summary>
+                  <summary>
+                    {subitems.length
+                      ? `评分依据与${subitems[0].name}`
+                      : "评分来源与依据"}
+                  </summary>
                   <p>{initial?.reason ?? "尚无初始调查评估记录。"}</p>
                   <p>
                     当前记录：{a.method ?? "当前定义方法"}
@@ -150,6 +173,31 @@ export function PersonalOverview({
                       : " · 尚未记录"}
                     。{a.description ?? ""}
                   </p>
+                  {subitems.map((item) => (
+                    <div
+                      className="attribute-subitem"
+                      key={item.key}
+                      data-subattribute={item.key}
+                    >
+                      <h4>{item.name}</h4>
+                      <p>
+                        当前能力：{item.score ?? "未评估"}
+                        {item.score !== null ? ` ${item.unit ?? "分"}` : ""} ·
+                        初始评估：
+                        {profile?.assessment?.attributes[item.key]?.score ??
+                          "未评估"}{" "}
+                        · 练习经验：{item.practice} EXP
+                      </p>
+                      <p>
+                        {profile?.assessment?.attributes[item.key]?.reason ??
+                          "尚无初始调查评估记录。"}
+                      </p>
+                      <p>
+                        记录方法：{item.method ?? "当前定义方法"}
+                        ；子项独立记录，不与主项平均或累加。
+                      </p>
+                    </div>
+                  ))}
                   <p>练习经验不自动换算为真实能力分；不同方法不直接比较。</p>
                 </details>
               </article>
