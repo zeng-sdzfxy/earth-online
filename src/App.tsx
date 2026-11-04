@@ -23,6 +23,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   Menu,
+  MoreHorizontal,
   MessageSquare,
   Radar as RadarIcon,
   Settings,
@@ -57,10 +58,10 @@ import { useWorkspace } from "./useWorkspace.ts";
 
 const NAV = [
   { key: "system", label: "系统核心", icon: Sparkles },
-  { key: "dashboard", label: "指挥中心", icon: LayoutDashboard },
+  { key: "dashboard", label: "个人面板", icon: LayoutDashboard },
   { key: "hidden-tasks", label: "隐藏任务", icon: Sparkles },
   { key: "random-events", label: "随机事件", icon: Sparkles },
-  { key: "tasks", label: "任务日志", icon: ListChecks },
+  { key: "tasks", label: "任务系统", icon: ListChecks },
   { key: "goals", label: "人生主线", icon: Compass },
   { key: "growth", label: "成长档案", icon: RadarIcon },
   { key: "directions", label: "方向建议", icon: Compass },
@@ -73,6 +74,13 @@ const NAV = [
   { key: "reports", label: "成长报告", icon: TrendingUp },
   { key: "decision", label: "智能决策", icon: Scale },
   { key: "research", label: "产品研究", icon: CircleHelp },
+] as const;
+const CORE_PAGES = [
+  "dashboard",
+  "tasks",
+  "hidden-tasks",
+  "rewards",
+  "random-events",
 ] as const;
 type Page = (typeof NAV)[number]["key"] | "feedback" | "settings";
 type ModalKind = "reward" | "assessment" | null;
@@ -98,6 +106,9 @@ export default function App() {
   } = useWorkspace();
   const [page, setPage] = useState<Page>(validPage(location.hash.slice(1)));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [taskView, setTaskView] = useState<"week" | "personal" | "action">(
+    "week",
+  );
   const [modal, setModal] = useState<ModalKind>(null);
   const [period, setPeriod] = useState(7);
   const [assessment, setAssessment] = useState<Record<string, number>>({});
@@ -255,39 +266,73 @@ export default function App() {
         <div className="workspace-label">
           <i /> 个人成长空间 <span>01</span>
         </div>
-        <div className="nav-caption">探索你的世界</div>
-        <nav>
-          {NAV.filter(
-            (item) =>
-              (item.key !== "hidden-tasks" || data.features["hidden-tasks"]) &&
-              (item.key !== "random-events" || data.features["random-events"]),
-          ).map((item) => (
-            <button
-              key={item.key}
-              className={page === item.key ? "active" : ""}
-              onClick={() => navigate(item.key)}
-            >
-              <item.icon size={18} />
-              <span>{item.label}</span>
-              {item.key === "research" && <ResearchNoticeBadge />}
-              {data.features[item.key] && !data.features[item.key].unlocked && (
-                <small className="nav-seal">
-                  <LockKeyhole size={11} /> LV.
-                  {data.features[item.key].requiredLevel}
-                </small>
-              )}
-              {item.key === "tasks" && pendingTasks.length > 0 && (
-                <b>{pendingTasks.length}</b>
-              )}
-            </button>
-          ))}
+        <div className="nav-caption">日常空间</div>
+        <nav aria-label="核心功能">
+          {CORE_PAGES.map((key) => NAV.find((n) => n.key === key)!).map(
+            (item) => (
+              <button
+                key={item.key}
+                className={page === item.key ? "active" : ""}
+                aria-current={page === item.key ? "page" : undefined}
+                onClick={() => navigate(item.key)}
+              >
+                <item.icon size={19} />
+                <span>{item.label}</span>
+                {data.features[item.key] &&
+                  !data.features[item.key].unlocked && (
+                    <small className="nav-seal">
+                      <LockKeyhole size={11} />
+                      LV.{data.features[item.key].requiredLevel}
+                    </small>
+                  )}
+                {item.key === "tasks" && pendingTasks.length > 0 && (
+                  <b>{pendingTasks.length}</b>
+                )}
+              </button>
+            ),
+          )}
         </nav>
+        <details
+          className="more-navigation"
+          open={
+            !CORE_PAGES.some((key) => key === page) &&
+            page !== "settings" &&
+            page !== "feedback"
+          }
+        >
+          <summary>
+            <MoreHorizontal size={19} />
+            更多功能
+          </summary>
+          <nav aria-label="更多功能">
+            {NAV.filter(
+              (item) => !CORE_PAGES.some((key) => key === item.key),
+            ).map((item) => (
+              <button
+                key={item.key}
+                className={page === item.key ? "active" : ""}
+                aria-current={page === item.key ? "page" : undefined}
+                onClick={() => navigate(item.key)}
+              >
+                <item.icon size={17} />
+                <span>{item.label}</span>
+                {item.key === "research" && <ResearchNoticeBadge />}
+                {data.features[item.key] &&
+                  !data.features[item.key].unlocked && (
+                    <small className="nav-seal">
+                      LV.{data.features[item.key].requiredLevel}
+                    </small>
+                  )}
+              </button>
+            ))}
+          </nav>
+        </details>
         <div className="sidebar-bottom">
           <div className="system-card">
             <Sparkles size={18} />
             <div>
               <strong>成长辅助系统</strong>
-              <small>核心系统 · v0.1.0</small>
+              <small>按自己的节奏成长</small>
             </div>
             <span className="live-dot" />
           </div>
@@ -357,17 +402,71 @@ export default function App() {
               </button>
             </section>
           )}
-          {page === "tasks" && data.features["weekly-actions"] && (
-            <WeeklyActionsPanel data={data} onChanged={refresh} />
+          {page === "tasks" && (
+            <>
+              {sectionTitle(
+                "任务系统",
+                "先选一件想做的事。完成后，再来领取奖励。",
+              )}
+              <div
+                className="task-view-tabs"
+                role="tablist"
+                aria-label="任务分类"
+              >
+                {(
+                  [
+                    ["week", "本周任务"],
+                    ["personal", "个人安排"],
+                    ["action", "登记行动"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    role="tab"
+                    id={`tab-${key}`}
+                    aria-controls={`task-${key}`}
+                    aria-selected={taskView === key}
+                    onClick={() => setTaskView(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                hidden={taskView === "personal"}
+                id={taskView === "action" ? "task-action" : "task-week"}
+                role="tabpanel"
+                aria-labelledby={`tab-${taskView === "action" ? "action" : "week"}`}
+              >
+                {data.features["weekly-actions"] && (
+                  <WeeklyActionsPanel
+                    data={data}
+                    onChanged={refresh}
+                    view={taskView === "action" ? "action" : "week"}
+                  />
+                )}
+                <details
+                  className="legacy-task-section"
+                  hidden={taskView !== "week"}
+                >
+                  <summary>旧日任务与系统发布记录</summary>
+                  <SystemConsole data={data} mode="tasks" onRefresh={refresh} />
+                </details>
+              </div>
+              <div
+                hidden={taskView !== "personal"}
+                id="task-personal"
+                role="tabpanel"
+                aria-labelledby="tab-personal"
+              >
+                {data.features["personal-schedules"] && (
+                  <PersonalSchedulePanel data={data} onChanged={refresh} />
+                )}
+              </div>
+            </>
           )}
-          {(page === "dashboard" ||
-            page === "system" ||
-            page === "tasks" ||
-            page === "goals") && (
+          {(page === "dashboard" || page === "system" || page === "goals") && (
             <SystemConsole data={data} mode={page} onRefresh={refresh} />
-          )}
-          {page === "tasks" && data.features["personal-schedules"] && (
-            <PersonalSchedulePanel data={data} onChanged={refresh} />
           )}
           {page === "growth" && !lockedFeature && (
             <GrowthPage {...pageProps} refresh={refresh} />

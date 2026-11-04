@@ -1,0 +1,14 @@
+import ast,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+MODULE=ast.parse(Path('tests/ui_refresh_readability.py').read_text(encoding='utf-8'));AUDIT=next(ast.literal_eval(n.value) for n in MODULE.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='AUDIT' for t in n.targets))
+BASE='http://127.0.0.1:3182';OUT=Path('artifacts/ui-refresh');errors=[]
+with sync_playwright() as p:
+ b=p.chromium.launch(headless=True);page=b.new_page(viewport={'width':1440,'height':1050},reduced_motion='reduce');page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto(BASE+'/#settings');page.wait_for_load_state('networkidle');page.get_by_label('访问密码',exact=True).fill('GreenUI-preview-2026');page.get_by_role('button',name='进入个人面板',exact=True).click();page.wait_for_selector('.reset-account-panel');page.get_by_role('button',name='重新觉醒',exact=True).click();page.get_by_label('原账号密码',exact=True).fill('GreenUI-preview-2026');page.get_by_label('输入「重新觉醒」确认范围',exact=True).fill('重新觉醒');page.get_by_role('button',name='验证密码，继续确认').click();expect(page.get_by_role('alertdialog')).to_be_visible();page.get_by_role('button',name='永久清空并重新觉醒').click();expect(page.get_by_role('heading',name='建立你的初始档案')).to_be_visible();assert page.request.get(BASE+'/api/auth/status').json()['initialized']==False
+ rows=page.evaluate(AUDIT);assert not [r for r in rows if r['ratio']<4.5],rows
+ page.screenshot(path=str(OUT/'registration-desktop.png'),full_page=True);page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(OUT/'registration-mobile.png'),full_page=True)
+ page.get_by_label('宿主昵称',exact=True).fill('重新注册 · 隔离示例');page.get_by_label('访问密码',exact=True).fill('GreenUI-preview-2026');page.get_by_label('确认密码',exact=True).fill('GreenUI-preview-2026');page.get_by_role('button',name='启动我的成长旅程').click();page.wait_for_selector('.sidebar');page.goto(BASE+'/#dashboard');page.wait_for_load_state('networkidle');expect(page.get_by_role('link',name='填写初始调查',exact=True)).to_be_visible();assert page.locator('[data-attribute]').count()==11;assert page.locator('.current-score strong').all_text_contents()==['未评估']*11;expect(page.locator('.summary-balance strong')).to_have_text('0');page.get_by_role('link',name='填写初始调查',exact=True).click();expect(page.get_by_role('heading',name='宿主初始化问答')).to_be_visible()
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert errors==[],errors
+ (OUT/'registration-result.json').write_text(json.dumps({'isolated':True,'resetThenRegistration':True,'allElevenScoresUnknown':True,'zeroCoins':True,'registrationContrastChecked':True,'initialInterviewReachable':True,'pageErrors':errors},ensure_ascii=False,indent=2),encoding='utf-8');b.close()
+print('isolated reset, registration, unknown baseline and initialization entry passed')

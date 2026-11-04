@@ -1,3 +1,4 @@
+import { PersonalOverview } from "./PersonalOverview.tsx";
 import SystemDialogue from "./SystemDialogue.tsx";
 import { HostOverview } from "./HostOverview.tsx";
 import {
@@ -191,30 +192,21 @@ export default function SystemConsole({
   if (mode === "dashboard")
     return (
       <div className="system-space command-dashboard">
-        <div className="system-heading">
-          <div>
-            <div className="eyebrow">DAILY COMMAND / 今日行动</div>
-            <h1>{data.user.nickname}，把今天向前推进。</h1>
-            <p>这里查看进度与行动；能力评估和对话在系统核心。</p>
-          </div>
-          <a className="secondary" href="#system">
-            进入系统核心 <ArrowRight size={16} />
-          </a>
-        </div>
+        <PersonalOverview data={data} profile={state?.profile ?? null} />
         <div className="command-stats">
           <section className="panel">
             <span>今日完成</span>
             <strong>
               {data.stats.todayCompleted}
-              <small> / {data.tasks.length}</small>
+              <small> 项</small>
             </strong>
           </section>
           <section className="panel">
-            <span>成长等级</span>
-            <strong>LV.{data.stats.level}</strong>
-            <small>
-              {data.stats.levelExp} / {data.stats.nextLevelExp} EXP
-            </small>
+            <span>累计完成</span>
+            <strong>
+              {data.stats.totalCompleted}
+              <small> 项</small>
+            </strong>
           </section>
           <section className="panel">
             <span>持续行动</span>
@@ -229,28 +221,6 @@ export default function SystemConsole({
             {error}
           </p>
         )}
-        <section className="panel command-mainline">
-          <div className="panel-heading">
-            <h2>
-              <Target size={18} /> 当前主线
-            </h2>
-            <a href="#goals">查看主线</a>
-          </div>
-          <h3>
-            {data.goals.find((g) => g.status === "active")?.title ??
-              "尚未确认人生主线"}
-          </h3>
-          <p className="muted">
-            {profile?.routeStatus === "approved"
-              ? "沿着已确认的方向，完成今天的具体行动。"
-              : "前往系统核心完成初始化与觉醒，再确认主线。"}
-          </p>
-          {profile?.routeStatus !== "approved" && (
-            <a className="text-button" href="#system">
-              继续系统引导 →
-            </a>
-          )}
-        </section>
         <section className="panel system-quest-panel">
           <div className="panel-heading">
             <h2>

@@ -1,0 +1,948 @@
+/* Light palette bridge for preserved feature pages. Layout lives in calm-theme.css. */
+
+/* src/bug-tickets/bug-tickets.css */
+html[data-theme="calm"] .bug-tickets-panel pre {
+  background: var(--soft);
+}
+
+/* src/calendar-reports/calendar-reports.css */
+html[data-theme="calm"] .calendar-report-panel pre {
+  background: var(--soft);
+}
+html[data-theme="calm"] .calendar-report-save {
+  background: var(--soft);
+}
+
+/* src/conversation/conversation.css */
+html[data-theme="calm"] .archive-option .archive-delete {
+  color: var(--danger);
+}
+
+/* src/decision/decision.css */
+html[data-theme="calm"] .decision-option-fields fieldset {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .decision-history-list button {
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+html[data-theme="calm"] .decision-history-list button.active {
+  background: var(--soft);
+}
+html[data-theme="calm"] .decision-input-snapshot {
+  border-block: 1px solid var(--border);
+}
+html[data-theme="calm"] .decision-input-snapshot summary {
+  color: var(--ink);
+}
+html[data-theme="calm"] .decision-evidence h3 {
+  color: var(--ink);
+}
+html[data-theme="calm"] .decision-evidence > div:last-child {
+  border-left: 2px solid var(--border);
+}
+html[data-theme="calm"] .decision-table-scroll {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .decision-table-scroll th,
+html[data-theme="calm"] .decision-table-scroll td {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme="calm"] .decision-table-scroll thead {
+  background: var(--soft);
+}
+html[data-theme="calm"] .decision-recommendation {
+  background: var(--soft);
+}
+
+/* src/memory/memory.css */
+html[data-theme="calm"] .memory-add {
+  border: 1px solid var(--border, var(--border));
+}
+html[data-theme="calm"] .memory-card {
+  border: 1px solid var(--border, var(--border));
+}
+html[data-theme="calm"] .memory-status-pending {
+  color: var(--gold);
+}
+html[data-theme="calm"] .memory-status-confirmed {
+  color: var(--mint);
+}
+html[data-theme="calm"] .memory-status-disabled,
+html[data-theme="calm"] .memory-status-expired {
+  color: var(--ink);
+}
+html[data-theme="calm"] .memory-card summary {
+  color: var(--blue);
+}
+html[data-theme="calm"] .memory-card fieldset {
+  border: 1px solid var(--border, var(--border));
+}
+html[data-theme="calm"] .memory-delete {
+  border-top: 1px solid var(--border);
+}
+
+/* src/metrics/metrics.css */
+html[data-theme="calm"] .metric-tabs .selected {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .metric-summary {
+  border-left: 3px solid var(--border);
+}
+html[data-theme="calm"] .metric-value {
+  color: var(--mint);
+}
+html[data-theme="calm"] .metric-error {
+  color: var(--mint);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .metric-notice {
+  color: var(--mint);
+}
+html[data-theme="calm"] .metric-trend {
+  color: var(--mint);
+}
+
+/* src/pages/reset-account.css */
+html[data-theme="calm"] .reset-account-panel {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .reset-account-panel .reset-danger {
+  color: var(--danger);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .reset-warning {
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .reset-error {
+  color: var(--danger);
+}
+html[data-theme="calm"] .reset-cleared {
+  background: var(--soft);
+  color: var(--blue);
+}
+
+/* src/personal/personal.css */
+html[data-theme="calm"] .personal-form fieldset {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .personal-entry {
+  border-top: 1px solid var(--border);
+}
+html[data-theme="calm"] .personal-error {
+  color: var(--danger);
+}
+
+html[data-theme="calm"] .growth-allocation {
+  border: 1px solid var(--border);
+}
+
+/* src/random-events/random-events.css */
+html[data-theme="calm"] .random-event-record {
+  border: 1px solid var(--line, var(--border));
+  border-left: 3px solid var(--mint, var(--border));
+}
+html[data-theme="calm"] .random-event-seal {
+  color: var(--mint, var(--mint));
+}
+html[data-theme="calm"] .random-event-record details {
+  border-top: 1px solid var(--line, var(--border));
+}
+html[data-theme="calm"] .random-event-error {
+  border-color: var(--border);
+}
+
+/* src/research/research.css */
+html[data-theme="calm"] .research-page button {
+  color: var(--ink);
+}
+html[data-theme="calm"] .research-page button:hover:not(:disabled),
+html[data-theme="calm"] .research-page button:focus-visible {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .research-page button.primary {
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .research-heading .eyebrow {
+  color: var(--mint);
+}
+html[data-theme="calm"] .research-boundary {
+  border-left: 3px solid var(--border);
+}
+html[data-theme="calm"] .research-index button.selected {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .research-source a {
+  color: var(--mint);
+}
+html[data-theme="calm"] .research-status {
+  color: var(--mint);
+}
+html[data-theme="calm"] .research-error {
+  border: 1px solid var(--border);
+  color: var(--mint);
+}
+html[data-theme="calm"] .research-notice {
+  color: var(--mint);
+}
+html[data-theme="calm"] .research-snapshot {
+  border: 1px solid var(--border);
+}
+
+/* src/styles.css */
+html[data-theme="calm"] .nav-seal {
+  color: var(--blue);
+}
+html[data-theme="calm"] .sealed-feature > svg {
+  color: var(--blue);
+}
+html[data-theme="calm"] .live-dot,
+html[data-theme="calm"] .status-pill i {
+  box-shadow: none;
+}
+html[data-theme="calm"] .primary {
+  color: var(--muted);
+}
+html[data-theme="calm"] .primary:hover:not(:disabled) {
+  background: var(--soft);
+}
+html[data-theme="calm"] .secondary {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .secondary:hover:not(:disabled) {
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .subtle-button {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .subtle-button:hover {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .text-button:hover {
+  color: var(--mint);
+}
+html[data-theme="calm"] .icon-button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+html[data-theme="calm"] .brand-icon {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .brand-light {
+  color: var(--ink);
+}
+html[data-theme="calm"] .brand small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .avatar {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .progress {
+  background: var(--soft);
+}
+html[data-theme="calm"] .progress > span {
+  background: var(--soft);
+}
+html[data-theme="calm"] .tag {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .tag.main {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .tag.side {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .tag.daily {
+  color: var(--mint);
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .info-note svg {
+  color: var(--blue);
+}
+html[data-theme="calm"] .sidebar {
+  background: var(--soft);
+  border-right: 1px solid var(--border);
+}
+html[data-theme="calm"] .workspace-label {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+html[data-theme="calm"] .workspace-label span {
+  color: var(--blue);
+}
+html[data-theme="calm"] .nav-caption {
+  color: var(--blue);
+}
+html[data-theme="calm"] .sidebar nav button,
+html[data-theme="calm"] .footer-nav {
+  color: var(--blue);
+}
+html[data-theme="calm"] .sidebar nav button:hover,
+html[data-theme="calm"] .footer-nav:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+html[data-theme="calm"] .sidebar nav button.active,
+html[data-theme="calm"] .footer-nav.active {
+  background: var(--soft);
+}
+html[data-theme="calm"] .sidebar nav b {
+  background: var(--soft);
+}
+html[data-theme="calm"] .system-card {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .system-card > svg {
+  color: var(--blue);
+}
+html[data-theme="calm"] .system-card small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .sidebar-user {
+  border-top: 1px solid var(--border);
+}
+html[data-theme="calm"] .sidebar-user small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .topbar {
+  border-bottom: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .breadcrumb {
+  color: var(--blue);
+}
+html[data-theme="calm"] .breadcrumb strong {
+  color: var(--ink);
+}
+html[data-theme="calm"] .today-date {
+  color: var(--blue);
+}
+html[data-theme="calm"] .coin-balance {
+  border-left: 1px solid var(--border);
+}
+html[data-theme="calm"] .coin-balance small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .welcome-heading p {
+  color: var(--blue);
+}
+html[data-theme="calm"] .hero {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .hero:before {
+  background: var(--soft);
+}
+html[data-theme="calm"] .chapter-label {
+  color: var(--ink);
+}
+html[data-theme="calm"] .hero p {
+  color: var(--ink);
+}
+html[data-theme="calm"] .hero-button {
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .hero-button:hover {
+  background: var(--soft);
+}
+html[data-theme="calm"] .hero-footer {
+  color: var(--blue);
+}
+html[data-theme="calm"] .hero-footer > i {
+  background: var(--soft);
+}
+html[data-theme="calm"] .land {
+  background: var(--soft);
+  box-shadow: none;
+}
+html[data-theme="calm"] .stat-card {
+  background: var(--soft);
+}
+html[data-theme="calm"] .stat-icon.blue {
+  background: var(--soft);
+}
+html[data-theme="calm"] .stat-icon.mint {
+  background: var(--soft);
+}
+html[data-theme="calm"] .stat-icon.amber {
+  background: var(--soft);
+}
+html[data-theme="calm"] .stat-icon.purple {
+  background: var(--soft);
+}
+html[data-theme="calm"] .stat-label {
+  color: var(--blue);
+}
+html[data-theme="calm"] .stat-card strong small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .stat-card strong em {
+  color: var(--mint);
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .stat-detail {
+  color: var(--blue);
+}
+html[data-theme="calm"] .panel-heading h2 > svg {
+  color: var(--blue);
+}
+html[data-theme="calm"] .count-badge {
+  background: var(--soft);
+  color: var(--blue);
+}
+html[data-theme="calm"] .task-summary {
+  color: var(--blue);
+}
+html[data-theme="calm"] .task-summary strong {
+  color: var(--ink);
+}
+html[data-theme="calm"] .task-row {
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme="calm"] .task-check {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .task-check:hover:not(:disabled) {
+  background: var(--soft);
+}
+html[data-theme="calm"] .is-complete .task-check {
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .task-text > span {
+  color: var(--blue);
+}
+html[data-theme="calm"] .is-complete .task-text > strong {
+  color: var(--blue);
+}
+html[data-theme="calm"] .task-goal {
+  color: var(--blue);
+}
+html[data-theme="calm"] .task-reward > small {
+  color: var(--muted);
+}
+html[data-theme="calm"] .panel-footer {
+  background: var(--soft);
+  color: var(--blue);
+}
+html[data-theme="calm"] .panel-footer:hover {
+  background: var(--soft);
+}
+html[data-theme="calm"] .activity-cell {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .intensity-0 {
+  background: var(--soft);
+}
+html[data-theme="calm"] .intensity-1 {
+  background: var(--soft);
+}
+html[data-theme="calm"] .intensity-2 {
+  background: var(--soft);
+}
+html[data-theme="calm"] .intensity-3 {
+  background: var(--soft);
+}
+html[data-theme="calm"] .activity-footer {
+  color: var(--blue);
+}
+html[data-theme="calm"] .radar-note {
+  color: var(--blue);
+}
+html[data-theme="calm"] .radar-note > span {
+  color: var(--blue);
+}
+html[data-theme="calm"] .next-achievement {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .achievement-symbol {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .next-achievement .eyebrow {
+  color: var(--muted);
+}
+html[data-theme="calm"] .next-achievement p {
+  color: var(--muted);
+}
+html[data-theme="calm"] .next-achievement > svg {
+  color: var(--muted);
+}
+html[data-theme="calm"] .empty {
+  color: var(--blue);
+}
+html[data-theme="calm"] .empty > span {
+  color: var(--blue);
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .empty h3 {
+  color: var(--ink);
+}
+html[data-theme="calm"] .main-footer {
+  border-top: 1px solid var(--border);
+  color: var(--blue);
+}
+html[data-theme="calm"] .tabs {
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme="calm"] .tabs button {
+  color: var(--blue);
+}
+html[data-theme="calm"] .tabs button:hover {
+  color: var(--ink);
+}
+html[data-theme="calm"] .goal-card > p {
+  color: var(--ink);
+}
+html[data-theme="calm"] .goal-progress {
+  color: var(--blue);
+}
+html[data-theme="calm"] .goal-progress strong {
+  color: var(--ink);
+}
+html[data-theme="calm"] .goal-footer {
+  color: var(--blue);
+}
+html[data-theme="calm"] .goal-done {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .goal-done .tag {
+  border-color: var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .attribute-row {
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme="calm"] .attribute-row small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .practice {
+  color: var(--blue);
+}
+html[data-theme="calm"] .skill-number {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .skill-pips i {
+  background: var(--soft);
+}
+html[data-theme="calm"] .skill-select {
+  color: var(--ink);
+}
+html[data-theme="calm"] .skill-card.locked .skill-number {
+  border-color: var(--border);
+  color: var(--blue);
+  background: var(--soft);
+}
+html[data-theme="calm"] .skill-card.locked h2 {
+  color: var(--muted);
+}
+html[data-theme="calm"] .achievement-card {
+  color: var(--blue);
+}
+html[data-theme="calm"] .medal {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .achievement-card h2 {
+  color: var(--ink);
+}
+html[data-theme="calm"] .achievement-card.unlocked {
+  border-color: var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .unlocked .medal {
+  border-color: var(--border);
+  background: var(--soft);
+  box-shadow: none;
+}
+html[data-theme="calm"] .unlocked h2 {
+  color: var(--mint);
+}
+html[data-theme="calm"] .unlocked .eyebrow {
+  color: var(--gold);
+}
+html[data-theme="calm"] .wallet-banner {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .wallet-banner > div > span {
+  color: var(--muted);
+}
+html[data-theme="calm"] .wallet-banner strong small {
+  color: var(--muted);
+}
+html[data-theme="calm"] .wallet-banner > p {
+  color: var(--ink);
+}
+html[data-theme="calm"] .reward-art {
+  border: 1px solid var(--border);
+  color: var(--gold);
+  background: var(--soft);
+}
+html[data-theme="calm"] .reward-art.art-1 {
+  background: var(--soft);
+}
+html[data-theme="calm"] .reward-art.art-2 {
+  background: var(--soft);
+}
+html[data-theme="calm"] .history-row {
+  border-top: 1px solid var(--border);
+}
+html[data-theme="calm"] .history-row > svg {
+  color: var(--blue);
+}
+html[data-theme="calm"] .history-row > span {
+  color: var(--blue);
+}
+html[data-theme="calm"] .report-summary {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .report-summary p {
+  color: var(--ink);
+}
+html[data-theme="calm"] .report-summary > svg {
+  color: var(--muted);
+}
+html[data-theme="calm"] .report-stats > div {
+  background: var(--soft);
+}
+html[data-theme="calm"] .bar-column > span {
+  color: var(--ink);
+}
+html[data-theme="calm"] .bar-track {
+  background: var(--soft);
+}
+html[data-theme="calm"] .bar-track > div {
+  background: var(--soft);
+}
+html[data-theme="calm"] .bar-column > small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .feedback-item {
+  border-top: 1px solid var(--border);
+}
+html[data-theme="calm"] .feedback-item p {
+  color: var(--ink);
+}
+html[data-theme="calm"] label {
+  color: var(--ink);
+}
+html[data-theme="calm"] input,
+html[data-theme="calm"] select,
+html[data-theme="calm"] textarea {
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--ink);
+}
+html[data-theme="calm"] input::placeholder,
+html[data-theme="calm"] textarea::placeholder {
+  color: var(--blue);
+}
+html[data-theme="calm"] input:hover,
+html[data-theme="calm"] select:hover,
+html[data-theme="calm"] textarea:hover {
+  border-color: var(--border);
+}
+html[data-theme="calm"] .form-error {
+  color: var(--danger);
+}
+html[data-theme="calm"] .form-hint {
+  color: var(--blue);
+}
+html[data-theme="calm"] .modal-backdrop {
+  background: var(--soft);
+}
+html[data-theme="calm"] .modal {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+html[data-theme="calm"] .modal-actions {
+  border-top: 1px solid var(--border);
+}
+html[data-theme="calm"] .toast {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  box-shadow: none;
+}
+html[data-theme="calm"] .toast.error {
+  background: var(--soft);
+  border-color: var(--border);
+  color: var(--ink);
+}
+html[data-theme="calm"] .toast.error > svg {
+  color: var(--danger);
+}
+html[data-theme="calm"] .loading-screen h2 {
+  color: var(--ink);
+}
+html[data-theme="calm"] .auth-page {
+  background: var(--soft);
+}
+html[data-theme="calm"] .auth-story {
+  border-right: 1px solid var(--border);
+}
+html[data-theme="calm"] .auth-story h1 {
+  color: var(--ink);
+}
+html[data-theme="calm"] .auth-story > p {
+  color: var(--blue);
+}
+html[data-theme="calm"] .auth-principles {
+  color: var(--blue);
+}
+html[data-theme="calm"] .status-pill {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .auth-form input {
+  background: var(--soft);
+}
+html[data-theme="calm"] .auth-note {
+  color: var(--blue);
+}
+html[data-theme="calm"] .auth-page > footer {
+  border-top: 1px solid var(--border);
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  html[data-theme="calm"] .sidebar-scrim {
+    background: var(--soft);
+  }
+}
+html[data-theme="calm"] .password-tools {
+  color: var(--gold);
+}
+html[data-theme="calm"] .password-tools button {
+  color: var(--mint);
+}
+html[data-theme="calm"] .demo-entry {
+  border-left: 2px solid var(--border);
+  background: var(--soft);
+  color: var(--ink);
+}
+html[data-theme="calm"] .demo-entry code {
+  color: var(--ink);
+}
+html[data-theme="calm"] .demo-entry a {
+  color: var(--mint);
+}
+
+/* src/system/system.css */
+html[data-theme="calm"] .system-error,
+html[data-theme="calm"] .system-notice,
+html[data-theme="calm"] .system-working {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .system-error {
+  background: var(--soft);
+  color: var(--danger);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .system-notice,
+html[data-theme="calm"] .system-working {
+  background: var(--soft);
+  color: var(--mint);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .question-scale-list label > span {
+  color: var(--ink);
+}
+html[data-theme="calm"] .question-scale-list label > small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .hologram {
+  background: var(--soft);
+}
+html[data-theme="calm"] .hologram-caption {
+  color: var(--blue);
+}
+html[data-theme="calm"] .hologram-caption > span {
+  color: var(--mint);
+}
+html[data-theme="calm"] .hologram > small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .hologram-fallback {
+  fill: var(--mint);
+  stroke: var(--mint);
+}
+html[data-theme="calm"] .attribute-score-grid > button {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .attribute-score-grid > button.selected {
+  border-color: var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .attribute-score-grid > button > span {
+  color: var(--mint);
+}
+html[data-theme="calm"] .attribute-score-grid strong {
+  color: var(--mint);
+}
+html[data-theme="calm"] .score-explanation {
+  background: var(--soft);
+}
+html[data-theme="calm"] .score-explanation strong {
+  color: var(--ink);
+}
+html[data-theme="calm"] .talent-panel {
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .talent-content .eyebrow {
+  color: var(--gold);
+}
+html[data-theme="calm"] .talent-content h2 {
+  color: var(--mint);
+}
+html[data-theme="calm"] .talent-content p {
+  color: var(--ink);
+}
+html[data-theme="calm"] .talent-metrics > span {
+  color: var(--mint);
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .route-content ol {
+  color: var(--blue);
+}
+html[data-theme="calm"] .system-quest-empty > small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .system-message > span {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .system-message > p {
+  color: var(--ink);
+}
+html[data-theme="calm"] .system-message.from-host > span {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: var(--border);
+}
+html[data-theme="calm"] .system-unlock-strip > span {
+  color: var(--blue);
+}
+html[data-theme="calm"] .system-unlock-strip b {
+  color: var(--ink);
+}
+html[data-theme="calm"] .question-domain {
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+html[data-theme="calm"] .question-domain legend {
+  color: var(--mint);
+}
+html[data-theme="calm"] .question-domain small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .talent-effect {
+  color: var(--ink) !important;
+}
+html[data-theme="calm"] .talent-probabilities {
+  border-top: 1px solid var(--border);
+  color: var(--ink);
+}
+html[data-theme="calm"] .challenge-content small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .system-presence {
+  color: var(--mint);
+}
+html[data-theme="calm"] .ritual-skybeam {
+  background: var(--soft);
+}
+html[data-theme="calm"] .ritual-grade-S .sigil-ring {
+  box-shadow: none;
+}
+html[data-theme="calm"] .command-stats .panel {
+  color: var(--blue);
+}
+html[data-theme="calm"] .command-stats strong {
+  color: var(--ink);
+}
+html[data-theme="calm"] .command-stats small {
+  color: var(--blue);
+}
+html[data-theme="calm"] .command-dashboard a {
+  color: var(--mint);
+}
+html[data-theme="calm"] .typing-cursor {
+  background: var(--soft);
+}
+
+/* src/ui/confirm-dialog.css */
+html[data-theme="calm"] .confirm-overlay {
+  background: var(--soft);
+}
+html[data-theme="calm"] .confirm-dialog {
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--ink);
+  box-shadow: none;
+}
+html[data-theme="calm"] .danger-button {
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .confirm-dialog :focus-visible {
+  outline: 2px solid var(--border);
+}
+
+/* src/weakness/weakness.css */
+html[data-theme="calm"] .weakness-controls {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .weakness-history {
+  border-block: 1px solid var(--border);
+}
+html[data-theme="calm"] .weakness-history summary,
+html[data-theme="calm"] .weakness-evidence summary {
+  color: var(--mint);
+}
+html[data-theme="calm"] .weakness-window h3 {
+  color: var(--ink);
+}
+html[data-theme="calm"] .weakness-finding,
+html[data-theme="calm"] .weakness-proposal {
+  border: 1px solid var(--border);
+}
+html[data-theme="calm"] .weakness-evidence {
+  background: var(--soft);
+  border-left: 2px solid var(--border);
+}
+html[data-theme="calm"] .weakness-proposal {
+  border-color: var(--border);
+  background: var(--soft);
+}

@@ -3,14 +3,14 @@ import {
   LoaderCircle,
   LockKeyhole,
   Rocket,
+  Globe2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "../api.ts";
 
 import { Brand, Progress } from "../ui/components.tsx";
-const LoginWorld = lazy(() => import("./LoginWorld.tsx"));
 export function Auth({
   initialized,
   requiresSetupToken,
@@ -25,9 +25,6 @@ export function Auth({
   const [awakening, setAwakening] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
-  const [moving, setMoving] = useState(
-    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const demo =
     ["127.0.0.1", "localhost"].includes(location.hostname) &&
     location.port === "3102";
@@ -61,36 +58,25 @@ export function Auth({
     }
   }
   return (
-    <div
-      className={`auth-page auth-gateway ${moving ? "is-moving" : "is-still"}`}
-    >
+    <div className="auth-page auth-gateway is-still">
       <div className="auth-brand">
         <Brand />
       </div>
-      <button className="gateway-motion" onClick={() => setMoving(!moving)}>
-        {moving ? "暂停动态效果" : "开启动效"}
-      </button>
       <div className="auth-story">
         <div className="eyebrow">EARTH ONLINE · 个人世界接入</div>
         <h1>
-          此身入局。
+          从今天开始，
           <br />
-          <span>万象，由你开启。</span>
+          <span>慢慢成为自己。</span>
         </h1>
         <p>
           让每一次真实行动，成为你的修行。
           <br />
           你的主线，仍在继续。
         </p>
-        <Suspense
-          fallback={
-            <div className="world-loading" aria-hidden="true">
-              ✧
-            </div>
-          }
-        >
-          <LoginWorld moving={moving} />
-        </Suspense>
+        <div className="auth-quiet-world" aria-hidden="true">
+          <Globe2 />
+        </div>
         <div className="gateway-seal" aria-hidden="true">
           天行有常 · 生生不息
         </div>
@@ -109,7 +95,7 @@ export function Auth({
               <h2>宿主档案已建立</h2>
               <p>接下来完成宿主问答，开启天赋觉醒。</p>
               <Progress value={100} />
-              <span className="muted">正在进入指挥中心…</span>
+              <span className="muted">正在进入个人面板…</span>
             </div>
           ) : (
             <>
@@ -210,7 +196,7 @@ export function Auth({
                   ) : (
                     <Rocket size={18} />
                   )}
-                  {initialized ? "进入指挥中心" : "启动我的成长旅程"}
+                  {initialized ? "进入个人面板" : "启动我的成长旅程"}
                 </button>
               </form>
               <p className="auth-note">
