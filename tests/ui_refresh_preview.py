@@ -6,10 +6,11 @@ with sync_playwright() as p:
  browser=p.chromium.launch(headless=True)
  page=browser.new_page(viewport={'width':1440,'height':1050},reduced_motion='reduce')
  page.on('pageerror',lambda e:errors.append(str(e)))
- for theme in ['blue','green','dark']:
+ for theme in ['blue','green','dark','mist']:
   page.goto('http://127.0.0.1:3177/?theme='+theme+'#dashboard');page.wait_for_load_state('networkidle')
   expect(page.get_by_role('heading',name='今天，也向前一点。')).to_be_visible()
   assert page.locator('nav button').count()==5
+  assert page.locator('body').get_attribute('data-theme')==theme
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   page.screenshot(path=str(OUT/(theme+'-desktop.png')),full_page=True)
   for label in ['任务系统','隐藏任务','奖励商店','随机事件','个人面板']:
@@ -36,9 +37,9 @@ with sync_playwright() as p:
  page.get_by_role('button',name='更多功能',exact=True).click();assert page.locator('.more-grid button').count()==14;page.keyboard.press('Escape');checks.append('fourteen secondary feature entries retained in preview')
  page.get_by_role('navigation').get_by_role('button',name='随机事件').click();page.get_by_role('button',name='抽取一个事件').click();expect(page.get_by_role('heading',name='换一条熟悉的路')).to_be_visible();page.keyboard.press('Escape');checks.append('random event preview')
  page.get_by_role('navigation').get_by_role('button',name='隐藏任务').click();page.get_by_role('button',name='查看任务建议').click();expect(page.get_by_role('heading',name='观察一个好奇心')).to_be_visible();page.keyboard.press('Escape');checks.append('hidden task preview')
- for label,theme in [('A 清爽蓝白','blue'),('B 自然青绿','green'),('C 石墨深蓝','dark')]:
+ for label,theme in [('A 清爽蓝白','blue'),('B 自然青绿','green'),('C 石墨深蓝','dark'),('D 雾蓝舒适','mist')]:
   page.get_by_role('button',name=label,exact=True).click();assert page.locator('body').get_attribute('data-theme')==theme
- checks.append('three theme controls and shareable query links')
+ checks.append('four theme controls and shareable query links')
  assert errors==[],errors
  (OUT/'result.json').write_text(json.dumps({'checks':checks,'pageErrors':errors,'formalDatabaseTouched':False},ensure_ascii=False,indent=2),encoding='utf-8')
  browser.close()

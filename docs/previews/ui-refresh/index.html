@@ -1150,6 +1150,181 @@
           }
         }
       }
+
+      /* D combines a quiet dark navigation with light reading surfaces. */
+      body[data-theme="mist"] {
+        --bg: #edf2f8;
+        --panel: #ffffff;
+        --ink: #23364c;
+        --muted: #52647b;
+        --line: #d5dfea;
+        --accent: #365b88;
+        --soft: #e4ecf7;
+        --hero: #e1eaf5;
+        --side: #2c3e54;
+        --good: #336f60;
+        --gold: #77521d;
+        --shadow: 0 6px 24px #2b43650b;
+        font-size: 15px;
+      }
+      .swatch.mist {
+        background: linear-gradient(90deg, #2c3e54 50%, #dbe6f4 50%);
+        border: 1px solid #8096af;
+      }
+      body[data-theme="mist"] .sidebar {
+        --accent: #c4d7f3;
+        --soft: #3d526e;
+        --ink: #f0f5fd;
+        --muted: #c2cede;
+        --line: #52657e;
+        --panel: #2c3e54;
+        color: var(--ink);
+        border-right: 0;
+      }
+      body[data-theme="mist"] .brand-mark {
+        background: #dbe6f4;
+        color: #2c3e54;
+      }
+      body[data-theme="mist"] .brand small {
+        letter-spacing: 1px;
+        font-size: 10px;
+      }
+      body[data-theme="mist"] .sidebar nav button {
+        font-size: 14px;
+        padding: 15px 14px;
+      }
+      body[data-theme="mist"] .sidebar nav button[aria-current="page"] {
+        box-shadow: inset 3px 0 #bdd2f0;
+      }
+      body[data-theme="mist"] .nav-heading {
+        font-size: 12px;
+        letter-spacing: 0;
+      }
+      body[data-theme="mist"] .sidebar-foot p,
+      body[data-theme="mist"] .person small {
+        font-size: 12px;
+        line-height: 1.8;
+      }
+      body[data-theme="mist"] .topbar {
+        background: #f8fafd;
+      }
+      body[data-theme="mist"] .hero {
+        background: #e1eaf5;
+        border: 1px solid #cedbea;
+        padding: 28px 30px;
+      }
+      body[data-theme="mist"] .hero h2 {
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1.65;
+      }
+      body[data-theme="mist"] .hero p,
+      body[data-theme="mist"] .page-head p {
+        font-size: 14px;
+        line-height: 1.9;
+      }
+      body[data-theme="mist"] .hero-foot,
+      body[data-theme="mist"] .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.5px;
+      }
+      body[data-theme="mist"] .panel {
+        border-radius: 12px;
+      }
+      body[data-theme="mist"] .content-grid {
+        align-items: start;
+        gap: 24px;
+      }
+      body[data-theme="mist"] .panel-title h2 {
+        font-size: 17px;
+      }
+      body[data-theme="mist"] .task {
+        padding: 23px;
+      }
+      body[data-theme="mist"] .task h3 {
+        font-size: 15px;
+        font-weight: 500;
+      }
+      body[data-theme="mist"] .task-meta,
+      body[data-theme="mist"] .task-meta .pill {
+        font-size: 12px;
+      }
+      body[data-theme="mist"] .reward {
+        font-size: 13px;
+      }
+      body[data-theme="mist"] .reward small,
+      body[data-theme="mist"] .profile-stats small,
+      body[data-theme="mist"] .progress-label,
+      body[data-theme="mist"] .discovery p,
+      body[data-theme="mist"] .link,
+      body[data-theme="mist"] .pill,
+      body[data-theme="mist"] .footer {
+        font-size: 12px;
+        line-height: 1.8;
+      }
+      body[data-theme="mist"] .btn {
+        font-size: 13px;
+        min-height: 42px;
+      }
+      body[data-theme="mist"] .shop-card p,
+      body[data-theme="mist"] .hidden-banner p,
+      body[data-theme="mist"] .info-line,
+      body[data-theme="mist"] dialog p {
+        font-size: 14px;
+        line-height: 1.9;
+      }
+      body[data-theme="mist"] .shop-art {
+        background: #e9eff7;
+      }
+      body[data-theme="mist"] .shop-card h2 {
+        font-size: 18px;
+      }
+      body[data-theme="mist"] .task-check {
+        border-color: #7187a2;
+      }
+      body[data-theme="mist"] .task-check[aria-pressed="true"] {
+        border-color: var(--accent);
+      }
+      body[data-theme="mist"] .hero .orbital {
+        opacity: 0.85;
+      }
+      @media (max-width: 850px) {
+        body[data-theme="mist"] .sidebar {
+          padding: 16px;
+        }
+        body[data-theme="mist"] .sidebar nav button {
+          font-size: 12px;
+          padding: 12px 2px;
+        }
+        body[data-theme="mist"] .hero {
+          padding: 24px;
+        }
+        body[data-theme="mist"] .hero h2 {
+          font-size: 22px;
+        }
+        body[data-theme="mist"] .task {
+          padding: 20px 16px;
+        }
+        body[data-theme="mist"] .task h3 {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 560px) {
+        .theme-options {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .theme-options button {
+          font-size: 12px;
+          padding: 10px 8px;
+        }
+        body[data-theme="mist"] .task-meta {
+          gap: 7px;
+        }
+        body[data-theme="mist"] .hero p {
+          font-size: 13px;
+        }
+      }
     </style>
   </head>
   <body data-theme="blue">
@@ -1221,7 +1396,9 @@
         ><button data-theme-choice="green" aria-pressed="false">
           <i class="swatch green"></i>B 自然青绿</button
         ><button data-theme-choice="dark" aria-pressed="false">
-          <i class="swatch dark"></i>C 石墨深蓝
+          <i class="swatch dark"></i>C 石墨深蓝</button
+        ><button data-theme-choice="mist" aria-pressed="false">
+          <i class="swatch mist"></i>D 雾蓝舒适
         </button>
       </div>
       <button class="choose" id="choose">喜欢这套 →</button>
@@ -1539,14 +1716,17 @@
       $("#choose").onclick = () =>
         notify(
           "你当前喜欢的是 " +
-            { blue: "A 清爽蓝白", green: "B 自然青绿", dark: "C 石墨深蓝" }[
-              theme
-            ] +
+            {
+              blue: "A 清爽蓝白",
+              green: "B 自然青绿",
+              dark: "C 石墨深蓝",
+              mist: "D 雾蓝舒适",
+            }[theme] +
             "，在聊天里告诉我方案字母即可，也可以说想混合哪些部分。",
         );
       window.addEventListener("hashchange", route);
       setTheme(
-        ["blue", "green", "dark"].includes(
+        ["blue", "green", "dark", "mist"].includes(
           new URLSearchParams(location.search).get("theme"),
         )
           ? new URLSearchParams(location.search).get("theme")
