@@ -191,6 +191,12 @@ export function createApp(
   registerMetricRoutes(app, store);
   registerPersonalityRoutes(app, store);
   registerInterestsRoutes(app, store);
+  app.get("/api/hidden-tasks", (_req, res) =>
+    res.json(store.hiddenTasks.read(res.locals.userId)),
+  );
+  app.post("/api/hidden-tasks", (req, res) =>
+    res.json(store.hiddenTasks.write(res.locals.userId, req.body)),
+  );
   registerResearchRoutes(app, store, options.researchReader);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(

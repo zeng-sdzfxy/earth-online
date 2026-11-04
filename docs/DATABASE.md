@@ -1,5 +1,13 @@
 # 数据库设计、约束与迁移
 
+## schema v19：可追溯隐藏任务（2026-11-04）
+
+只追加三表，旧DDL/旧表列不改：hidden_task_settings（user_id主键、config_json非空、authorization_revision>=0、updated_at）；hidden_task_records（id主键、user_id外键、rule_key/version>0/authorization_revision>0、pending/accepted/rejected、rule_json/evidence_json非空、task_id唯一并引用tasks、created_at/decided_at/reason，UNIQUE本人/规则/版本）；hidden_task_operations（本人/revision主键、本人唯一request_key、规范request_json/result_json和时间）。源证据冻结在JSON，不回填或猜测旧完成历史。
+
+GET用SAVEPOINT一致读取；POST在现有事务内核对revision/UUID、权限和证据，候选/任务/审计一起回滚。关闭/范围改变让待选授权失效；主动检查仅重新授权原证据仍在窗口且完成revision有效的待选。拒绝不重置。任务使用稳定id/type=side/origin=event/当天/5分钟和现有固定账本；重排仅更新同任务scheduled_date，不复制任务、不额外发奖。已接受任务不因关闭或来源后来变化而被自动取消。
+
+JSON仍version1、56业务表，账号清理自动识别新表依赖；加密恢复支持v5–v19，隔离v18升级/全表导出/重启/原密码恢复通过。正式仍v18、1账号、新三表0，完整性ok/外键0，仅只读盘点，无正式迁移、测试写入、整库hash或原表逐行比较。正式升级需另行授权，再使用原启动器自动before-v19一致性备份；不得直接启动新版正式服务触发未经授权的迁移。证据artifacts/hidden-tasks/formal-readonly.json。
+
 ## G003-01 职业建议JSON版本扩展（2026-11-04）
 
 schema保持v18，无迁移或旧数据回填。既有career_versions.state_json在{routes,activeKeys}之外可含recommendation（单份当前报告）及recommendationOperation（generate/decide与规范输入hash）；旧行缺字段即无建议。报告含方法/来源/限制/生成时间/输入/路线与可选已关联技能快照、候选决定原因/时间。每次生成/决定追加一行、共享revision/UUID唯一键；旧报告和每次决定可按对应版本复查，不在当前行堆积完整报告数组。

@@ -274,7 +274,7 @@ test("v11 migration and encrypted restart/restore preserve all old data, credent
     for (const [name, rows] of Object.entries(before))
       assert.deepEqual(check.prepare(`SELECT * FROM ${name}`).all(), rows);
     check.close();
-    assert.equal(old.readiness().schemaVersion, 18);
+    assert.equal(old.readiness().schemaVersion, 19);
   } finally {
     old.close();
   }

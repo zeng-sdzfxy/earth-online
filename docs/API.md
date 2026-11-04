@@ -1,5 +1,18 @@
 # API 契约与未来接口规划
 
+## G004-01 隐藏任务接口（2026-11-04）
+
+本人认证、LV1、GET no-store、POST JSON/同源。GET `/api/hidden-tasks` → `{revision,today,settings,rules,budget,records,history}`，一致只读快照，无种子授权或后台检查。settings=`{enabled:false,ruleKeys:[],days:30,authorizationRevision:0}`缺行默认；budget仅提取初始化优先级中的availableMinutes（草稿→最新评估回答→初始回答），不读取评估/天赋内容；unknown为null。records含冻结rule/evidence（发现窗口/完成ID和修订/原任务/日期）、sourceCurrent/authorized、status、taskId/当前task状态、决定时间/原因。history含操作/结果/时间。
+
+POST `/api/hidden-tasks`严格`{revision,requestKey:UUID,operation}`：
+
+- configure：`{kind:"configure",enabled:boolean,ruleKeys:唯一固定key[],days:7|30|90,consent:boolean}`，启用须至少一规则且consent=true。key仅learning_reflection/professional_notes/fitness_reflection；变化递增授权代次。
+- check：`{kind:"check"}`，仅已启用且所选规则内；读取当地日窗口、非未来/未撤销完成、排除本模块生成任务。最多500条，超限413整批不保存。每人每规则版本只存一条；仅重新授权仍有效且在窗口的待选，拒绝不恢复。
+- reject：`{kind:"reject",id:UUID,reason:<=500字符}`，仅待选，拒绝本规则版本后不再重复出现，可在关闭状态处理。
+- accept / reschedule：`{kind:"accept"|"reschedule",id:UUID,day:"YYYY-MM-DD"}`。接受校验最新授权/来源完成revision、当天和预算；重排只处理未完成/未归档的已接受任务，沿用task_id，可在关闭状态管理。未知时间拒绝，预算不足或日期/来源/授权变化409，不替换原计划。
+
+返回`{revision,...结果}`；请求同内容同UUID幂等，不同内容或旧revision409，本人候选不存在404，非法/额外字段400。1000次后停止新发现/接受/启用，仍可关闭/拒绝/重排；到上限重复关闭返回当前revision/noChange，不新增审计。所有新增任务、状态和审计同事务回滚。奖励不由客户端提供：仅创建5分钟easy/side/event任务，固定15EXP/5币、无额外天赋加成；发现/接受/重排不结算，完成/撤销用已有任务API与账本。正式v18未接入此接口；v19隔离3170可用，旧服务能力列表无模块则页面显示未启用。
+
 ## G003-01 方向建议接口（2026-11-04）
 
 本人认证、GET no-store、POST JSON/同源，独立LV1；原`/api/careers`编辑与历史仍LV10。GET `/api/directions` 返回`{revision,viewRevision:null,routes:[{key,name}],report,stale,staleReasons,history}`；history为生成/决定的版本元数据。GET `/api/directions/:revision`读取对应建议历史快照，非法整数400/不存在404；不会读取其他账号，不写资料、不取得写锁。

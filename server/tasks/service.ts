@@ -53,6 +53,64 @@ export function createTaskOperations(
     return task;
   }
   return {
+    publishHidden(
+      userId: string,
+      input: {
+        id: string;
+        title: string;
+        attribute: string;
+        day: string;
+        rationale: string;
+        reschedule: boolean;
+      },
+    ) {
+      requireUser(userId);
+      if (today(userId) !== input.day)
+        throw new DomainError("任务日期已变化", 409);
+      if (
+        !ATTRIBUTES.some((a) => a.key === input.attribute) ||
+        input.title.length > 160 ||
+        !input.title.trim()
+      )
+        throw new DomainError("隐藏任务定义无效");
+      if (input.reschedule) {
+        const task = requireTask(userId, input.id);
+        if (
+          task.archived ||
+          task.origin !== "event" ||
+          task.title !== input.title ||
+          task.attribute !== input.attribute
+        )
+          throw new DomainError("原任务已变化，不能重排", 409);
+        if (
+          one(
+            "SELECT 1 FROM completions WHERE task_id=? AND user_id=? AND reversed=0",
+            input.id,
+            userId,
+          )
+        )
+          throw new DomainError("已完成任务不能重排", 409);
+        run(
+          "UPDATE tasks SET scheduled_date=? WHERE id=? AND user_id=?",
+          input.day,
+          input.id,
+          userId,
+        );
+      } else
+        db.prepare(
+          "INSERT INTO tasks(id,user_id,title,type,difficulty,attribute,exp,coins,created_at,origin,scheduled_date,rationale,minutes) VALUES(?,?,?,'side','easy',?,?,?,?, 'event',?,?,5)",
+        ).run(
+          input.id,
+          userId,
+          input.title,
+          input.attribute,
+          REWARDS.easy.exp,
+          REWARDS.easy.coins,
+          stamp(),
+          input.day,
+          input.rationale,
+        );
+    },
     createTask(
       userId: string,
       input: {

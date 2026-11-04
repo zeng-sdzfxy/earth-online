@@ -1,3 +1,4 @@
+import { HiddenTasksPage } from "./hidden-tasks/HiddenTasksPage.tsx";
 import { DirectionPanel } from "./careers/DirectionPanel.tsx";
 import { InterestsPage } from "./interests/InterestsPage.tsx";
 import { PersonalityPage } from "./personality/PersonalityPage.tsx";
@@ -54,6 +55,7 @@ import { useWorkspace } from "./useWorkspace.ts";
 const NAV = [
   { key: "system", label: "系统核心", icon: Sparkles },
   { key: "dashboard", label: "指挥中心", icon: LayoutDashboard },
+  { key: "hidden-tasks", label: "隐藏任务", icon: Sparkles },
   { key: "tasks", label: "任务日志", icon: ListChecks },
   { key: "goals", label: "人生主线", icon: Compass },
   { key: "growth", label: "成长档案", icon: RadarIcon },
@@ -251,7 +253,10 @@ export default function App() {
         </div>
         <div className="nav-caption">探索你的世界</div>
         <nav>
-          {NAV.map((item) => (
+          {NAV.filter(
+            (item) =>
+              item.key !== "hidden-tasks" || data.features["hidden-tasks"],
+          ).map((item) => (
             <button
               key={item.key}
               className={page === item.key ? "active" : ""}
@@ -374,6 +379,18 @@ export default function App() {
           {page === "feedback" && <FeedbackPage {...pageProps} />}
           {page === "decision" && !lockedFeature && <DecisionPage />}
           {page === "research" && <ResearchPage />}
+          {page === "hidden-tasks" &&
+            (data.features["hidden-tasks"] ? (
+              <HiddenTasksPage
+                timezone={user.timezone}
+                onChanged={() => void refresh()}
+              />
+            ) : (
+              <section className="panel">
+                <h1>隐藏任务暂未启用</h1>
+                <p>请更新本地服务后重试。</p>
+              </section>
+            ))}
           {page === "directions" && (
             <DirectionPanel
               skillStamp={data.skills
