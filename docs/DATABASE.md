@@ -1,5 +1,13 @@
 # 数据库设计、约束与迁移
 
+## G003-01 职业建议JSON版本扩展（2026-11-04）
+
+schema保持v18，无迁移或旧数据回填。既有career_versions.state_json在{routes,activeKeys}之外可含recommendation（单份当前报告）及recommendationOperation（generate/decide与规范输入hash）；旧行缺字段即无建议。报告含方法/来源/限制/生成时间/输入/路线与可选已关联技能快照、候选决定原因/时间。每次生成/决定追加一行、共享revision/UUID唯一键；旧报告和每次决定可按对应版本复查，不在当前行堆积完整报告数组。
+
+普通职业保存保留最新recommendation，不复制recommendationOperation，历史索引只识别生成/决定事件；原配置重放只比对路线/关注投影并拒绝建议操作标识，防止跨操作同键重放。读取以SAVEPOINT一致快照，不抢写锁；生成/决定在既有事务锁内核对revision、源资料和数量边界。新建议不改activeKeys/旧业务表。50报告/300建议操作上限，清除历史非本轮范围。
+
+JSON仍version1、53业务表，加密备份/恢复仍v5–v18，不改变旧表列或备份协议。隔离原密码/全部业务表与新报告决定重启恢复通过；正式只加载代码，启动前后计数/账本总额一致，未作逐行或整库hash比较、未造正式报告。证据artifacts/career-recommendations/formal-runtime.json。
+
 ## G002-02 正式启动与迁移授权补充（2026-11-03）
 
 用户明确允许以后启动本项目正式本地服务，并授权本次v17→v18迁移；此前自动审批拒绝已由本次明确授权解决，不再属于当前阻塞。长期授权仅指正式本地服务启动，不等于公开部署或任意未来迁移授权。

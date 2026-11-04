@@ -1,3 +1,4 @@
+import { DirectionPanel } from "./careers/DirectionPanel.tsx";
 import { InterestsPage } from "./interests/InterestsPage.tsx";
 import { PersonalityPage } from "./personality/PersonalityPage.tsx";
 import { ResearchPage } from "./research/ResearchPage.tsx";
@@ -56,6 +57,7 @@ const NAV = [
   { key: "tasks", label: "任务日志", icon: ListChecks },
   { key: "goals", label: "人生主线", icon: Compass },
   { key: "growth", label: "成长档案", icon: RadarIcon },
+  { key: "directions", label: "方向建议", icon: Compass },
   { key: "interests", label: "兴趣探索", icon: Compass },
   { key: "personality", label: "性格自述", icon: MessageSquare },
   { key: "skills", label: "技能树", icon: GitBranch },
@@ -372,6 +374,20 @@ export default function App() {
           {page === "feedback" && <FeedbackPage {...pageProps} />}
           {page === "decision" && !lockedFeature && <DecisionPage />}
           {page === "research" && <ResearchPage />}
+          {page === "directions" && (
+            <DirectionPanel
+              skillStamp={data.skills
+                .map((s) => `${s.key}:${s.name}:${s.level}`)
+                .join("|")}
+              dateTime={(at) =>
+                new Date(at).toLocaleString("zh-CN", {
+                  timeZone: user.timezone,
+                  hour12: false,
+                })
+              }
+              onChanged={() => {}}
+            />
+          )}
           {page === "interests" && <InterestsPage timezone={user.timezone} />}
           {page === "personality" && (
             <PersonalityPage timezone={user.timezone} />

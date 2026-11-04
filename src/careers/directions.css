@@ -1,0 +1,125 @@
+.directions-panel .panel {
+  padding: 22px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.directions-panel p {
+  line-height: 1.85;
+}
+.directions-panel h2 {
+  font-size: 18px;
+}
+.directions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0;
+}
+.directions-panel fieldset {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.directions-panel legend {
+  color: var(--mint);
+  padding: 0 8px;
+}
+.directions-panel .directions-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  line-height: 1.8;
+}
+.directions-panel .directions-check input {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+}
+.directions-panel label {
+  line-height: 1.8;
+  margin: 12px 0;
+}
+.directions-panel input[type="number"],
+.directions-panel textarea,
+.directions-panel select {
+  width: 100%;
+  min-width: 0;
+}
+.directions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
+}
+.directions-panel summary {
+  cursor: pointer;
+  color: var(--mint);
+  margin: 16px 0;
+}
+.directions-budget,
+.directions-warning,
+.directions-error {
+  padding: 16px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: 10px;
+  margin: 18px 0;
+}
+.direction-candidate {
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+}
+.directions-evidence {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.directions-evidence > div {
+  border-left: 2px solid var(--mint);
+  padding-left: 14px;
+  min-width: 0;
+}
+.directions-evidence h4 {
+  font-size: 13px;
+  color: var(--mint);
+}
+.directions-evidence p {
+  font-size: 13px;
+}
+.direction-exploration {
+  padding: 14px;
+  background: rgba(69, 208, 238, 0.05);
+  border: 1px solid var(--border);
+}
+.directions-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.directions-result > .muted {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 950px) {
+  .directions-evidence {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .directions-grid {
+    grid-template-columns: 1fr;
+  }
+  .directions-panel .panel {
+    padding: 16px;
+  }
+  .directions-actions button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

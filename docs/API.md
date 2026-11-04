@@ -1,5 +1,15 @@
 # API 契约与未来接口规划
 
+## G003-01 方向建议接口（2026-11-04）
+
+本人认证、GET no-store、POST JSON/同源，独立LV1；原`/api/careers`编辑与历史仍LV10。GET `/api/directions` 返回`{revision,viewRevision:null,routes:[{key,name}],report,stale,staleReasons,history}`；history为生成/决定的版本元数据。GET `/api/directions/:revision`读取对应建议历史快照，非法整数400/不存在404；不会读取其他账号，不写资料、不取得写锁。
+
+POST `/api/directions`严格`{revision,requestKey:UUID,consent:true,input:{interests:领域key[],activities:活动key[],targetKeys:已有路线key[],weeklyMinutes:0..10080有限数|null,constraints:<=1000字符,useSkills:boolean}}`。领域technology/writing/arts/outdoors/nature/social/health；活动learn/make/express/collaborate；选项唯一、未知/重复/额外字段拒绝。targetKeys最多20且必须已存在；不提交伪造技能，服务端仅在useSkills=true时读取已关联技能自评。空输入允许信息不足，null和0独立。
+
+POST `/api/directions/decision`严格`{revision,requestKey:UUID,reportId:UUID,candidateKey,decision:"unreviewed"|"saved"|"rejected",reason:<=500字符}`，只允许当前报告方向；旧报告409、未知候选404。saved仅保留供比较，不设置职业关注或主线。写入返回`{revision,reportId}`，UUID同操作同内容重放幂等，不同内容/跨普通职业操作或旧revision409。共享career_versions revision，最多50份生成/300条建议操作，超限413，失败全部回滚。普通职业保存必须保留报告，读取只提示资料变化。
+
+每份report保存direction_v1/来源/限制、generatedAt、本次输入、完整路线与可选技能快照、候选证据/缺口/未知/问题/分钟及决定。schema仍18，导出/加密恢复包含原职业JSON扩展；不调用模型、不读取旧兴趣/性格/记忆，不触发任务经济。
+
 ## G002-02 兴趣探索接口（2026-11-03）
 
 本人认证、GET no-store、POST JSON/同源，无额外等级门槛。GET `/api/interests` → `{revision,currentId,records,catalog}`；GET `/api/interests/:id` → `{record,versions}`，每版冻结answers/result/catalog/version/createdAt。result保留generatedAt、exploration_v1、线索标签/候选/理由/剩余预算。本人不存在404，非法UUID400。

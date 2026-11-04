@@ -1,3 +1,4 @@
+import { DirectionPanel } from "./DirectionPanel.tsx";
 import {
   useCallback,
   useEffect,
@@ -23,7 +24,9 @@ type Editor = {
   revision: number;
 };
 export function CareersPage({ data, sectionTitle, dateTime }: PageProps) {
-  const [tab, setTab] = useState<"ordinary" | "hidden">("ordinary");
+  const [tab, setTab] = useState<"ordinary" | "hidden" | "directions">(
+    "ordinary",
+  );
   const [state, setState] = useState<CareersState | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -193,7 +196,26 @@ export function CareersPage({ data, sectionTitle, dateTime }: PageProps) {
         >
           隐藏探索
         </button>
+        <button
+          role="tab"
+          aria-selected={tab === "directions"}
+          disabled={busy}
+          onClick={() => {
+            setTab("directions");
+            setError("");
+          }}
+        >
+          方向建议
+        </button>
       </div>
+      {tab === "directions" && (
+        <DirectionPanel
+          routes={state.routes.map((r) => r.definition)}
+          skillStamp={skillStamp}
+          dateTime={dateTime}
+          onChanged={() => void load().catch((e) => setError(e.message))}
+        />
+      )}
       {tab === "hidden" && (
         <HiddenCareersPanel skillStamp={skillStamp} dateTime={dateTime} />
       )}

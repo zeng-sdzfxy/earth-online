@@ -1,3 +1,5 @@
+import { createDirectionService } from "./recommendation.ts";
+import type { DirectionPersisted } from "../../src/careers/recommendation-contracts.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { DomainError } from "../domain/error.ts";
@@ -76,10 +78,38 @@ export function createCareers(
         ? (JSON.parse(row.state_json) as {
             routes: CareerDefinition[];
             activeKeys: string[];
-          })
+          } & DirectionPersisted)
         : { routes: structuredClone(CAREER_TEMPLATES), activeKeys: [] }),
     };
   }
+  const versions = (id: string) =>
+    db
+      .prepare(
+        "SELECT * FROM career_versions WHERE user_id=? ORDER BY revision DESC",
+      )
+      .all(id) as Row[];
+  const recommendations = createDirectionService({
+    ...deps,
+    current,
+    versions,
+    readSnapshot<T>(fn: () => T): T {
+      db.exec("SAVEPOINT direction_read");
+      try {
+        const result = fn();
+        db.exec("RELEASE direction_read");
+        return result;
+      } catch (error) {
+        db.exec("ROLLBACK TO direction_read; RELEASE direction_read");
+        throw error;
+      }
+    },
+    append(id, revision, key, state, at) {
+      const { revision: ignored, ...saved } = state;
+      db.prepare(
+        "INSERT INTO career_versions(user_id,revision,request_key,state_json,created_at) VALUES(?,?,?,?,?)",
+      ).run(id, revision, key, JSON.stringify(saved), at);
+    },
+  });
   const fixed = (route: CareerDefinition) =>
     JSON.stringify({
       ...route,
@@ -89,6 +119,7 @@ export function createCareers(
       })),
     });
   return {
+    recommendations,
     read(id: string): CareersState {
       deps.requireUser(id);
       const state = current(id),
@@ -172,7 +203,15 @@ export function createCareers(
           )
           .get(id, requestKey) as Row | undefined;
         if (replay) {
-          if (replay.revision !== revision + 1 || replay.state_json !== json)
+          if (
+            replay.revision !== revision + 1 ||
+            (JSON.parse(replay.state_json) as DirectionPersisted)
+              .recommendationOperation ||
+            JSON.stringify({
+              routes: JSON.parse(replay.state_json).routes,
+              activeKeys: JSON.parse(replay.state_json).activeKeys,
+            }) !== json
+          )
             throw new DomainError("同一保存请求不能用于不同路线配置", 409);
           return { revision: replay.revision };
         }
@@ -201,7 +240,19 @@ export function createCareers(
           return { revision: state.revision };
         db.prepare(
           "INSERT INTO career_versions(user_id,revision,request_key,state_json,created_at) VALUES(?,?,?,?,?)",
-        ).run(id, revision + 1, requestKey, json, deps.clock().toISOString());
+        ).run(
+          id,
+          revision + 1,
+          requestKey,
+          JSON.stringify({
+            routes,
+            activeKeys,
+            ...(state.recommendation
+              ? { recommendation: state.recommendation }
+              : {}),
+          }),
+          deps.clock().toISOString(),
+        );
         return { revision: revision + 1 };
       });
     },

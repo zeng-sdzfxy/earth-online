@@ -288,6 +288,30 @@ export function createApp(
       ),
     ),
   );
+  app.get("/api/directions", (_req, res) =>
+    res.json(store.careers.recommendations.read(res.locals.userId)),
+  );
+  app.get("/api/directions/:revision", (req, res) =>
+    res.json(
+      store.careers.recommendations.read(
+        res.locals.userId,
+        z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(Number.MAX_SAFE_INTEGER)
+          .parse(req.params.revision),
+      ),
+    ),
+  );
+  app.post("/api/directions", (req, res) =>
+    res.json(
+      store.careers.recommendations.generate(res.locals.userId, req.body),
+    ),
+  );
+  app.post("/api/directions/decision", (req, res) =>
+    res.json(store.careers.recommendations.decide(res.locals.userId, req.body)),
+  );
   app.get("/api/careers", (_req, res) =>
     res.json(store.careers.read(res.locals.userId)),
   );
