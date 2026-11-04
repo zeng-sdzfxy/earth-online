@@ -354,7 +354,7 @@ test("v19 upgrade preserves existing rows and export/restart/encrypted restore r
   db.close();
   const old = createStore(path);
   try {
-    assert.equal(old.readiness().schemaVersion, 21);
+    assert.equal(old.readiness().schemaVersion, 22);
     assert.equal(old.randomEvents.read("old").records.length, 0);
     const check = new DatabaseSync(path);
     assert.equal(

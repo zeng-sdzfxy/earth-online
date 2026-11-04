@@ -313,7 +313,7 @@ test("encrypted restore and reopen preserve recommendation snapshots, decisions 
     const before = f.store.exportData(f.user.id).tables,
       reopened = createStore(f.path);
     try {
-      assert.equal(reopened.readiness().schemaVersion, 21);
+      assert.equal(reopened.readiness().schemaVersion, 22);
       assert.deepEqual(reopened.exportData(f.user.id).tables, before);
     } finally {
       reopened.close();

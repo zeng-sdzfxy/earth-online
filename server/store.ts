@@ -1,3 +1,4 @@
+import { createBugTickets } from "./bug-tickets/service.ts";
 import { createCalendarReports } from "./calendar-reports/service.ts";
 import { createRandomEvents } from "./random-events/service.ts";
 import { createHiddenTasks } from "./hidden-tasks/service.ts";
@@ -194,6 +195,11 @@ export function createStore(
     return typeof value?.value === "number" ? value.value : null;
   };
   const store = {
+    bugTickets: createBugTickets(db, {
+      requireUser: getUser,
+      clock,
+      transaction,
+    }),
     calendarReports: createCalendarReports(db, {
       requireUser: getUser,
       clock,

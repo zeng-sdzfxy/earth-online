@@ -1,5 +1,16 @@
 # API 契约与未来接口规划
 
+## G009-01 私有BUG工单（schema22）
+
+全部本人认证、LV1、no-store，同源JSON；该路径在专用1MiB JSON解析前即核对会话，其他API仍128KiB。旧服务缺bug-tickets能力时不展示已接入。
+
+- `GET /api/bug-tickets`返回tickets列表（最多50）、limits、suggestedVersion（开发标识，非核实发布号）；`GET /api/bug-tickets/:id`返回本人正文/当前revision、全部版本和附件元信息，无原字节base64。
+- `POST /api/bug-tickets`：严格`{requestKey:UUID,operation}`。create(fields,attachments,consent:true,mediaConsent:boolean)；revise(id,revision,fields,note,consent:true,mediaConsent:boolean)；status(id,revision,status,note)。fields为title/steps/expected/actual/appVersion/environment/redactedLog；status=open/investigating/verifying/closed，仅本人标记。
+- attachments最多3个`{name,mediaType:image/png|text/plain,base64}`，PNG名称.png，UTF-8文本.txt/.log；每个256KiB/合计512KiB/本人总8MiB。正文确认必需，有日志/附件时另须媒体确认，记录到对应版本。常见凭证/完整档案模式拒绝且不回显原值；图像/元数据和非标准凭证仍须本人检查。
+- UUID同操作重放原ID/版本，不同正文409；旧revision409，失败无半单。50单上限；20个常规版本含创建，停止正文修订/重开，尚未关闭可追加最终关闭版21。超量413，仍可读原资料。
+- `GET /api/bug-tickets/:id/attachments/:attachmentId`按本人/工单双重限定，下载前核对存储字节与摘要，Content-Disposition attachment、原媒体类型、nosniff/no-store。只从SQLite读，不接收文件路径，不公开静态附件。无模型、网络投递或开发者操作。
+
+
 ## G008-01 日历事实报告（schema21）
 
 本人认证、LV3，统一API no-store；读取只读一致快照，不调用模型。calendar-reports能力缺失的旧服务不展示可用面板。

@@ -1,3 +1,4 @@
+import { BugTicketsPanel } from "../bug-tickets/BugTicketsPanel.tsx";
 import { MessageSquare } from "lucide-react";
 
 import type { PageProps } from "./contracts.ts";
@@ -21,6 +22,14 @@ export function FeedbackPage({
       {sectionTitle(
         "一起让系统，变得更好。",
         "建议与问题保存在本服务器中，可随个人数据导出。当前没有自动发送给开发者。",
+      )}
+      {data.features["bug-tickets"] ? (
+        <BugTicketsPanel timezone={user.timezone} />
+      ) : (
+        <section className="panel">
+          <h2>结构化BUG工单暂未启用</h2>
+          <p>当前本地服务尚未接入此功能，原简短反馈仍可使用。</p>
+        </section>
       )}
       <section className="panel feedback-form">
         <h2>记录一个想法</h2>

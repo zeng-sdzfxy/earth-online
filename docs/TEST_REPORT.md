@@ -1,5 +1,18 @@
 # 测试报告与证据
 
+补充终验：retry-refresh-red.log复现创建响应丢失后先刷新目录会丢失原请求标识；已把创建草稿的重试标识与读取/修订操作分开，最终browser-final.log验证先刷新再重试仍只有两份工单，无重复创建。最终构建和格式再次通过，业务层仍为已通过的384/384。
+
+## G009-01 验证（2026-11-04）
+
+新增14项业务，全量384/384通过（artifacts/bug-tickets/business-final.log）；build-final.log含tsc/Vite通过，format-final.log通过。当前schema期望更新为22、个人导出增四表；原历史DDL和升级源v21夹具/业务不变量保持。
+
+业务覆盖LV1/只读/不读私档正文与原业务不变、严格字段与正文/媒体确认、对应版本确认记录、PNG/UTF-8原字节和冻结附件、伪base64/路径名/无效PNG或CRC/二进制文本/超限拒绝、字段/文本/文件名的常见凭证与完整档案标记拒绝且不回显、修订/状态历史、版本409/UUID冲突与重放、附件/首版本/审计失败回滚、修改审计失败保留旧正文、下载完整性异常拒绝、8MiB后可无附件建单、50单/20常规版本后可最后关闭、v21升级/重启/完整JSON/原密码加密恢复、本人/同源/no-store/nosniff/attachment响应、150000字节实际HTTP文件下载及限定1MiB解析；原反馈仍128KiB，未扩大其他请求体或调用模型。
+
+bug_tickets_browser.py最终13组通过（browser-final.log、browser/result.json），实际上传PNG/日志并下载逐字节比较，手动日志疑似凭证拒绝无半单/草稿保留、确认快照、正文修订/本人状态弹框、跨页冲突后保留草稿并重新确认、关闭/原正文时间线、提交已完成但响应503后同UUID不重复、读取503后保留当前单、原简短建议回归、刷新/手机无横向溢出、完整导出与旧能力开关均验证。pageErrors=[]、意外console=[]，两次预期400/一次409/两次模拟503。最终1440×1050/390×844截图已看，下载证据browser/synthetic.png与sanitized.log。
+
+red.log缺模块；consent-red/green验证确认实际保留而非只校验请求；filename-red-final.log为真实文件名漏检失败，修复后fixes-green及最终全量通过。此前两次文件名用例匹配脚本失败/未落盘，filename-red/filename-red-verified不作为红测证据，文件和日志保留。business-first首轮两项失败是多行当前迁移列表漏加22，已补齐，未改历史迁移或回滚断言。正式只读登录页formal-ui-authorized.json无页面/资源失败；正式仍v19，未登录或写测试业务，不替代本人验收或全面隐私/恶意图像安全审计。
+
+
 ## G008-01 验证（2026-11-04）
 
 新增16项业务，全量370/370通过：artifacts/calendar-reports/business-final.log；build-final.log含tsc与Vite构建通过，format-final.log通过。旧schema DDL和夹具保留，仅更新当前schema21与新增导出表断言；JSON仍version1、60业务表。

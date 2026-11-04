@@ -1,5 +1,14 @@
 # 数据库设计、约束与迁移
 
+## G009-01 schema22（2026-11-04，隔离交付）
+
+追加bug_tickets（本人单）、bug_ticket_versions（正文/状态/原因/确认/schema与时刻，ticket+version主键）、bug_ticket_attachments（名称/类型/字节数/SHA256/base64原字节）、bug_ticket_operations（本人/UUID唯一、请求hash与原结果）。版本/附件/操作通过ticket_id+user_id复合外键绑定本人；旧反馈和其他表无改列。
+
+创建全部附件/版本/审计同事务；修订/状态按当前revision检查、旧版不可修改。操作只保存请求指纹而非重复日志/附件正文；正文确认与媒体确认进入对应版本，状态版consent=null，不新增正文/媒体授权。附件不落静态目录/任意路径，认证下载校验原字节；PNG或文本原数据保留，不自动去除元数据或历史。
+
+JSON仍version1，业务allowlist64表含附件base64；加密恢复支持v5–v22，原密码与原文件字节保留，现有64MiB限制不变。v21隔离升级/重启/完整导出恢复已验证。正式仍v19，未授权或执行后续迁移；精确运行恢复入口见[G009-01](G009_BUG_TICKETS.md#运行与人工验收)。
+
+
 ## G008-01 schema21（2026-11-04，隔离交付）
 
 仅追加calendar_reports：id主键、user_id外键、request_key、request_json、snapshot_json、created_at，UNIQUE(user_id,request_key)。一份记录冻结窗口/时区/截止、calendar_facts_v1、事实指纹、日分布、任务/完成/账本/主属性及绑定定义原值；无编辑/删除接口。旧表无改列，JSON仍version1，业务allowlist增至60表；完整加密恢复校验支持v5–v21，原密码保留。v20→21隔离升级/重启/导出恢复通过，现有64MiB加密备份限制保持。

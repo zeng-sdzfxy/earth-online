@@ -249,6 +249,17 @@ CREATE TABLE random_event_operations(user_id TEXT NOT NULL REFERENCES users(id),
         `CREATE TABLE calendar_reports(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,request_json TEXT NOT NULL,snapshot_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_key));`,
       ),
   },
+  {
+    version: 22,
+    name: "private structured bug tickets",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE bug_tickets(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),created_at TEXT NOT NULL,UNIQUE(id,user_id));
+CREATE TABLE bug_ticket_versions(ticket_id TEXT NOT NULL,user_id TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),snapshot_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(ticket_id,version),FOREIGN KEY(ticket_id,user_id) REFERENCES bug_tickets(id,user_id));
+CREATE TABLE bug_ticket_attachments(id TEXT PRIMARY KEY,ticket_id TEXT NOT NULL,user_id TEXT NOT NULL,name TEXT NOT NULL,media_type TEXT NOT NULL,byte_length INTEGER NOT NULL CHECK(byte_length>0),sha256 TEXT NOT NULL,base64 TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(ticket_id,user_id) REFERENCES bug_tickets(id,user_id));
+CREATE TABLE bug_ticket_operations(user_id TEXT NOT NULL,request_key TEXT NOT NULL,request_hash TEXT NOT NULL,ticket_id TEXT NOT NULL,version INTEGER NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,request_key),FOREIGN KEY(ticket_id,user_id) REFERENCES bug_tickets(id,user_id));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

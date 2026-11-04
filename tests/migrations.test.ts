@@ -53,10 +53,10 @@ for (const version of [1, 2, 3, 4, 5])
       const before = snapshot(db);
       const result = migrateDatabase(db);
       assert.equal(result.from, version);
-      assert.equal(result.to, 21);
+      assert.equal(result.to, 22);
       assert.deepEqual(
         result.applied,
-        Array.from({ length: 21 - version }, (_, i) => version + i + 1),
+        Array.from({ length: 22 - version }, (_, i) => version + i + 1),
       );
       const after = snapshot(db);
       const originalTask = before.rows.tasks[0] as Record<string, unknown>;
@@ -129,7 +129,10 @@ test("a later migration failure rolls back all pending schema, rows and version 
     db.exec("BEGIN IMMEDIATE; COMMIT;");
     assert.deepEqual(
       migrateDatabase(db).applied,
-      [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+      [
+        2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+        22,
+      ],
     );
   } finally {
     db.close();
@@ -190,9 +193,9 @@ test("inspection is read-only and reports whether an existing database needs upg
     const before = snapshot(db);
     assert.deepEqual(inspectMigrationState(db), {
       current: 3,
-      latest: 21,
+      latest: 22,
       pending: [
-        4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+        4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
       ],
     });
     assert.deepEqual(snapshot(db), before);
@@ -233,7 +236,7 @@ test("failed bootstrap leaves no partial tables or version history", () => {
       migrateDatabase(db).applied,
       [
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-        21,
+        21, 22,
       ],
     );
   } finally {
@@ -336,7 +339,7 @@ test("normal startup saves the exact old database before applying pending migrat
     assert.match(output, /Saved pre-migration database backup/);
     const copies = readdirSync(directory).filter(
       (name) =>
-        name.startsWith("legacy.sqlite.before-v21-") &&
+        name.startsWith("legacy.sqlite.before-v22-") &&
         name.endsWith(".sqlite"),
     );
     assert.equal(copies.length, 1);
@@ -349,8 +352,8 @@ test("normal startup saves the exact old database before applying pending migrat
       saved.close();
     }
     assert.deepEqual(inspectMigrationState(db), {
-      current: 21,
-      latest: 21,
+      current: 22,
+      latest: 22,
       pending: [],
     });
     assert.equal(

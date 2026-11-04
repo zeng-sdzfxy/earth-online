@@ -136,6 +136,15 @@ export function createApp(
     }
     next();
   });
+  app.use(
+    "/api/bug-tickets",
+    (req, res, next) => {
+      if (!store.sessionUser(tokenFrom(req)))
+        return next(new DomainError("请先登录", 401));
+      next();
+    },
+    express.json({ limit: "1mb" }),
+  );
   app.use(express.json({ limit: "128kb" }));
   const attempts = new Map<string, { count: number; expires: number }>();
   app.use(["/api/auth/login", "/api/auth/setup"], (req, _res, next) => {
@@ -216,6 +225,23 @@ export function createApp(
   );
   app.post("/api/calendar-reports", (req, res) =>
     res.json(store.calendarReports.save(res.locals.userId, req.body)),
+  );
+  app.get("/api/bug-tickets", (_req, res) =>
+    res.json(store.bugTickets.list(res.locals.userId)),
+  );
+  app.get("/api/bug-tickets/:id", (req, res) =>
+    res.json(store.bugTickets.detail(res.locals.userId, String(req.params.id))),
+  );
+  app.get("/api/bug-tickets/:id/attachments/:attachmentId", (req, res) => {
+    const file = store.bugTickets.attachment(
+      res.locals.userId,
+      String(req.params.id),
+      String(req.params.attachmentId),
+    );
+    res.attachment(file.name).type(file.mediaType).send(file.data);
+  });
+  app.post("/api/bug-tickets", (req, res) =>
+    res.json(store.bugTickets.write(res.locals.userId, req.body)),
   );
   registerResearchRoutes(app, store, options.researchReader);
   app.post("/api/conversations/delete", (req, res) =>

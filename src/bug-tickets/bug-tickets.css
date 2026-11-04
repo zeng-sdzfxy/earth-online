@@ -1,0 +1,164 @@
+.bug-tickets-panel {
+  padding: 24px;
+  margin-bottom: 28px;
+  min-width: 0;
+}
+.bug-tickets-panel p {
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.bug-tickets-panel h2 {
+  font-size: 20px;
+}
+.bug-tickets-panel h3 {
+  font-size: 18px;
+  margin: 18px 0;
+}
+.bug-tickets-panel h4 {
+  margin: 16px 0 8px;
+}
+.bug-tickets-panel fieldset {
+  border: 0;
+  padding: 18px 0;
+  min-width: 0;
+}
+.bug-ticket-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0;
+}
+.bug-ticket-fields > label:first-child,
+.bug-ticket-fields > label:nth-child(2),
+.bug-ticket-fields > label:last-child {
+  grid-column: 1/-1;
+}
+.bug-tickets-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.8;
+}
+.bug-tickets-panel input,
+.bug-tickets-panel textarea,
+.bug-tickets-panel select {
+  width: 100%;
+  min-width: 0;
+}
+.bug-tickets-panel .bug-ticket-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+.bug-tickets-panel .bug-ticket-check input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+}
+.bug-tickets-panel details {
+  margin: 20px 0;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  min-width: 0;
+}
+.bug-tickets-panel summary {
+  cursor: pointer;
+  line-height: 1.8;
+}
+.bug-ticket-file {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.bug-ticket-file img {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  margin: 12px 0;
+}
+.bug-ticket-file small {
+  overflow-wrap: anywhere;
+}
+.bug-ticket-list > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.bug-ticket-detail {
+  border-top: 1px solid var(--border);
+  margin-top: 22px;
+  padding-top: 22px;
+}
+.bug-ticket-detail header {
+  border-left: 3px solid var(--mint);
+  padding-left: 18px;
+}
+.bug-ticket-reproduction {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 20px 0;
+}
+.bug-ticket-reproduction > section:first-child {
+  grid-column: 1/-1;
+}
+.bug-tickets-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #081323;
+  padding: 16px;
+  max-height: 400px;
+  overflow: auto;
+}
+.bug-ticket-editor,
+.bug-ticket-status {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  margin: 22px 0;
+}
+.bug-ticket-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.bug-ticket-version {
+  border-left: 1px solid var(--border);
+  padding-left: 16px;
+  margin: 22px 0;
+}
+.bug-ticket-error {
+  border-left: 3px solid var(--gold);
+  padding: 14px;
+  margin: 16px 0;
+}
+@media (max-width: 650px) {
+  .bug-tickets-panel {
+    padding: 16px;
+  }
+  .bug-ticket-fields,
+  .bug-ticket-reproduction {
+    grid-template-columns: 1fr;
+  }
+  .bug-ticket-actions {
+    flex-direction: column;
+  }
+  .bug-tickets-panel .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .bug-ticket-file {
+    padding: 12px;
+  }
+}

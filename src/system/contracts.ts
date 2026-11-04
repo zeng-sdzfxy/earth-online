@@ -5,6 +5,7 @@ export const FEATURE_LEVELS = {
   goals: 1,
   settings: 1,
   feedback: 1,
+  "bug-tickets": 1,
   research: 1,
   personality: 1,
   interests: 1,
