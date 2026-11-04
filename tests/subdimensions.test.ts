@@ -320,7 +320,7 @@ test("v14 migration and encrypted restart restore retain original account and al
   db.close();
   const upgraded = createStore(path);
   try {
-    assert.equal(upgraded.readiness().schemaVersion, 19);
+    assert.equal(upgraded.readiness().schemaVersion, 20);
     assert.equal(upgraded.getUser("old").nickname, "Old");
   } finally {
     upgraded.close();

@@ -197,6 +197,12 @@ export function createApp(
   app.post("/api/hidden-tasks", (req, res) =>
     res.json(store.hiddenTasks.write(res.locals.userId, req.body)),
   );
+  app.get("/api/random-events", (_req, res) =>
+    res.json(store.randomEvents.read(res.locals.userId)),
+  );
+  app.post("/api/random-events", (req, res) =>
+    res.json(store.randomEvents.write(res.locals.userId, req.body)),
+  );
   registerResearchRoutes(app, store, options.researchReader);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(

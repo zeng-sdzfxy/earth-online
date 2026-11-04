@@ -1,3 +1,4 @@
+import { createEventBudget } from "../tasks/event-budget.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -156,29 +157,7 @@ export function createHiddenTasks(
         "SELECT 1 FROM completions WHERE user_id=? AND id=? AND task_id=? AND revision=? AND reversed=0",
       )
       .get(id, e.completionId, e.taskId, e.completionRevision);
-  function budget(id: string, today: string) {
-    const raw = deps.availableMinutes(id),
-      available =
-        typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0
-          ? raw
-          : null;
-    const used = Number(
-      db
-        .prepare(
-          `SELECT COALESCE(SUM(t.minutes),0) n FROM tasks t WHERE t.user_id=? AND (
- (t.scheduled_date=? AND (t.archived=0 OR EXISTS(SELECT 1 FROM completions c WHERE c.task_id=t.id AND c.user_id=t.user_id AND c.reversed=0 AND c.local_date=?))) OR
- (t.origin='legacy' AND (EXISTS(SELECT 1 FROM completions c WHERE c.task_id=t.id AND c.user_id=t.user_id AND c.reversed=0 AND c.local_date=?) OR (t.archived=0 AND NOT EXISTS(SELECT 1 FROM completions c WHERE c.task_id=t.id AND c.user_id=t.user_id AND c.reversed=0 AND c.occurrence=CASE WHEN t.type='daily' THEN ? ELSE 'once' END)))))`,
-        )
-        .get(id, today, today, today, today)!.n,
-    );
-    if (!Number.isSafeInteger(used) || used < 0)
-      throw new DomainError("原任务分钟数据异常，请保留资料后核对", 500);
-    return {
-      available,
-      used,
-      remaining: available === null ? null : Math.max(0, available - used),
-    };
-  }
+  const budget = createEventBudget(db, deps.availableMinutes);
   function read(id: string): HiddenTaskState {
     const user = deps.requireUser(id);
     db.exec("SAVEPOINT hidden_task_read");

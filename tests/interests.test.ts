@@ -214,7 +214,7 @@ test("v17 upgrade preserves existing rows; restart and encrypted restore retain 
   db.close();
   const old = createStore(path);
   try {
-    assert.equal(old.readiness().schemaVersion, 19);
+    assert.equal(old.readiness().schemaVersion, 20);
     assert.equal(old.interests.read("old").records.length, 0);
     const check = new DatabaseSync(path);
     assert.equal(

@@ -231,6 +231,16 @@ CREATE TABLE hidden_task_records(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFER
 CREATE TABLE hidden_task_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
 `),
   },
+  {
+    version: 20,
+    name: "traceable random events",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE random_event_settings(user_id TEXT PRIMARY KEY REFERENCES users(id),config_json TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE TABLE random_event_records(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),local_date TEXT NOT NULL,next_eligible_day TEXT NOT NULL,snapshot_json TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','accepted','rejected')),task_id TEXT UNIQUE REFERENCES tasks(id),created_at TEXT NOT NULL,expires_at TEXT NOT NULL,decided_at TEXT,reason TEXT NOT NULL DEFAULT '',UNIQUE(user_id,local_date));
+CREATE TABLE random_event_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

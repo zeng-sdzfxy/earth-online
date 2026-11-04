@@ -1,5 +1,19 @@
 # 数据库设计、约束与迁移
 
+## G004-02 当前结构与正式运行边界（2026-11-04）
+
+代码schema20，独立新增random_event_settings（配置）、random_event_records（本人当地日唯一、冻结随机结果/目录/时间/间隔、决定与唯一任务关联）、random_event_operations（revision、UUID、原请求/结果/时间）。不改旧表列，JSON仍version1、59业务表；加密恢复校验v5–v20，恢复到新目录/原密码，不自动切换正式库。v19→20隔离升级和完整恢复已验证。
+
+正式仅执行本轮授权v18→19，原before-v19备份保留；未授权v20迁移。正式v19快照7b04014运行入口及准确恢复命令见[G004-02运行说明](G004_RANDOM_EVENTS.md#人工验收与恢复)，不要直接用当前v20根启动器重启正式库。3171为新UUID合成隔离预览/模拟日期，runtime在artifacts/random-events/runtime.json，重新核对PID/端口后操作，不复制到正式。正式前端Vite过期缓存504已经v19快照重启修复，ready19与只读登录页通过。未来本地正式升级须明确v20授权，非公开部署。
+
+
+## G004-01 正式升级已授权并完成（2026-11-04）
+
+用户本轮明确授权自动备份后v18→v19及重启保留正式服务。原启动器生成`.data/earth-online.sqlite.before-v19-1793759420692.sqlite`；ready19、initialized=true、health正常，完整性ok/外键0，新隐藏任务三表0行；旧业务表计数/账本总额与备份一致。未正式登录/造业务测试资料；仅计数/总额核对，无逐行或整库hash比较。正常调度继续运行。正式入口http://127.0.0.1:3000/#hidden-tasks，原账号密码；证据artifacts/hidden-tasks/formal-upgrade-authorized.json和formal-start-authorized.log。G004-01仍待人工验收。下方“正式仍18/待授权”为历史，以本节为准。
+
+用户同时要求继续下一项，本轮进入G004-02随机事件（开发中），见[G004-02设计](G004_RANDOM_EVENTS.md)，不代签旧功能或扩大未来迁移授权。
+
+
 ## schema v19：可追溯隐藏任务（2026-11-04）
 
 只追加三表，旧DDL/旧表列不改：hidden_task_settings（user_id主键、config_json非空、authorization_revision>=0、updated_at）；hidden_task_records（id主键、user_id外键、rule_key/version>0/authorization_revision>0、pending/accepted/rejected、rule_json/evidence_json非空、task_id唯一并引用tasks、created_at/decided_at/reason，UNIQUE本人/规则/版本）；hidden_task_operations（本人/revision主键、本人唯一request_key、规范request_json/result_json和时间）。源证据冻结在JSON，不回填或猜测旧完成历史。

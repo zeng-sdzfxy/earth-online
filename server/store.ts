@@ -1,3 +1,4 @@
+import { createRandomEvents } from "./random-events/service.ts";
 import { createHiddenTasks } from "./hidden-tasks/service.ts";
 import { createInterest } from "./interests/service.ts";
 import { createPersonality } from "./personality/service.ts";
@@ -172,30 +173,38 @@ export function createStore(
     profile: system.profile,
     message: system.message,
   });
+  const availableMinutes = (id: string) => {
+    const value =
+      db
+        .prepare(
+          "SELECT json_extract(answers_json,'$.availableMinutes') value FROM interview_drafts WHERE user_id=?",
+        )
+        .get(id) ??
+      db
+        .prepare(
+          "SELECT json_extract(answers_json,'$.availableMinutes') value FROM assessment_revisions WHERE user_id=? ORDER BY rowid DESC LIMIT 1",
+        )
+        .get(id) ??
+      db
+        .prepare(
+          "SELECT json_extract(answers_json,'$.availableMinutes') value FROM system_profiles WHERE user_id=?",
+        )
+        .get(id);
+    return typeof value?.value === "number" ? value.value : null;
+  };
   const store = {
+    randomEvents: createRandomEvents(db, {
+      requireUser: getUser,
+      clock,
+      transaction,
+      availableMinutes,
+      publish: tasks.publishHidden,
+    }),
     hiddenTasks: createHiddenTasks(db, {
       requireUser: getUser,
       clock,
       transaction,
-      availableMinutes: (id) => {
-        const value =
-          db
-            .prepare(
-              "SELECT json_extract(answers_json,'$.availableMinutes') value FROM interview_drafts WHERE user_id=?",
-            )
-            .get(id) ??
-          db
-            .prepare(
-              "SELECT json_extract(answers_json,'$.availableMinutes') value FROM assessment_revisions WHERE user_id=? ORDER BY rowid DESC LIMIT 1",
-            )
-            .get(id) ??
-          db
-            .prepare(
-              "SELECT json_extract(answers_json,'$.availableMinutes') value FROM system_profiles WHERE user_id=?",
-            )
-            .get(id);
-        return typeof value?.value === "number" ? value.value : null;
-      },
+      availableMinutes,
       publish: (id, input) => tasks.publishHidden(id, input),
     }),
     interests: createInterest(db, { clock, requireUser: getUser, transaction }),

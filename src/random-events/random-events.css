@@ -1,0 +1,95 @@
+.random-events-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.random-events-page .panel {
+  padding: 24px;
+  min-width: 0;
+}
+.random-events-page p {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.random-event-settings fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.random-event-settings select {
+  display: block;
+  margin-top: 8px;
+  max-width: 100%;
+}
+.random-events-page .random-event-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.random-events-page .random-event-check input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 4px;
+}
+.random-event-records {
+  display: grid;
+  gap: 20px;
+}
+.random-event-record {
+  border: 1px solid var(--line, #253749);
+  border-left: 3px solid var(--mint, #81e7c3);
+  padding: 22px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.random-event-seal {
+  color: var(--mint, #81e7c3);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.random-event-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.random-event-record details {
+  border-top: 1px solid var(--line, #253749);
+  padding-top: 14px;
+}
+.random-events-page summary {
+  cursor: pointer;
+  line-height: 1.8;
+}
+.random-event-error {
+  border-color: #e7b56b;
+}
+@media (max-width: 600px) {
+  .random-events-page .panel {
+    padding: 16px;
+  }
+  .random-event-record {
+    padding: 16px;
+  }
+  .random-event-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .random-events-page .page-heading {
+    flex-direction: column;
+  }
+}
+
+.random-events-page h2 {
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+.random-events-page h3 {
+  margin: 12px 0;
+  font-size: 17px;
+}

@@ -1,5 +1,13 @@
 # API 契约与未来接口规划
 
+## G004-02 随机事件（schema20，隔离交付）
+
+- `GET /api/random-events`：本人认证、no-store、只读一致快照，返回revision/today/now/settings/nextEligibleDay/budget/records/history；expired为当前时间投影，不写状态。history最近100条，完整记录在导出random_event_operations。
+- `POST /api/random-events`：同源JSON、本人身份、严格拒绝额外字段。统一`{revision, requestKey: UUID, operation}`，同UUID/同正文返回原结果，不同正文或旧revision为409。操作configure(enabled:boolean,intervalDays:1|3|7,consent:boolean)、draw(day)、accept(id,day)、reject(id,reason<=500)、reschedule(id,day)；day为客户端确认的当地YYYY-MM-DD，服务端重查。
+- draw在锁内检查启用、当地日期、365结果/1000新操作上限与已冻结间隔，服务端crypto.randomInt三项等概率后冻结完整目录与索引/时区/间隔、生成时间和24小时截止。refresh/GET无抽取、无奖励；accept期限外、关闭、旧日期/版本或不足5分钟均拒绝，无半个任务。达到1000后仍可关闭、拒绝与reschedule原已接受行动。
+- accept/reschedule复用任务领域固定5分钟event一次性任务与原完成撤销账本，完成才15EXP/5币。新模块不调用模型、不读聊天等私人档案；仅预算读取原初始化分钟。当前正式服务v19不提供本API，前端能力random-events缺失时隐藏入口/显示暂未启用。
+
+
 ## G004-01 隐藏任务接口（2026-11-04）
 
 本人认证、LV1、GET no-store、POST JSON/同源。GET `/api/hidden-tasks` → `{revision,today,settings,rules,budget,records,history}`，一致只读快照，无种子授权或后台检查。settings=`{enabled:false,ruleKeys:[],days:30,authorizationRevision:0}`缺行默认；budget仅提取初始化优先级中的availableMinutes（草稿→最新评估回答→初始回答），不读取评估/天赋内容；unknown为null。records含冻结rule/evidence（发现窗口/完成ID和修订/原任务/日期）、sourceCurrent/authorized、status、taskId/当前task状态、决定时间/原因。history含操作/结果/时间。

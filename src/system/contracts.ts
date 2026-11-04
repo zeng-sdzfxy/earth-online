@@ -10,6 +10,7 @@ export const FEATURE_LEVELS = {
   interests: 1,
   directions: 1,
   "hidden-tasks": 1,
+  "random-events": 1,
   growth: 3,
   reports: 3,
   achievements: 3,
