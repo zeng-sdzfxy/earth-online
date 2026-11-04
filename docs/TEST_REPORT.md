@@ -1,5 +1,16 @@
 # 测试报告与证据
 
+## G008-01 验证（2026-11-04）
+
+新增16项业务，全量370/370通过：artifacts/calendar-reports/business-final.log；build-final.log含tsc与Vite构建通过，format-final.log通过。旧schema DDL和夹具保留，仅更新当前schema21与新增导出表断言；JSON仍version1、60业务表。
+
+覆盖自然周跨年/周一起点、闰月、当前周期未结束/截止、366日/真实日期与未来/逆序拒绝、只读/无私档正文读取、零分/时区偏移/DST与来源分开、已归档完成和撤销/重完净值、旧报告冻结、指纹冲突/新截止、严格输入/本人同源/LV3/no-store/零模型调用、事务回滚、2000原始证据拒绝而不截断、100份后仍可查看/预览、跨连接一致快照、v20隔离升级/重启/原密码加密恢复/完整JSON。旧时刻未知但当地日明确的完成/排期/账本保留计数，未知观察时间不编造归窗。
+
+新calendar_reports_browser.py 12组通过（browser-final.log、browser/result.json）；真实下载JSON等于保存报告，Markdown含规则/截止/依据，响应丢失后UUID重试无重复；实际原任务页撤销后旧报告不变、源变化/当地午夜冲突、读取503后保留内容、手机与旧能力开关验证。原reports_browser.py10项回归通过（rolling-regression.log，原结果artifacts/m012-08/report-browser/result.json）。新浏览器pageErrors=[]/意外console=[]；400/409及两次模拟503均为预期。1440×1050/390×844截图已检查，无横向溢出。
+
+先行red.log为缺模块；browser-first.log首败为选择器隐式label包含option文字，补aria-label后通过；legacy-time-red/green.log先复现再修复未知精确时刻漏计旧当地日记录。首败不算通过，不替用户验收长期体验。正式只读登录页formal-ui-authorized.json无pageErrors/failedResponses，ready19、原initialized保持；不正式登录或造测试资料，不执行正式v20/v21迁移。
+
+
 ## G004-02 随机事件交付（2026-11-04，待人工验收）
 
 用户本轮要求完成G004-01正式升级后继续下一功能；现G004-01正式v19保持运行，G004-02/F018开发与隔离验证完成、待人工验收。默认关闭，LV1独立入口，本人选择1/3/7当地日间隔、同意保存后主动抽取三项等概率5分钟行动；服务端crypto索引/完整目录/时区/间隔/生成与24小时截止时间冻结。刷新、拒绝、关闭重启不重抽，缩短频率不提前已有冻结间隔，过期不能接受；不后台弹窗、不调用模型，不读取聊天/记忆/性格/兴趣/能力。见[设计、限制与人工步骤](G004_RANDOM_EVENTS.md)。

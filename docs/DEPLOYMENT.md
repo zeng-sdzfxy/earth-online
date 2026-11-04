@@ -1,5 +1,14 @@
 # 本地运行、预览与服务器部署准备
 
+## G008-01 隔离报告运行（2026-11-04）
+
+代码schema21；正式仍v19，原3000保留运行，ready19/health/initialized和只读登录页复验通过，没有正式登录/业务测试/迁移。正式使用已提交7b04014的v19源码快照，原库/账号/历史与before-v19备份保持；不能用当前schema21根入口未经授权迁移正式库。
+
+新预览`node --import tsx tests/calendar_reports_preview.ts`，3172/#reports、密码CalendarReports-preview-2026，启动新UUID库、合成LV3与模拟日期，非正式数据。恢复先核对runtime.json/PID/端口，不重复启动、不删除或覆盖旧库；浏览器演练已推进合成日期并保存两份版本。模拟接口仅隔离app提供，生产没有该路由。正式恢复命令与人工验收见[G008-01](G008_CALENDAR_REPORTS.md#运行与人工验收)。
+
+v20→21、完整JSON和原密码加密恢复只在隔离库验证；加密恢复v5–v21/现有64MiB限制，不自动切库。没有push/公开部署/凭证或CI变更，桌宠语音保持移除，多人不推进。
+
+
 ## G004-02 当前结构与正式运行边界（2026-11-04）
 
 代码schema20，独立新增random_event_settings（配置）、random_event_records（本人当地日唯一、冻结随机结果/目录/时间/间隔、决定与唯一任务关联）、random_event_operations（revision、UUID、原请求/结果/时间）。不改旧表列，JSON仍version1、59业务表；加密恢复校验v5–v20，恢复到新目录/原密码，不自动切换正式库。v19→20隔离升级和完整恢复已验证。

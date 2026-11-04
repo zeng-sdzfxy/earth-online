@@ -71,7 +71,7 @@ async function validate(image: Buffer): Promise<BackupSummary> {
       (error, stdout) => {
         if (error)
           return reject(
-            new Error("备份数据库验证失败：需 v5–v20、完整性和外键正常"),
+            new Error("备份数据库验证失败：需 v5–v21、完整性和外键正常"),
           );
         try {
           resolve(JSON.parse(stdout));

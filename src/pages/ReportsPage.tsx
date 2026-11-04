@@ -1,3 +1,4 @@
+import { CalendarReportPanel } from "../calendar-reports/CalendarReportPanel.tsx";
 import { ToolPanel } from "../tool-auth/ToolPanel.tsx";
 import { GrowthReportPanel } from "../growth-report/GrowthReportPanel.tsx";
 import { Report } from "./Report.tsx";
@@ -24,6 +25,17 @@ export function ReportsPage({
         "停下来，看看走过的路。",
         "统计基于真实记录；下方弱点扫描是另行授权的 AI 建议。",
       )}
+      {data.features["calendar-reports"] ? (
+        <CalendarReportPanel timezone={user.timezone} />
+      ) : (
+        <section className="panel">
+          <h2>日历事实报告暂未启用</h2>
+          <p>当前本地服务尚未接入此功能。</p>
+        </section>
+      )}
+      <p className="muted">
+        下方即时统计采用今天、近7日或近30日滚动窗口，不代表自然周或自然月；AI报告需另行授权。
+      </p>
       <div className="tabs">
         {[
           [1, "日报"],

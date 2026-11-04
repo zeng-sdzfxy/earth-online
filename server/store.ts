@@ -1,3 +1,4 @@
+import { createCalendarReports } from "./calendar-reports/service.ts";
 import { createRandomEvents } from "./random-events/service.ts";
 import { createHiddenTasks } from "./hidden-tasks/service.ts";
 import { createInterest } from "./interests/service.ts";
@@ -193,6 +194,11 @@ export function createStore(
     return typeof value?.value === "number" ? value.value : null;
   };
   const store = {
+    calendarReports: createCalendarReports(db, {
+      requireUser: getUser,
+      clock,
+      transaction,
+    }),
     randomEvents: createRandomEvents(db, {
       requireUser: getUser,
       clock,

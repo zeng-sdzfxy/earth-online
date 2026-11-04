@@ -13,6 +13,7 @@ export const FEATURE_LEVELS = {
   "random-events": 1,
   growth: 3,
   reports: 3,
+  "calendar-reports": 3,
   achievements: 3,
   rewards: 5,
   skills: 10,

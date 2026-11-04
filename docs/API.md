@@ -1,5 +1,15 @@
 # API 契约与未来接口规划
 
+## G008-01 日历事实报告（schema21）
+
+本人认证、LV3，统一API no-store；读取只读一致快照，不调用模型。calendar-reports能力缺失的旧服务不展示可用面板。
+
+- `GET /api/calendar-reports/preview`，严格query：`kind=week|month&anchor=YYYY-MM-DD`，或`kind=custom&start=YYYY-MM-DD&end=YYYY-MM-DD`；返回window/cutoff/ruleVersion/fingerprint/facts/activity/evidence/omittedUnknownTimes/limitations，不持久化。
+- `GET /api/calendar-reports`返回today/timezone/limit=100/reports（ID/保存时刻/冻结窗口）；`GET /api/calendar-reports/:id`返回本人冻结报告，不存在404、等级不足403。
+- `POST /api/calendar-reports`严格JSON、同源：`{window,requestKey:UUID,expectedFingerprint:64位小写hex,consent:true}`。事务内重核事实、日期与时区，变化409要求重新预览；实际保存时刻作为cutoff。相同UUID/同正文返回原报告，不同正文409。不能接收客户端snapshot/奖励或任意字段。
+- 自选最多366当地日，周一开始，当前周/月只截到今天并标partial；原始依据最多2000条、每人最多100份，超量413且无部分保存。已知当地日的旧完成/账本不因精确时刻未知漏计；观察未知保存时间不伪造归窗。下载在前端从已保存原对象生成JSON/Markdown，无额外模型或业务写入。
+
+
 ## G004-02 随机事件（schema20，隔离交付）
 
 - `GET /api/random-events`：本人认证、no-store、只读一致快照，返回revision/today/now/settings/nextEligibleDay/budget/records/history；expired为当前时间投影，不写状态。history最近100条，完整记录在导出random_event_operations。

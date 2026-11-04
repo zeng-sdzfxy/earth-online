@@ -241,6 +241,14 @@ CREATE TABLE random_event_records(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFE
 CREATE TABLE random_event_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL CHECK(revision>0),request_key TEXT NOT NULL,request_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
 `),
   },
+  {
+    version: 21,
+    name: "frozen calendar fact reports",
+    up: (db) =>
+      db.exec(
+        `CREATE TABLE calendar_reports(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,request_json TEXT NOT NULL,snapshot_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,request_key));`,
+      ),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

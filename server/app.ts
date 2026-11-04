@@ -203,6 +203,20 @@ export function createApp(
   app.post("/api/random-events", (req, res) =>
     res.json(store.randomEvents.write(res.locals.userId, req.body)),
   );
+  app.get("/api/calendar-reports/preview", (req, res) =>
+    res.json(store.calendarReports.preview(res.locals.userId, req.query)),
+  );
+  app.get("/api/calendar-reports", (_req, res) =>
+    res.json(store.calendarReports.list(res.locals.userId)),
+  );
+  app.get("/api/calendar-reports/:id", (req, res) =>
+    res.json(
+      store.calendarReports.detail(res.locals.userId, String(req.params.id)),
+    ),
+  );
+  app.post("/api/calendar-reports", (req, res) =>
+    res.json(store.calendarReports.save(res.locals.userId, req.body)),
+  );
   registerResearchRoutes(app, store, options.researchReader);
   app.post("/api/conversations/delete", (req, res) =>
     res.json(
