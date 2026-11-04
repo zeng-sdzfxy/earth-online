@@ -30,8 +30,8 @@ def backup(source=DB):
 def get(path):
  with urllib.request.urlopen('http://127.0.0.1:3000/api/'+path,timeout=3) as r:return json.load(r)
 def listener():
- command="$p=Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction SilentlyContinue; if($p){Get-CimInstance Win32_Process -Filter ('ProcessId='+$p.OwningProcess) | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress}"
- r=subprocess.run(['powershell','-NoProfile','-Command',command],capture_output=True,text=True,check=False)
+ command="[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $p=Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction SilentlyContinue; if($p){Get-CimInstance Win32_Process -Filter ('ProcessId='+$p.OwningProcess) | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress}"
+ r=subprocess.run(['powershell','-NoProfile','-Command',command],capture_output=True,text=True,encoding="utf-8",check=False)
  return json.loads(r.stdout) if r.stdout.strip() else None
 def stop():
  p=listener()
