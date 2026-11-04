@@ -92,7 +92,7 @@ export function createQuestPublisher(
         Number(
           db
             .prepare(
-              "SELECT COALESCE(SUM(t.minutes),0) total FROM tasks t WHERE t.user_id=? AND t.archived=0 AND t.scheduled_date=? AND t.origin IN ('event','rescheduled') AND NOT EXISTS(SELECT 1 FROM completions c WHERE c.task_id=t.id AND c.reversed=0)",
+              "SELECT COALESCE(SUM(t.minutes),0) total FROM tasks t WHERE t.user_id=? AND t.archived=0 AND t.scheduled_date=? AND t.origin IN ('event','rescheduled','personal') AND NOT EXISTS(SELECT 1 FROM completions c WHERE c.task_id=t.id AND c.reversed=0)",
             )
             .get(userId, day)!.total,
         );

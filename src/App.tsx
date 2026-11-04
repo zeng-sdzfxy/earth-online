@@ -1,3 +1,4 @@
+import { PersonalSchedulePanel } from "./personal/PersonalSchedulePanel.tsx";
 import { RandomEventsPage } from "./random-events/RandomEventsPage.tsx";
 import { HiddenTasksPage } from "./hidden-tasks/HiddenTasksPage.tsx";
 import { DirectionPanel } from "./careers/DirectionPanel.tsx";
@@ -360,6 +361,9 @@ export default function App() {
             page === "tasks" ||
             page === "goals") && (
             <SystemConsole data={data} mode={page} onRefresh={refresh} />
+          )}
+          {page === "tasks" && data.features["personal-schedules"] && (
+            <PersonalSchedulePanel data={data} onChanged={refresh} />
           )}
           {page === "growth" && !lockedFeature && (
             <GrowthPage {...pageProps} refresh={refresh} />

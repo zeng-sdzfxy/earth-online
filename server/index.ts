@@ -11,8 +11,11 @@ import { createOwnerProvider } from "./system/owner-model.ts";
 const production =
   process.argv.includes("--production") ||
   process.env.NODE_ENV === "production";
+const local = process.argv.includes("--local");
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? "127.0.0.1";
+if (local && host !== "127.0.0.1")
+  throw new Error("Local mode requires loopback binding");
 const databasePath = resolve(
   process.env.DATABASE_PATH ?? ".data/earth-online.sqlite",
 );
@@ -24,7 +27,7 @@ if (
   throw new Error(
     "Production requires PUBLIC_ORIGIN with HTTPS. See docs/DEPLOYMENT.md.",
   );
-if (production && !existsSync("dist/index.html"))
+if ((production || local) && !existsSync("dist/index.html"))
   throw new Error("Run npm run build before starting production.");
 mkdirSync(dirname(databasePath), { recursive: true });
 if (existsSync(databasePath)) {
@@ -65,7 +68,7 @@ const app = createApp(store, {
   setupToken: process.env.SETUP_TOKEN,
 });
 const httpServer = createHttpServer(app);
-if (production) {
+if (production || local) {
   app.use(express.static(resolve("dist"), { maxAge: "1h", index: false }));
   app.get("/{*path}", (_req, res) =>
     res

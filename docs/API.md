@@ -1,5 +1,23 @@
 # API 契约与未来接口规划
 
+## P002 接口
+
+- GET /api/personal-schedules：只读当前/待生效版本、近期任务、补录与事件。
+- POST /api/personal-schedules：{revision,requestKey:UUID,operation}；save{id,config}、settings{config}、backfill{taskId,day}、undoBackfill{completionId}。严格输入、本人认证/同源、BEGIN IMMEDIATE、相同请求返回原结果；冲突409保留草稿。写配置后下次30秒调度或sync生成当天实例。
+- POST /api/personal-schedules/sync：核对本人当天规则，唯一(series,date)；不调用模型、不追发旧日。
+- 原 tasks/:id/complete、undo、archive 保留；本人排期仅当天完成；已标记补录的撤销恢复走补录接口，原半奖快照冻结。
+
+## P002 个人日程与本机收口（2026-11-04，待人工验收）
+
+本节为最新状态，覆盖下方历史“下一功能/正式版本”说明。开发完成：每周/指定日期、全局休息日与暂停/恢复、独立一次性支线与可选主线关联、按类型筛选、完成撤销归档，以及今天和过去7天补录。修改/暂停/恢复/休息规则明日起生效；今天已发实例和原历史不重写；每天每安排最多一项、不追发停机/暂停旧日。支线实例终身一次，不因改日期或恢复重复发出。
+
+用户将补录从最初零奖励改为50% EXP/币向下取整，已确认15/5→7/2、不发练习分；撤销扣回，重补同额，禁止切普通完成拿全奖，原快照和实际录入/行动日期/每次事件保留。余额不足时拒绝撤销并回滚，不产生负余额。此规则覆盖P001此前的零奖励讨论。v23只新增5表；JSON仍version1，增加到69业务表，加密恢复支持v5–v23。
+
+目前自动验证：401项业务测试（以最终日志为准）、构建含tsc、Prettier；8组隔离浏览器流程与5项本机备份恢复检查，手机390px最终截图已复核，无横向溢出、pageErrors与意外控制台错误为空。证据 artifacts/personal-release/{business-final,build,format-final,browser-final}.log、browser/result.json、maintenance-test.json。测试夹具首次UUID格式错误已修正后复验，不代表产品故障。
+
+开发交付、正式接入、人工验收分开：正式当前仍P001/schema22，本次v23已获用户授权，下一步先备份验证再接入；本节不提前声称已迁移。设计/验收见[个人日程](PERSONAL_RELEASE.md)，本机启动/停止/备份/新目录恢复见[使用手册](LOCAL_USE.md)。仅本机长期使用，完成范围后暂停，不继续职业/研究/模拟器/插件/多人，不push/公开部署，不改凭证/CI，不删除历史。
+
+
 ## G009-01 私有BUG工单（schema22）
 
 全部本人认证、LV1、no-store，同源JSON；该路径在专用1MiB JSON解析前即核对会话，其他API仍128KiB。旧服务缺bug-tickets能力时不展示已接入。

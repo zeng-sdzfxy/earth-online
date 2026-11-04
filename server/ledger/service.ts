@@ -133,14 +133,19 @@ export function createLedger(db: DatabaseSync, dependencies: Dependencies) {
         const c = completion(userId, id, revision);
         if (c.reversed) throw new DomainError("完成记录已撤销", 409);
         if (c.exp < 0 || c.coins < 0) throw new DomainError("任务奖励无效");
+        const backfill = one<{ exp: number; coins: number }>(
+          "SELECT exp,coins FROM personal_backfills WHERE completion_id=? AND user_id=?",
+          id,
+          userId,
+        );
         append(
           {
             user_id: userId,
             source: `complete:${id}:${revision}`,
-            exp: c.exp,
-            coins: c.coins,
+            exp: backfill?.exp ?? c.exp,
+            coins: backfill?.coins ?? c.coins,
             attribute: c.attribute,
-            practice: c.exp,
+            practice: backfill ? 0 : c.exp,
             local_date: c.local_date,
             rule_version: c.rule_version,
           },

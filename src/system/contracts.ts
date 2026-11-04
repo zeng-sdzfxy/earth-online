@@ -2,6 +2,7 @@ export const FEATURE_LEVELS = {
   system: 1,
   dashboard: 1,
   tasks: 1,
+  "personal-schedules": 1,
   goals: 1,
   settings: 1,
   feedback: 1,

@@ -260,6 +260,18 @@ CREATE TABLE bug_ticket_attachments(id TEXT PRIMARY KEY,ticket_id TEXT NOT NULL,
 CREATE TABLE bug_ticket_operations(user_id TEXT NOT NULL,request_key TEXT NOT NULL,request_hash TEXT NOT NULL,ticket_id TEXT NOT NULL,version INTEGER NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,request_key),FOREIGN KEY(ticket_id,user_id) REFERENCES bug_tickets(id,user_id));
 `),
   },
+  {
+    version: 23,
+    name: "personal schedules and audited half-reward backfill",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE personal_schedule_versions(user_id TEXT NOT NULL REFERENCES users(id),entity_id TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),effective_day TEXT NOT NULL,config_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,entity_id,version));
+CREATE TABLE personal_instances(user_id TEXT NOT NULL REFERENCES users(id),series_id TEXT NOT NULL,local_date TEXT NOT NULL,task_id TEXT NOT NULL UNIQUE REFERENCES tasks(id),version INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,series_id,local_date),FOREIGN KEY(user_id,series_id,version) REFERENCES personal_schedule_versions(user_id,entity_id,version));
+CREATE TABLE personal_operations(user_id TEXT NOT NULL REFERENCES users(id),revision INTEGER NOT NULL,request_key TEXT NOT NULL,request_json TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,revision),UNIQUE(user_id,request_key));
+CREATE TABLE personal_backfills(completion_id TEXT PRIMARY KEY REFERENCES completions(id),user_id TEXT NOT NULL REFERENCES users(id),action_day TEXT NOT NULL,exp INTEGER NOT NULL CHECK(exp>=0),coins INTEGER NOT NULL CHECK(coins>=0),recorded_at TEXT NOT NULL);
+CREATE TABLE personal_backfill_events(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),completion_id TEXT NOT NULL REFERENCES personal_backfills(completion_id),kind TEXT NOT NULL CHECK(kind IN ('complete','undo')),revision INTEGER NOT NULL,action_day TEXT NOT NULL,recorded_at TEXT NOT NULL,UNIQUE(completion_id,kind,revision));
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

@@ -56,7 +56,10 @@ export function createApp(
     options.systemOptions?.draw,
     options.systemOptions?.clock,
   );
-  app.locals.runDaily = () => system.runDaily();
+  app.locals.runDaily = async () => {
+    for (const user of store.system.users()) store.personal.tick(user.id);
+    await system.runDaily();
+  };
   app.locals.runResearch = () =>
     store.researchMonitor.tick(options.researchReader);
   app.disable("x-powered-by");
@@ -195,6 +198,16 @@ export function createApp(
     if (!user) return next(new DomainError("请先登录", 401));
     res.locals.userId = user.id;
     next();
+  });
+  app.get("/api/personal-schedules", (_req, res) =>
+    res.json(store.personal.read(res.locals.userId)),
+  );
+  app.post("/api/personal-schedules", (req, res) =>
+    res.json(store.personal.write(res.locals.userId, req.body)),
+  );
+  app.post("/api/personal-schedules/sync", (_req, res) => {
+    store.personal.tick(res.locals.userId);
+    res.json({ ok: true });
   });
   registerAccountResetRoutes(app, store, options);
   registerMetricRoutes(app, store);

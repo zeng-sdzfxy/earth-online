@@ -126,6 +126,7 @@ export class SystemService {
   constructor(
     private store: Pick<
       Store,
+      | "personal"
       | "system"
       | "dashboard"
       | "issueQuests"
@@ -354,6 +355,9 @@ export class SystemService {
     );
   }
   async publish(userId: string, reason = "") {
+    if (!this.store.personal.allowed(userId))
+      throw new DomainError("今天是休息日或日程已暂停，不发布新系统任务");
+    this.store.personal.tick(userId);
     const profile = this.store.system.profile(userId),
       dashboard = this.store.dashboard(userId),
       day = dashboard.today;
@@ -377,7 +381,9 @@ export class SystemService {
           .filter(
             (t) =>
               !t.completed &&
-              (t.origin === "event" || t.origin === "rescheduled"),
+              (t.origin === "event" ||
+                t.origin === "rescheduled" ||
+                t.origin === "personal"),
           )
           .reduce((sum, t) => sum + (t.minutes ?? 0), 0);
     if (remaining < 5)
@@ -504,6 +510,7 @@ export class SystemService {
       );
       const day = this.store.dashboard(user.id).today;
       if (
+        !this.store.personal.allowed(user.id) ||
         hour < 8 ||
         this.pending.has(user.id) ||
         this.store.system.profile(user.id).routeStatus !== "approved" ||

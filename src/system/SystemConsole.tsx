@@ -967,7 +967,8 @@ export default function SystemConsole({
                               (attr) => attr.key === task.attribute,
                             )?.name
                           }{" "}
-                          · 系统发布
+                          ·{" "}
+                          {task.origin === "personal" ? "本人安排" : "系统发布"}
                         </span>
                       </div>
                       <div className="task-reward">

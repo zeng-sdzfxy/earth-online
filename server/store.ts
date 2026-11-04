@@ -1,3 +1,4 @@
+import { createPersonalSchedules } from "./tasks/personal.ts";
 import { createBugTickets } from "./bug-tickets/service.ts";
 import { createCalendarReports } from "./calendar-reports/service.ts";
 import { createRandomEvents } from "./random-events/service.ts";
@@ -37,6 +38,7 @@ import { welcomeMessage } from "./system/messages.ts";
 import { systemRepository } from "./system/repository.ts";
 import { createQuestPublisher } from "./tasks/publishing.ts";
 import { createTaskOperations } from "./tasks/service.ts";
+import { DomainError } from "./domain/error.ts";
 export { DomainError } from "./domain/error.ts";
 
 export function createStore(
@@ -194,7 +196,16 @@ export function createStore(
         .get(id);
     return typeof value?.value === "number" ? value.value : null;
   };
+  const personal = createPersonalSchedules(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+    awardCompletion: ledger.awardCompletion,
+    reverseCompletion: ledger.reverseCompletion,
+    refreshAchievements: achievements.refresh,
+  });
   const store = {
+    personal,
     bugTickets: createBugTickets(db, {
       requireUser: getUser,
       clock,
@@ -251,7 +262,11 @@ export function createStore(
       db.prepare("SELECT id FROM users LIMIT 1").get();
       return { status: "ready" as const, schemaVersion: state.current };
     },
-    issueQuests,
+    issueQuests(...args: Parameters<typeof issueQuests>) {
+      if (!personal.allowed(args[0]))
+        throw new DomainError("今天休息或已暂停，不发布新任务");
+      return issueQuests(...args);
+    },
     system,
     approveSystemRoute: goals.approveRoute,
     close() {

@@ -170,7 +170,8 @@ export function createTaskOperations(
         if (
           (task.origin === "system" ||
             task.origin === "event" ||
-            task.origin === "rescheduled") &&
+            task.origin === "rescheduled" ||
+            task.origin === "personal") &&
           task.scheduled_date !== day
         )
           throw new DomainError("该任务不是今日日期，无法领取奖励");
@@ -184,6 +185,14 @@ export function createTaskOperations(
           key,
         );
         if (existing && !existing.reversed) return;
+        if (
+          existing &&
+          one(
+            "SELECT 1 FROM personal_backfills WHERE completion_id=?",
+            existing.id,
+          )
+        )
+          throw new DomainError("此任务已按补录半奖冻结，请使用补录恢复");
         const completionId = existing?.id ?? randomUUID(),
           revision = existing ? existing.revision + 1 : 1;
         if (existing)
@@ -211,7 +220,12 @@ export function createTaskOperations(
     undoTask(userId: string, id: string) {
       return transaction(() => {
         const task = requireTask(userId, id),
-          key = taskOccurrence(task, today(userId));
+          key = taskOccurrence(
+            task,
+            task.origin === "personal"
+              ? (task.scheduled_date ?? today(userId))
+              : today(userId),
+          );
         const completion = one<{
           id: string;
           revision: number;
@@ -224,6 +238,22 @@ export function createTaskOperations(
         if (!completion) return;
         reverseCompletion(userId, completion.id, completion.revision);
         run("UPDATE completions SET reversed=1 WHERE id=?", completion.id);
+        if (
+          one(
+            "SELECT 1 FROM personal_backfills WHERE completion_id=?",
+            completion.id,
+          )
+        )
+          run(
+            "INSERT INTO personal_backfill_events VALUES(?,?,?,?,?,?,?)",
+            randomUUID(),
+            userId,
+            completion.id,
+            "undo",
+            completion.revision,
+            completion.local_date,
+            stamp(),
+          );
       });
     },
   };
