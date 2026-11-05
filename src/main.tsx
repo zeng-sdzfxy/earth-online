@@ -4,6 +4,7 @@ import App from "./App.tsx";
 import "./styles.css";
 import "./calm-palette.css";
 import "./calm-theme.css";
+import "./compact-layout.css";
 document.documentElement.dataset.theme = "calm";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

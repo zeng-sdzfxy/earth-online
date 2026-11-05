@@ -1,0 +1,671 @@
+/* Compact spacing for every retained page; no browser zoom or hidden content. */
+html[data-theme="calm"] {
+  --compact-gap: 14px;
+  --compact-padding: 16px;
+}
+html[data-theme="calm"] .topbar {
+  height: 54px;
+  padding: 0 26px;
+}
+html[data-theme="calm"] .main-shell main {
+  padding: 20px 26px 0;
+}
+html[data-theme="calm"] .sidebar {
+  padding-top: 20px;
+}
+html[data-theme="calm"] .sidebar .workspace-label {
+  margin: 18px 0;
+  padding: 8px 10px;
+}
+html[data-theme="calm"] .sidebar nav button {
+  padding: 11px 12px;
+}
+html[data-theme="calm"] .sidebar .more-navigation {
+  margin-top: 12px;
+  padding-top: 9px;
+}
+html[data-theme="calm"] .sidebar .sidebar-bottom {
+  padding-top: 16px;
+}
+html[data-theme="calm"] .sidebar .sidebar-user {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  margin-top: 12px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.page-heading, .system-heading, .personal-welcome) {
+  margin-bottom: 14px;
+  gap: 14px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.page-heading, .system-heading, .personal-welcome)
+  h1 {
+  font-size: 24px;
+  line-height: 1.45;
+  margin: 5px 0;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.page-heading, .system-heading, .personal-welcome)
+  p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+html[data-theme="calm"] .main-shell main .eyebrow {
+  letter-spacing: 0.8px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.panel-heading, .basic-attributes .panel-heading) {
+  padding: 14px 16px;
+  gap: 12px;
+}
+html[data-theme="calm"] .main-shell main .panel-heading h2 {
+  font-size: 16px;
+}
+html[data-theme="calm"] .main-shell main .panel-heading p {
+  margin-top: 4px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(
+    .system-space,
+    .personal-schedules,
+    .personal-stack,
+    .random-events-page,
+    .skill-route
+  ) {
+  gap: 14px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(
+    .personal-columns,
+    .goal-grid,
+    .growth-layout,
+    .reward-grid,
+    .achievement-grid,
+    .report-stats,
+    .dashboard-columns,
+    .interests-layout,
+    .interests-grid,
+    .personality-grid,
+    .decision-grid
+  ) {
+  gap: 14px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.primary, .secondary, .subtle-button, .hero-button) {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(input, select):not([type="checkbox"]):not([type="radio"]):not(
+    [type="range"]
+  ) {
+  min-height: 36px;
+  padding: 7px 10px;
+}
+html[data-theme="calm"] .main-shell main textarea {
+  min-height: 76px;
+  padding: 8px 10px;
+}
+html[data-theme="calm"] .main-shell main label {
+  margin-bottom: 10px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.personal-form, .form-columns, .decision-form, .memory-add) {
+  gap: 10px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(
+    .personal-form label,
+    .personal-form .personal-checkbox,
+    .hidden-task-check,
+    .random-event-check
+  ) {
+  margin-bottom: 0;
+  gap: 6px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(
+    .personal-schedules .panel,
+    .hidden-tasks-page .panel,
+    .random-events-page .panel,
+    .interests-page .panel,
+    .personality-page .panel,
+    .research-page .panel
+  ) {
+  padding: 16px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.personal-schedules, .hidden-tasks-page, .random-events-page)
+  .panel-heading {
+  padding: 0;
+  margin-bottom: 10px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.personal-intro, .personal-form, .hidden-tasks-page, .random-events-page)
+  h2 {
+  font-size: 17px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.personal-entry, .history-row, .attribute-row, .setting-row, .task-row) {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+html[data-theme="calm"] .main-shell main .task-row {
+  gap: 12px;
+}
+html[data-theme="calm"] .main-shell main .task-text > span {
+  margin-top: 3px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.personal-form p, .personal-intro p) {
+  line-height: 1.65;
+}
+html[data-theme="calm"] .main-shell main .personal-actions {
+  gap: 8px;
+}
+html[data-theme="calm"] .main-shell main .personal-form fieldset {
+  padding: 10px;
+}
+html[data-theme="calm"] .main-shell main .personal-days {
+  gap: 7px;
+}
+html[data-theme="calm"] .main-shell main .task-view-tabs {
+  margin-bottom: 14px;
+  padding-bottom: 9px;
+}
+html[data-theme="calm"] .main-shell main .task-view-tabs button {
+  padding: 8px 15px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(
+    .week-settings > summary,
+    .ability-review > summary,
+    .proposal-history > summary,
+    .legacy-task-section > summary
+  ) {
+  padding: 5px 0;
+  font-size: 13px;
+}
+html[data-theme="calm"] .main-shell main .week-settings[open] > :not(summary) {
+  margin-top: 10px;
+}
+html[data-theme="calm"] .main-shell main .week-settings label {
+  margin-top: 8px;
+}
+html[data-theme="calm"] .main-shell main .model-status {
+  margin: 8px 0;
+}
+html[data-theme="calm"] .main-shell main .legacy-task-section {
+  margin-top: 14px;
+  padding-top: 10px;
+}
+/* Personal overview stays a complete nine-card grid. */
+html[data-theme="calm"] .main-shell main .personal-welcome {
+  margin-bottom: 0;
+}
+html[data-theme="calm"] .main-shell main .personal-summary {
+  padding: 16px 20px;
+  gap: 20px;
+}
+html[data-theme="calm"] .main-shell main .personal-summary h2 {
+  font-size: 19px;
+  line-height: 1.5;
+}
+html[data-theme="calm"] .main-shell main .personal-summary p {
+  margin: 5px 0;
+}
+html[data-theme="calm"] .main-shell main .summary-level {
+  gap: 6px;
+}
+html[data-theme="calm"] .main-shell main .summary-balance {
+  gap: 5px;
+  padding-left: 20px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.summary-level > strong, .summary-balance > strong) {
+  font-size: 25px;
+}
+html[data-theme="calm"] .main-shell main .personal-honors {
+  padding: 14px 18px;
+  gap: 18px;
+}
+html[data-theme="calm"] .main-shell main .personal-honors > div {
+  gap: 4px;
+}
+html[data-theme="calm"] .main-shell main .personal-honors strong {
+  font-size: 14px;
+  line-height: 1.65;
+}
+html[data-theme="calm"] .main-shell main .basic-attribute-grid {
+  gap: 10px;
+  padding: 0 16px 14px;
+}
+html[data-theme="calm"] .main-shell main .basic-attribute {
+  padding: 12px 14px;
+}
+html[data-theme="calm"] .main-shell main .basic-attribute h3 {
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+html[data-theme="calm"] .main-shell main .current-score > strong {
+  font-size: 24px;
+}
+html[data-theme="calm"] .main-shell main .attribute-baseline {
+  margin-top: 8px;
+  padding-top: 8px;
+  gap: 16px;
+}
+html[data-theme="calm"] .main-shell main .attribute-baseline > span {
+  gap: 3px;
+}
+html[data-theme="calm"] .main-shell main .basic-attribute details {
+  margin-top: 8px;
+  line-height: 1.65;
+}
+html[data-theme="calm"] .main-shell main .basic-disclaimer {
+  padding: 0 16px 14px;
+}
+html[data-theme="calm"] .main-shell main .command-stats {
+  gap: 12px;
+}
+html[data-theme="calm"] .main-shell main .command-stats .panel {
+  padding: 14px 18px;
+  gap: 6px;
+}
+html[data-theme="calm"] .main-shell main .command-stats strong {
+  font-size: 25px;
+}
+html[data-theme="calm"] .main-shell main .onboarding-callout {
+  padding: 16px;
+  gap: 12px;
+}
+/* Shrink decoration before shrinking readable text. */
+html[data-theme="calm"] .main-shell main .wallet-banner {
+  padding: 18px 22px;
+  min-height: 0;
+  margin-bottom: 16px;
+  gap: 16px;
+}
+html[data-theme="calm"] .main-shell main .wallet-banner strong {
+  font-size: 30px;
+  line-height: 1.3;
+}
+html[data-theme="calm"] .main-shell main .reward-card {
+  padding: 14px;
+}
+html[data-theme="calm"] .main-shell main .reward-art {
+  height: 90px;
+  margin-bottom: 14px;
+}
+html[data-theme="calm"] .main-shell main .reward-art svg {
+  width: 32px;
+  height: 32px;
+}
+html[data-theme="calm"] .main-shell main .reward-card h3 {
+  margin: 10px 0 14px;
+  font-size: 15px;
+}
+html[data-theme="calm"] .main-shell main .history-panel {
+  padding: 14px 16px;
+  margin-top: 16px;
+}
+html[data-theme="calm"] .main-shell main .history-panel .panel-heading {
+  padding: 0 0 12px;
+}
+html[data-theme="calm"] .main-shell main .achievement-card {
+  padding: 18px 14px;
+}
+html[data-theme="calm"] .main-shell main .achievement-card .medal {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  border-radius: 17px;
+}
+html[data-theme="calm"] .main-shell main .achievement-card .medal svg {
+  width: 30px;
+  height: 30px;
+}
+html[data-theme="calm"] .main-shell main .achievement-card h2 {
+  font-size: 16px;
+  margin: 8px 0;
+}
+html[data-theme="calm"] .main-shell main .achievement-card p {
+  min-height: 0;
+}
+html[data-theme="calm"] .main-shell main .achievement-card .progress {
+  margin: 12px 0 8px;
+}
+html[data-theme="calm"] .main-shell main .hidden-task-rule-grid {
+  gap: 14px;
+  margin: 14px 0;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.hidden-task-settings fieldset, .random-event-record) {
+  padding: 14px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.hidden-task-check, .random-event-check) {
+  margin: 10px 0;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.hidden-task-actions, .random-event-actions) {
+  margin-top: 12px;
+  gap: 8px;
+}
+html[data-theme="calm"] .main-shell main .hidden-tasks-page .panel {
+  margin-bottom: 14px;
+}
+html[data-theme="calm"] .main-shell main .random-event-records {
+  gap: 14px;
+}
+/* Retained feature pages share the same compact rhythm. */
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(
+    .settings-panel,
+    .memory-panel,
+    .usage-panel,
+    .calendar-report-panel,
+    .bug-tickets-panel,
+    .personality-panel,
+    .interests-intro,
+    .decision-panel,
+    .report-summary,
+    .skill-card,
+    .goal-card
+  ) {
+  padding: 16px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.setting-row, .memory-card, .decision-option-card) {
+  gap: 14px;
+}
+html[data-theme="calm"] .main-shell main :is(.report-summary, .goal-card) h2 {
+  font-size: 20px;
+  margin: 8px 0;
+}
+html[data-theme="calm"] .main-shell main .report-stats > div {
+  padding: 15px;
+}
+html[data-theme="calm"] .main-shell main .report-stats strong {
+  font-size: 25px;
+  margin-top: 8px;
+}
+html[data-theme="calm"] .main-shell main .skill-number {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+}
+html[data-theme="calm"] .main-shell main .skill-body h2 {
+  font-size: 16px;
+  margin: 5px 0;
+}
+html[data-theme="calm"] .main-shell main .skill-pips {
+  margin-top: 9px;
+}
+html[data-theme="calm"] .main-shell main .radar-chart {
+  max-height: 260px;
+}
+html[data-theme="calm"] .main-shell main .sealed-feature {
+  min-height: 320px;
+  padding: 24px;
+  gap: 16px;
+}
+html[data-theme="calm"] .main-shell main .sealed-feature > svg {
+  width: 38px;
+  height: 38px;
+}
+html[data-theme="calm"] .main-shell main .sealed-feature h1 {
+  font-size: 25px;
+}
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(.initialization-grid, .host-overview, .system-grid) {
+  gap: 16px;
+}
+html[data-theme="calm"] .main-shell main .host-level {
+  padding: 14px 18px;
+}
+html[data-theme="calm"] .main-shell main .attribute-score-grid {
+  gap: 10px;
+}
+html[data-theme="calm"] .main-shell main .attribute-score-grid > button {
+  padding: 12px;
+}
+html[data-theme="calm"] .main-shell main .main-footer {
+  margin-top: 20px;
+  padding: 18px 0;
+}
+html[data-theme="calm"] :is(.modal, .confirm-dialog) {
+  padding: 20px;
+}
+html[data-theme="calm"] .modal-heading {
+  margin-bottom: 16px;
+}
+html[data-theme="calm"] .modal-actions {
+  margin-top: 16px;
+  padding-top: 12px;
+}
+@media (min-width: 1100px) {
+  html[data-theme="calm"] .main-shell main form.personal-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 10px 14px;
+  }
+  html[data-theme="calm"]
+    .main-shell
+    main
+    form.personal-form
+    > :is(h2, p, fieldset, div, details, article),
+  html[data-theme="calm"]
+    .main-shell
+    main
+    form.personal-form
+    > label:first-of-type,
+  html[data-theme="calm"]
+    .main-shell
+    main
+    form.personal-form
+    > label:has(textarea),
+  html[data-theme="calm"]
+    .main-shell
+    main
+    form.personal-form
+    > .personal-checkbox {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  html[data-theme="calm"] .main-shell main .personal-summary {
+    grid-template-columns: minmax(0, 1fr) 140px;
+  }
+  html[data-theme="calm"] .main-shell main .summary-balance {
+    grid-column: 1/-1;
+    padding: 10px 0 0;
+  }
+}
+@media (max-width: 760px) {
+  html[data-theme="calm"] .topbar {
+    height: 54px;
+    padding: 0 16px;
+  }
+  html[data-theme="calm"] .main-shell main {
+    padding: 16px 14px 0;
+  }
+  html[data-theme="calm"]
+    .main-shell
+    main
+    :is(.page-heading, .system-heading, .personal-welcome)
+    h1 {
+    font-size: 21px;
+  }
+  html[data-theme="calm"]
+    .main-shell
+    main
+    :is(.primary, .secondary, .subtle-button, .hero-button) {
+    min-height: 40px;
+    padding: 9px 12px;
+  }
+  html[data-theme="calm"]
+    .main-shell
+    main
+    :is(input, select):not([type="checkbox"]):not([type="radio"]):not(
+      [type="range"]
+    ) {
+    min-height: 40px;
+  }
+  html[data-theme="calm"] .main-shell main .personal-summary {
+    padding: 16px;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  html[data-theme="calm"] .main-shell main .summary-direction {
+    grid-column: 1/-1;
+  }
+  html[data-theme="calm"] .main-shell main .summary-level {
+    padding-top: 10px;
+    border-top: 1px solid #b8d2c4;
+  }
+  html[data-theme="calm"] .main-shell main .summary-balance {
+    grid-column: auto;
+    padding: 10px 0 0 12px;
+    border-top: 1px solid #b8d2c4;
+    border-left: 0;
+    display: grid;
+    gap: 5px;
+  }
+  html[data-theme="calm"] .main-shell main .summary-balance a {
+    margin-left: 0;
+  }
+  html[data-theme="calm"] .main-shell main .personal-honors {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  html[data-theme="calm"] .main-shell main .basic-attribute-grid {
+    padding: 0 12px 12px;
+    gap: 8px;
+  }
+  html[data-theme="calm"] .main-shell main .basic-attribute {
+    padding: 12px 10px;
+  }
+  html[data-theme="calm"] .main-shell main .basic-attribute h3 {
+    font-size: 13px;
+  }
+  html[data-theme="calm"] .main-shell main .current-score {
+    gap: 6px;
+  }
+  html[data-theme="calm"] .main-shell main .current-score > strong {
+    font-size: 22px;
+  }
+  html[data-theme="calm"] .main-shell main .attribute-baseline {
+    gap: 8px;
+  }
+  html[data-theme="calm"] .main-shell main .command-stats .panel {
+    padding: 12px 10px;
+  }
+  html[data-theme="calm"] .main-shell main .command-stats strong {
+    font-size: 23px;
+  }
+  html[data-theme="calm"] .main-shell main .personal-columns {
+    grid-template-columns: 1fr;
+  }
+  html[data-theme="calm"]
+    .main-shell
+    main
+    :is(
+      .personal-schedules .panel,
+      .hidden-tasks-page .panel,
+      .random-events-page .panel
+    ) {
+    padding: 14px;
+  }
+  html[data-theme="calm"] .main-shell main .wallet-banner {
+    padding: 16px;
+  }
+  html[data-theme="calm"] .main-shell main .wallet-banner p {
+    display: block;
+    font-size: 12px;
+  }
+  html[data-theme="calm"] .main-shell main .task-view-tabs button {
+    padding: 9px 12px;
+  }
+}
+
+@media (min-width: 1100px) {
+  html[data-theme="calm"] .main-shell main form.personal-form > button {
+    align-self: end;
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+
+/* Native checkboxes should not inherit the 40px text-input box. */
+html[data-theme="calm"]
+  .main-shell
+  main
+  :is(input[type="checkbox"], input[type="radio"]) {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  min-width: 16px;
+  padding: 0;
+  flex-shrink: 0;
+}
+html[data-theme="calm"] .main-shell main label:has(input[type="checkbox"]),
+html[data-theme="calm"] .main-shell main label:has(input[type="radio"]) {
+  min-height: 28px;
+}
+@media (max-width: 760px) {
+  html[data-theme="calm"] .main-shell main label:has(input[type="checkbox"]),
+  html[data-theme="calm"] .main-shell main label:has(input[type="radio"]) {
+    min-height: 40px;
+  }
+}
