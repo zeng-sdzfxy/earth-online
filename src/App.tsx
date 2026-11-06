@@ -57,8 +57,7 @@ import { Brand } from "./ui/components.tsx";
 import { useWorkspace } from "./useWorkspace.ts";
 
 const NAV = [
-  { key: "system", label: "系统核心", icon: Sparkles },
-  { key: "dashboard", label: "个人面板", icon: LayoutDashboard },
+  { key: "dashboard", label: "指挥中心", icon: LayoutDashboard },
   { key: "hidden-tasks", label: "隐藏任务", icon: Sparkles },
   { key: "random-events", label: "随机事件", icon: Sparkles },
   { key: "tasks", label: "任务系统", icon: ListChecks },
@@ -82,10 +81,10 @@ const CORE_PAGES = [
   "rewards",
   "random-events",
 ] as const;
-type Page = (typeof NAV)[number]["key"] | "feedback" | "settings";
+type Page = (typeof NAV)[number]["key"] | "system" | "feedback" | "settings";
 type ModalKind = "reward" | "assessment" | null;
 const validPage = (hash: string): Page =>
-  [...NAV.map((n) => n.key), "feedback", "settings"].includes(hash)
+  [...NAV.map((n) => n.key), "system", "feedback", "settings"].includes(hash)
     ? (hash as Page)
     : "dashboard";
 
@@ -272,8 +271,18 @@ export default function App() {
             (item) => (
               <button
                 key={item.key}
-                className={page === item.key ? "active" : ""}
-                aria-current={page === item.key ? "page" : undefined}
+                className={
+                  page === item.key ||
+                  (item.key === "dashboard" && page === "system")
+                    ? "active"
+                    : ""
+                }
+                aria-current={
+                  page === item.key ||
+                  (item.key === "dashboard" && page === "system")
+                    ? "page"
+                    : undefined
+                }
                 onClick={() => navigate(item.key)}
               >
                 <item.icon size={19} />
@@ -295,6 +304,7 @@ export default function App() {
         <details
           className="more-navigation"
           open={
+            page !== "system" &&
             !CORE_PAGES.some((key) => key === page) &&
             page !== "settings" &&
             page !== "feedback"
@@ -371,7 +381,11 @@ export default function App() {
               成长空间 <ChevronRight size={13} />{" "}
               <strong>
                 {NAV.find((n) => n.key === page)?.label ??
-                  (page === "feedback" ? "建议与反馈" : "系统设置")}
+                  (page === "system"
+                    ? "指挥中心"
+                    : page === "feedback"
+                      ? "建议与反馈"
+                      : "系统设置")}
               </strong>
             </span>
           </div>
@@ -466,7 +480,12 @@ export default function App() {
             </>
           )}
           {(page === "dashboard" || page === "system" || page === "goals") && (
-            <SystemConsole data={data} mode={page} onRefresh={refresh} />
+            <SystemConsole
+              data={data}
+              mode={page === "system" ? "dashboard" : page}
+              initialSection={page === "system" ? "system" : "overview"}
+              onRefresh={refresh}
+            />
           )}
           {page === "growth" && !lockedFeature && (
             <GrowthPage {...pageProps} refresh={refresh} />

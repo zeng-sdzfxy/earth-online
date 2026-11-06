@@ -1,3 +1,4 @@
+import { readableAssessmentReason } from "../system/assessment-copy.ts";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { type Attribute } from "../shared.ts";
@@ -386,8 +387,12 @@ export function AttributeHistoryPanel({
                     <p role="alert">{a.error}</p>
                   ) : (
                     <>
-                      <h3>原始评分理由</h3>
-                      <p>{a.reason ?? "该属性理由未保存"}</p>
+                      <h3>评分理由（中文显示）</h3>
+                      <p>
+                        {readableAssessmentReason(
+                          a.reason ?? "该属性理由未保存",
+                        )}
+                      </p>
                       <details>
                         <summary>查看当时保存的问卷依据</summary>
                         <pre>

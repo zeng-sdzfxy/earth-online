@@ -4,8 +4,9 @@ import App from "./App.tsx";
 import "./styles.css";
 import "./calm-palette.css";
 import "./calm-theme.css";
-import "./compact-layout.css";
+import "./mist-theme.css";
 document.documentElement.dataset.theme = "calm";
+document.documentElement.dataset.appearance = "mist";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

@@ -1,0 +1,532 @@
+/* Mist blue: a framed personal command center with readable, quiet surfaces. */
+html[data-theme="calm"][data-appearance="mist"] {
+  --bg: #eef3f9;
+  --panel: #fff;
+  --ink: #23364d;
+  --muted: #566a83;
+  --border: #d4dfed;
+  --soft: #e8eff8;
+  --mint: #3c6294;
+  --blue: #3c6294;
+  --gold: #805d23;
+  --purple: #735c86;
+  --danger: #a73844;
+  background: var(--bg);
+  color: var(--ink);
+}
+html[data-theme="calm"][data-appearance="mist"] body {
+  background: var(--bg);
+  color: var(--ink);
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar {
+  --mint: #c7d9f3;
+  --blue: #c7d9f3;
+  --ink: #f0f5fd;
+  --muted: #c5d0df;
+  --soft: #3b536e;
+  --border: #4e6580;
+  --panel: #273a51;
+  background: #273a51;
+  color: var(--ink);
+  border-right: 0;
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar .brand-icon {
+  background: #d4e1f3;
+  color: #273a51;
+  border-color: #d4e1f3;
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar .brand-light {
+  color: var(--ink);
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar .workspace-label {
+  background: #324960;
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar nav button.active {
+  background: #3b536e;
+  color: #f0f5fd;
+  box-shadow: inset 3px 0 #bdd3f0;
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar nav b {
+  background: #405b7b;
+  color: #f0f5fd;
+}
+html[data-theme="calm"][data-appearance="mist"] .sidebar .avatar {
+  background: #3b536e;
+  color: #f0f5fd;
+  border-color: #607995;
+}
+html[data-theme="calm"][data-appearance="mist"] .main-shell main {
+  padding: 26px 30px 0;
+}
+html[data-theme="calm"][data-appearance="mist"] .topbar {
+  height: 62px;
+  background: #f9fbfe;
+  border-color: var(--border);
+}
+html[data-theme="calm"][data-appearance="mist"] .topbar .avatar {
+  background: #e4ecf7;
+  color: var(--blue);
+}
+html[data-theme="calm"][data-appearance="mist"] .panel {
+  background: #fff;
+  border-color: var(--border);
+  border-radius: 12px;
+  box-shadow: 0 5px 22px #263d6007;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  :is(a.primary, button.primary, .primary),
+html[data-theme="calm"][data-appearance="mist"] .command-dashboard a.primary {
+  background: #3c6294;
+  border-color: #3c6294;
+  color: #fff;
+}
+html[data-theme="calm"][data-appearance="mist"] .primary:hover:not(:disabled) {
+  background: #304f7b;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .secondary:hover:not(:disabled) {
+  background: #e8eff8;
+  border-color: #94accb;
+}
+html[data-theme="calm"][data-appearance="mist"] .avatar {
+  background: #e4ecf7;
+  color: var(--blue);
+}
+html[data-theme="calm"][data-appearance="mist"] input,
+html[data-theme="calm"][data-appearance="mist"] select,
+html[data-theme="calm"][data-appearance="mist"] textarea {
+  background: #f9fbfe;
+  border-color: #a4b7ce;
+  color: var(--ink);
+}
+html[data-theme="calm"][data-appearance="mist"] .progress {
+  background: #dce5f1;
+}
+html[data-theme="calm"][data-appearance="mist"] .progress > span {
+  background: #5377a8;
+}
+html[data-theme="calm"][data-appearance="mist"] .system-notice {
+  background: #e7eff9;
+  color: #34557c;
+  border-color: #b9cce4;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .task-view-tabs
+  button[aria-selected="true"] {
+  background: #dfe9f7;
+  color: #345986;
+}
+html[data-theme="calm"][data-appearance="mist"] .wallet-banner {
+  background: #e3ecf8;
+  border-color: #c6d6eb;
+}
+html[data-theme="calm"][data-appearance="mist"] .reward-art {
+  background: #edf2fa;
+  color: var(--blue);
+}
+html[data-theme="calm"][data-appearance="mist"] .task-check {
+  border-color: #7f9cc1;
+  color: var(--blue);
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .task-row.is-complete
+  .task-check {
+  background: #e3ecf8;
+}
+html[data-theme="calm"][data-appearance="mist"] .command-dashboard {
+  gap: 18px;
+}
+/* The identity frame is the visual anchor, rather than a decorative banner. */
+.commander-profile {
+  border: 1px solid #b7c9e2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px #243e6410;
+  overflow: hidden;
+}
+.commander-identity {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 25px 27px;
+  background: linear-gradient(115deg, #e4edf9, #f7faff);
+  border-bottom: 1px solid #cfdded;
+}
+.commander-avatar {
+  width: 70px;
+  height: 70px;
+  flex: 0 0 70px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #a9bfdd;
+  background: #d2e0f3;
+  border-radius: 19px;
+  color: #365982;
+  font-size: 30px;
+  font-weight: 600;
+  box-shadow: inset 0 1px #ffffffa0;
+}
+.commander-name {
+  flex: 1;
+  min-width: 0;
+}
+.commander-name h1 {
+  font-size: 31px;
+  line-height: 1.45;
+  margin: 6px 0 9px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+.commander-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #614e73;
+  border: 1px solid #d7cee1;
+  background: #f4f0f8;
+  border-radius: 6px;
+}
+.commander-identity .summary-level {
+  width: 190px;
+  flex-shrink: 0;
+  gap: 8px;
+  padding-left: 22px;
+  border-left: 1px solid #bdcee5;
+}
+.commander-identity .summary-level > strong {
+  font-size: 29px;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .commander-profile
+  .personal-honors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 18px 20px;
+  border: 0;
+}
+.commander-metric {
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid #d3dfee;
+  border-top: 3px solid #7290b8;
+  border-radius: 10px;
+  background: #f9fbfe;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  align-content: start;
+}
+.commander-metric:nth-child(1) {
+  border-top-color: #b39560;
+}
+.commander-metric:nth-child(2) {
+  border-top-color: #9b87ad;
+}
+.commander-metric:nth-child(3) {
+  border-top-color: #6e8eb8;
+}
+.commander-metric:nth-child(4) {
+  border-top-color: #7a999e;
+}
+.commander-metric .metric-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #566a83;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.commander-metric .metric-label svg {
+  color: #52749f;
+  flex-shrink: 0;
+}
+.commander-metric:nth-child(1) .metric-label svg {
+  color: #805d23;
+}
+.commander-metric:nth-child(2) .metric-label svg {
+  color: #735c86;
+}
+.commander-metric .metric-label b {
+  margin-left: auto;
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: #e4ecf7;
+  color: #34557c;
+  font:
+    12px Consolas,
+    monospace;
+}
+html[data-theme="calm"][data-appearance="mist"] .commander-metric > strong {
+  color: #263e5b;
+  font-size: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .commander-metric.summary-balance {
+  border-left: 1px solid #d3dfee;
+  display: flex;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .commander-metric.summary-balance
+  > strong {
+  font:
+    34px Consolas,
+    monospace;
+  letter-spacing: 0.5px;
+}
+.commander-metric a {
+  margin-top: auto;
+  font-size: 12px;
+  color: #3c6294;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.commander-achievements {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: start;
+}
+.commander-achievements > span {
+  padding: 2px 7px;
+  border: 1px solid #d1deed;
+  background: #edf3fb;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #365778;
+  line-height: 1.65;
+}
+.commander-route {
+  padding: 0 20px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.commander-route > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.commander-route span {
+  font-size: 12px;
+  color: #566a83;
+}
+.commander-route strong {
+  font-size: 13px;
+  color: #304a6d;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.commander-route .secondary {
+  min-height: 34px;
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.center-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #cfdbeb;
+  padding: 0 0 11px;
+}
+.center-tabs > button {
+  padding: 10px 20px;
+  color: #566a83;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.center-tabs > button[aria-selected="true"] {
+  background: #dfe9f7;
+  color: #335782;
+  font-weight: 600;
+}
+.center-overview {
+  display: grid;
+  gap: 18px;
+}
+.center-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.center-toolbar h2 {
+  font-size: 20px;
+}
+.center-toolbar p {
+  font-size: 12px;
+  color: #566a83;
+  margin-top: 7px;
+}
+.embedded-system .initialization-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.embedded-system .host-preview {
+  display: none;
+}
+html[data-theme="calm"][data-appearance="mist"] .basic-attribute-grid {
+  gap: 12px;
+  padding: 0 18px 16px;
+}
+html[data-theme="calm"][data-appearance="mist"] .basic-attribute {
+  background: #f7faff;
+  border-color: #dae4f1;
+  padding: 14px 16px;
+}
+html[data-theme="calm"][data-appearance="mist"] .basic-attribute h3 {
+  margin-bottom: 10px;
+}
+html[data-theme="calm"][data-appearance="mist"] .attribute-baseline {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+html[data-theme="calm"][data-appearance="mist"] .basic-attribute details {
+  margin-top: 10px;
+}
+html[data-theme="calm"][data-appearance="mist"] .basic-disclaimer {
+  padding-bottom: 18px;
+}
+html[data-theme="calm"][data-appearance="mist"] .command-stats .panel {
+  padding: 16px 20px;
+  gap: 8px;
+}
+html[data-theme="calm"][data-appearance="mist"] .auth-gateway {
+  background: #eef3f9;
+}
+html[data-theme="calm"][data-appearance="mist"]
+  .auth-gateway
+  .auth-form
+  .primary {
+  background: #3c6294;
+  border-color: #3c6294;
+  color: #fff;
+}
+html[data-theme="calm"][data-appearance="mist"] .auth-gateway .auth-form input {
+  background: #f9fbfe;
+  border-color: #a4b7ce;
+}
+html[data-theme="calm"][data-appearance="mist"] .auth-quiet-world {
+  background: #e2ebf7;
+  border-color: #b9cce4;
+  color: #5b7eac;
+}
+html[data-theme="calm"][data-appearance="mist"] .auth-form .status-pill {
+  background: #e6eef9;
+  color: #365b88;
+}
+html[data-theme="calm"][data-appearance="mist"] .auth-form {
+  border-color: #c7d6e9;
+}
+@media (max-width: 1100px) {
+  html[data-theme="calm"][data-appearance="mist"]
+    .commander-profile
+    .personal-honors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .commander-profile .personal-honors > div:last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 760px) {
+  html[data-theme="calm"][data-appearance="mist"] .main-shell main {
+    padding: 20px 14px 0;
+  }
+  .commander-identity {
+    padding: 20px 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .commander-avatar {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    border-radius: 14px;
+    font-size: 24px;
+  }
+  .commander-name h1 {
+    font-size: 24px;
+  }
+  .commander-name .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+  .commander-identity .summary-level {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    border-left: 0;
+    border-top: 1px solid #bdcee5;
+    padding: 12px 0 0;
+    gap: 8px 15px;
+  }
+  .commander-identity .summary-level > strong {
+    font-size: 24px;
+    text-align: right;
+  }
+  .commander-identity .summary-level .progress {
+    grid-column: 1/-1;
+  }
+  .commander-identity .summary-level small {
+    grid-column: 1/-1;
+  }
+  html[data-theme="calm"][data-appearance="mist"]
+    .commander-profile
+    .personal-honors {
+    padding: 14px;
+    gap: 10px;
+  }
+  .commander-metric {
+    padding: 13px 11px;
+    gap: 9px;
+  }
+  html[data-theme="calm"][data-appearance="mist"] .commander-metric > strong {
+    font-size: 16px;
+  }
+  html[data-theme="calm"][data-appearance="mist"]
+    .commander-metric.summary-balance
+    > strong {
+    font-size: 30px;
+  }
+  .commander-metric .metric-label {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .commander-metric .metric-label svg {
+    width: 16px;
+    height: 16px;
+  }
+  .commander-route {
+    padding: 0 14px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .commander-route .secondary {
+    min-height: 38px;
+  }
+  .center-tabs > button {
+    padding: 10px 13px;
+    font-size: 13px;
+  }
+  .center-toolbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  html[data-theme="calm"][data-appearance="mist"] .basic-attribute {
+    padding: 13px 11px;
+  }
+  html[data-theme="calm"][data-appearance="mist"] .basic-attribute-grid {
+    gap: 9px;
+    padding: 0 12px 14px;
+  }
+}

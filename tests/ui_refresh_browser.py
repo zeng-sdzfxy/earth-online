@@ -21,10 +21,10 @@ with sync_playwright() as p:
  stats=page.request.get(BASE+'/api/dashboard').json()['stats'];personal.get_by_role('button',name='完成：'+title,exact=True).click();expect(personal.get_by_role('status')).to_contain_text('任务记录已更新');after=page.request.get(BASE+'/api/dashboard').json()['stats'];assert after['exp']>stats['exp'] and after['coins']>stats['coins'];personal.get_by_role('button',name='撤销：'+title,exact=True).click();expect(personal.get_by_role('status')).to_contain_text('任务记录已更新');assert page.request.get(BASE+'/api/dashboard').json()['stats']['coins']==stats['coins'];checks.append('personal schedule save, sync, completion and undo with real isolated ledger')
  page.get_by_role('navigation',name='核心功能').get_by_role('button',name='奖励商店',exact=True).click();coins=page.request.get(BASE+'/api/dashboard').json()['stats']['coins'];page.once('dialog',lambda d:d.dismiss());page.get_by_role('button',name='兑换奖励',exact=True).first.click();assert page.request.get(BASE+'/api/dashboard').json()['stats']['coins']==coins;page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='兑换奖励',exact=True).first.click();expect(page.get_by_role('status')).to_contain_text('兑换成功');assert page.request.get(BASE+'/api/dashboard').json()['stats']['coins']==coins-50;checks.append('shop cancellation and confirmed redemption')
  page.screenshot(path=str(OUT/'live-shop.png'),full_page=True)
- page.locator('.more-navigation > summary').click();assert page.get_by_role('navigation',name='更多功能').get_by_role('button').count()==12
+ page.locator('.more-navigation > summary').click();assert page.get_by_role('navigation',name='更多功能').get_by_role('button').count()==11
  for route in ['system','goals','growth','directions','interests','personality','skills','careers','achievements','reports','decision','research','feedback','settings']:
   page.goto(BASE+'/#'+route);page.wait_for_load_state('networkidle');assert page.locator('main').inner_text().strip();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),route
- checks.append('all fourteen secondary routes remain available including level gates')
+ checks.append('all original routes remain available including integrated system alias and level gates')
  contrast=[]
  for width in [1440,390]:
   page.set_viewport_size({'width':width,'height':1050 if width==1440 else 844})

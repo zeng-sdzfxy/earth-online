@@ -48,10 +48,14 @@ export default function SystemConsole({
   data,
   mode = "dashboard",
   onRefresh,
+  embedded = false,
+  initialSection = "overview",
 }: {
   data: Dashboard;
   mode?: "dashboard" | "system" | "tasks" | "goals" | "settings";
   onRefresh: () => Promise<void>;
+  embedded?: boolean;
+  initialSection?: "overview" | "system";
 }) {
   const [state, setState] = useState<SystemState | null>(null),
     [error, setError] = useState(""),
@@ -73,6 +77,12 @@ export default function SystemConsole({
     availableMinutes: 45,
     sleepHours: 7,
   });
+  const [centerSection, setCenterSection] = useState<"overview" | "system">(
+    initialSection,
+  );
+  useEffect(() => {
+    setCenterSection(initialSection);
+  }, [initialSection]);
   const restored = useRef(false);
   const load = useCallback(async () => {
     try {
@@ -192,79 +202,135 @@ export default function SystemConsole({
   if (mode === "dashboard")
     return (
       <div className="system-space command-dashboard">
-        <PersonalOverview data={data} profile={state?.profile ?? null} />
-        <div className="command-stats">
-          <section className="panel">
-            <span>今日完成</span>
-            <strong>
-              {data.stats.todayCompleted}
-              <small> 项</small>
-            </strong>
-          </section>
-          <section className="panel">
-            <span>累计完成</span>
-            <strong>
-              {data.stats.totalCompleted}
-              <small> 项</small>
-            </strong>
-          </section>
-          <section className="panel">
-            <span>持续行动</span>
-            <strong>
-              {data.stats.streak}
-              <small> 天</small>
-            </strong>
-          </section>
+        <PersonalOverview
+          data={data}
+          profile={state?.profile ?? null}
+          section="identity"
+        />
+        <div className="center-tabs" role="tablist" aria-label="指挥中心分区">
+          {(
+            [
+              ["overview", "个人概览"],
+              ["system", "系统成长与对话"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              role="tab"
+              id={`center-tab-${key}`}
+              aria-controls={`center-${key}`}
+              aria-selected={centerSection === key}
+              onClick={() => {
+                setCenterSection(key);
+                location.hash = key === "system" ? "system" : "dashboard";
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        {error && (
-          <p className="system-error" role="alert">
-            {error}
-          </p>
-        )}
-        <section className="panel system-quest-panel">
-          <div className="panel-heading">
-            <h2>
-              <Zap size={18} /> 今日行动清单
-            </h2>
-            <a href="#tasks">全部任务</a>
+        <div
+          hidden={centerSection !== "overview"}
+          id="center-overview"
+          role="tabpanel"
+          aria-labelledby="center-tab-overview"
+          className="center-overview"
+        >
+          <PersonalOverview
+            data={data}
+            profile={state?.profile ?? null}
+            section="abilities"
+          />
+          <div className="command-stats">
+            <section className="panel">
+              <span>今日完成</span>
+              <strong>
+                {data.stats.todayCompleted}
+                <small> 项</small>
+              </strong>
+            </section>
+            <section className="panel">
+              <span>累计完成</span>
+              <strong>
+                {data.stats.totalCompleted}
+                <small> 项</small>
+              </strong>
+            </section>
+            <section className="panel">
+              <span>持续行动</span>
+              <strong>
+                {data.stats.streak}
+                <small> 天</small>
+              </strong>
+            </section>
           </div>
-          {data.tasks.length ? (
-            data.tasks.map((task) => (
-              <div
-                className={`task-row ${task.completed ? "is-complete" : ""}`}
-                key={task.id}
-              >
-                <button
-                  className="task-check"
-                  disabled={!!busy}
-                  aria-label={`${task.completed ? "撤销" : "完成"}：${task.title}`}
-                  onClick={() => void taskAction(task.id, task.completed)}
-                >
-                  {task.completed && <Check size={17} />}
-                </button>
-                <div className="task-text">
-                  <strong>{task.title}</strong>
-                  <span>
-                    {task.minutes
-                      ? `约 ${task.minutes} 分钟`
-                      : "按自己的节奏完成"}
-                  </span>
-                </div>
-                <div className="task-reward">+{task.exp} EXP</div>
-              </div>
-            ))
-          ) : (
-            <p className="system-quest-empty">
-              {profile?.routeStatus === "approved"
-                ? "今日还没有任务，前往任务日志请求系统发布。"
-                : "完成初始化后，这里会展示系统发布的今日行动。"}
+          {error && (
+            <p className="system-error" role="alert">
+              {error}
             </p>
           )}
-        </section>
+          <section className="panel system-quest-panel">
+            <div className="panel-heading">
+              <h2>
+                <Zap size={18} /> 今日行动清单
+              </h2>
+              <a href="#tasks">全部任务</a>
+            </div>
+            {data.tasks.length ? (
+              data.tasks.map((task) => (
+                <div
+                  className={`task-row ${task.completed ? "is-complete" : ""}`}
+                  key={task.id}
+                >
+                  <button
+                    className="task-check"
+                    disabled={!!busy}
+                    aria-label={`${task.completed ? "撤销" : "完成"}：${task.title}`}
+                    onClick={() => void taskAction(task.id, task.completed)}
+                  >
+                    {task.completed && <Check size={17} />}
+                  </button>
+                  <div className="task-text">
+                    <strong>{task.title}</strong>
+                    <span>
+                      {task.minutes
+                        ? `约 ${task.minutes} 分钟`
+                        : "按自己的节奏完成"}
+                    </span>
+                  </div>
+                  <div className="task-reward">+{task.exp} EXP</div>
+                </div>
+              ))
+            ) : (
+              <p className="system-quest-empty">
+                {profile?.routeStatus === "approved"
+                  ? "今日还没有任务，前往任务日志请求系统发布。"
+                  : "完成初始化后，这里会展示系统发布的今日行动。"}
+              </p>
+            )}
+          </section>
+        </div>
+        <div
+          hidden={centerSection !== "system"}
+          id="center-system"
+          role="tabpanel"
+          aria-labelledby="center-tab-system"
+        >
+          <SystemConsole
+            data={data}
+            mode="system"
+            embedded
+            onRefresh={async () => {
+              await load();
+              await onRefresh();
+            }}
+          />
+        </div>
       </div>
     );
+
   return (
-    <div className="system-space">
+    <div className={`system-space ${embedded ? "embedded-system" : ""}`}>
       {revealing && (
         <AwakeningScene
           talent={profile?.talent ?? null}
@@ -273,38 +339,61 @@ export default function SystemConsole({
           onClose={closeAwakening}
         />
       )}
-      <div className="system-heading">
-        <div>
-          <div className="eyebrow">
-            <span className="live-dot" /> LIFE EVOLUTION / 宿主连接
+      {embedded && (
+        <div className="center-toolbar">
+          <div>
+            <h2>系统成长与对话</h2>
+            <p>初始调查、天赋觉醒和成长对话，都在这里。</p>
           </div>
-          <h1>
-            {mode === "tasks"
-              ? "系统任务"
-              : mode === "goals"
-                ? "命运主线"
-                : mode === "settings"
-                  ? "系统陪伴"
-                  : "宿主，欢迎进入系统。"}
-          </h1>
-          <p>任务由系统发布。每一次行动，都是下一次觉醒的积累。</p>
+          {profile?.assessment && (
+            <button
+              className="secondary"
+              onClick={() => {
+                setEditingInterview(true);
+                setStep(0);
+              }}
+            >
+              补充能力评估
+            </button>
+          )}
         </div>
-        {profile?.assessment && (
-          <button
-            className="subtle-button"
-            onClick={() => {
-              setEditingInterview(true);
-              setStep(0);
-            }}
-          >
-            补充能力评估
-          </button>
-        )}
-        <span className="system-presence">
-          <span className="live-dot" />
-          {state?.ai.configured ? "系统与你同在" : "系统正在恢复连接"}
-        </span>
-      </div>
+      )}
+      {!embedded && (
+        <>
+          <div className="system-heading">
+            <div>
+              <div className="eyebrow">
+                <span className="live-dot" /> LIFE EVOLUTION / 宿主连接
+              </div>
+              <h1>
+                {mode === "tasks"
+                  ? "系统任务"
+                  : mode === "goals"
+                    ? "命运主线"
+                    : mode === "settings"
+                      ? "系统陪伴"
+                      : "宿主，欢迎进入系统。"}
+              </h1>
+              <p>任务由系统发布。每一次行动，都是下一次觉醒的积累。</p>
+            </div>
+            {profile?.assessment && (
+              <button
+                className="subtle-button"
+                onClick={() => {
+                  setEditingInterview(true);
+                  setStep(0);
+                }}
+              >
+                补充能力评估
+              </button>
+            )}
+            <span className="system-presence">
+              <span className="live-dot" />
+              {state?.ai.configured ? "系统与你同在" : "系统正在恢复连接"}
+            </span>
+          </div>
+        </>
+      )}
       {profile &&
         mode !== "settings" &&
         (!profile.talent || profile.routeStatus !== "approved") && (
@@ -589,28 +678,32 @@ export default function SystemConsole({
                 )}
               </form>
             </section>
-            <section className="panel host-preview">
-              <div className="panel-heading">
-                <h2>宿主扫描舱</h2>
-                <span className="tag">等待初始评估</span>
-              </div>
-              <Suspense
-                fallback={<div className="human-loading">加载全息人体…</div>}
-              >
-                <Hologram />
-              </Suspense>
-              <p>完成问答后，系统将生成 11 项基础数值与优势线索。</p>
-              <div className="baseline-caption">
-                <strong>50–60</strong>
-                <span>普通起点 · 游戏参考区间</span>
-              </div>
-            </section>
+            {!embedded && (
+              <section className="panel host-preview">
+                <div className="panel-heading">
+                  <h2>宿主扫描舱</h2>
+                  <span className="tag">等待初始评估</span>
+                </div>
+                <Suspense
+                  fallback={<div className="human-loading">加载全息人体…</div>}
+                >
+                  <Hologram />
+                </Suspense>
+                <p>完成问答后，系统将生成 11 项基础数值与优势线索。</p>
+                <div className="baseline-caption">
+                  <strong>50–60</strong>
+                  <span>普通起点 · 游戏参考区间</span>
+                </div>
+              </section>
+            )}
           </div>
         ) : (
           <>
             {mode === "system" && (
               <>
-                <HostOverview data={data} assessment={a} profile={profile!} />
+                {!embedded && (
+                  <HostOverview data={data} assessment={a} profile={profile!} />
+                )}
                 <section
                   className="panel talent-panel"
                   style={

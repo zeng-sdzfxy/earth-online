@@ -1,3 +1,4 @@
+import { readableAssessmentReason } from "./assessment-copy.ts";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Award, Coins, Sparkles } from "lucide-react";
 import type { Dashboard } from "../shared.ts";
@@ -131,7 +132,7 @@ export function HostOverview({
         </div>
         <div className="score-explanation">
           <strong>{current.name} · 评估依据</strong>
-          <p>{current.reason}</p>
+          <p>{readableAssessmentReason(current.reason)}</p>
         </div>
         <div className="host-verdict">
           <span>
@@ -140,7 +141,7 @@ export function HostOverview({
           <p>{verdict.comment}</p>
         </div>
         <p className="assessment-disclaimer">
-          {assessment.summary} ·
+          {readableAssessmentReason(assessment.summary)} ·
           问答初始估计，需实践与复测验证。练习经验、真实能力与觉醒天赋分别记录。
         </p>
       </section>
