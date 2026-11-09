@@ -30,26 +30,57 @@ def backup(source=DB):
 def get(path):
  with urllib.request.urlopen('http://127.0.0.1:3000/api/'+path,timeout=3) as r:return json.load(r)
 def listener():
- command="[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $p=Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction SilentlyContinue; if($p){Get-CimInstance Win32_Process -Filter ('ProcessId='+$p.OwningProcess) | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress}"
+ command="$ErrorActionPreference='Stop'; [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); try{$p=Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction Stop | Select-Object -First 1; if($p){Get-CimInstance Win32_Process -Filter ('ProcessId='+$p.OwningProcess) -ErrorAction Stop | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress}}catch{[Console]::Error.WriteLine($_.Exception.Message);exit 2}"
  r=subprocess.run(['powershell','-NoProfile','-Command',command],capture_output=True,text=True,encoding="utf-8",check=False)
- return json.loads(r.stdout) if r.stdout.strip() else None
+ if r.returncode!=0:raise RuntimeError('Unable to inspect listener on port 3000: '+(r.stderr.strip() or 'PowerShell failed'))
+ if not r.stdout.strip():return None
+ try:return json.loads(r.stdout)
+ except json.JSONDecodeError as exc:raise RuntimeError('Listener inspection returned invalid process data') from exc
+def is_managed_local_listener(p):
+ if not isinstance(p,dict):return False
+ executable=Path(str(p.get('ExecutablePath') or '')).name.casefold()
+ command=str(p.get('CommandLine') or '').replace('/','\\').casefold()
+ entry=str(ROOT/'server/index.ts').replace('/','\\').casefold()
+ return executable=='node.exe' and entry in command and re.search(r'(?<!\S)--local(?!\S)',command) is not None
+def listener_pid_matches(p,pid):return isinstance(p,dict) and p.get('ProcessId')==int(pid)
+def record_runtime(pid,schema,startup_backup=None):
+ if startup_backup is None and RUNTIME.exists():
+  try:startup_backup=json.loads(RUNTIME.read_text(encoding='utf8')).get('startupBackup')
+  except (OSError,json.JSONDecodeError):pass
+ result={'pid':int(pid),'url':'http://127.0.0.1:3000/#system','schema':int(schema),'local':True}
+ if startup_backup:result['startupBackup']=str(startup_backup)
+ RUNTIME.write_text(json.dumps(result,indent=2),encoding='utf8')
 def stop():
  p=listener()
  if not p:return {'stopped':True,'alreadyStopped':True}
  if not RUNTIME.exists():raise RuntimeError('Unmanaged listener: inspect identity before stopping')
  state=json.loads(RUNTIME.read_text(encoding='utf8'))
- if p['ProcessId']!=state['pid'] or str(ROOT) not in p['CommandLine'] or '--local' not in p['CommandLine']:raise RuntimeError('Process identity mismatch; refused to stop')
+ if not is_managed_local_listener(p):raise RuntimeError('Process identity mismatch; refused to stop')
+ latest=max(map(int,re.findall(r'version:\s*(\d+)',(ROOT/'server/db/migrations.ts').read_text(encoding='utf8'))))
+ try:ready=get('ready')
+ except OSError as exc:raise RuntimeError('Local service readiness check failed; refused to stop') from exc
+ if ready.get('schemaVersion')!=latest:raise RuntimeError('Service schema mismatch; refused to stop')
+ if not listener_pid_matches(listener(),p['ProcessId']):raise RuntimeError('Listener changed during stop; refused to stop')
+ if state.get('pid')!=p['ProcessId']:
+  state['pid']=p['ProcessId'];RUNTIME.write_text(json.dumps(state,indent=2),encoding='utf8')
  backup()
+ current=listener()
+ if not listener_pid_matches(current,p['ProcessId']) or not is_managed_local_listener(current):raise RuntimeError('Listener changed during backup; refused to stop')
  subprocess.run(['powershell','-NoProfile','-Command',f"Stop-Process -Id {int(p['ProcessId'])} -ErrorAction Stop"],check=True)
  for _ in range(50):
   if not listener():return {'stopped':True,'pid':p['ProcessId']}
   time.sleep(.1)
  raise RuntimeError('Stop timeout')
 def start():
- p=listener()
- if p:return {'alreadyRunning':True,'ready':get('ready'),'url':'http://127.0.0.1:3000/#system'}
- assert DB.exists(),'Formal database missing; refusing to create a new account database'
  latest=max(map(int,re.findall(r'version:\s*(\d+)',(ROOT/'server/db/migrations.ts').read_text(encoding='utf8'))))
+ p=listener()
+ if p:
+  if not is_managed_local_listener(p):raise RuntimeError('Unmanaged listener on port 3000; refusing to adopt it')
+  ready=get('ready')
+  if ready.get('schemaVersion')!=latest:raise RuntimeError('Running service schema mismatch; inspect before restart')
+  record_runtime(p['ProcessId'],latest)
+  return {'alreadyRunning':True,'pid':p['ProcessId'],'ready':ready,'url':'http://127.0.0.1:3000/#system'}
+ assert DB.exists(),'Formal database missing; refusing to create a new account database'
  assert snapshot(DB)['schema']==latest,'Pending migration: use the separately verified migration procedure first'
  assert (ROOT/'dist/index.html').exists(),'Run npm run build first'
  saved=backup()
@@ -57,14 +88,24 @@ def start():
  with (DATA/'local-service.log').open('a',encoding='utf8') as log:
   child=subprocess.Popen(['node','--import','tsx',str(ROOT/'server/index.ts'),'--local'],cwd=ROOT,env=environment,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
  for _ in range(120):
-  if child.poll() is not None:raise RuntimeError('Startup failed; see .data/local-service.log')
-  try:
-   if get('ready')['schemaVersion']==latest:break
-  except OSError:pass
+  if child.poll() is not None:
+   other=listener()
+   if is_managed_local_listener(other):
+    try:ready=get('ready')
+    except OSError:ready={}
+    if ready.get('schemaVersion')==latest:
+     record_runtime(other['ProcessId'],latest,saved['backup'])
+     return {'alreadyRunning':True,'pid':other['ProcessId'],'ready':ready,'url':'http://127.0.0.1:3000/#system'}
+   raise RuntimeError('Startup failed; see .data/local-service.log')
+  current=listener()
+  if listener_pid_matches(current,child.pid) and is_managed_local_listener(current):
+   try:
+    if get('ready')['schemaVersion']==latest:break
+   except OSError:pass
   time.sleep(.1)
  else:raise RuntimeError('Startup timeout; inspect process before retrying')
- result={'pid':child.pid,'url':'http://127.0.0.1:3000/#system','schema':latest,'local':True,'startupBackup':saved['backup']}
- RUNTIME.write_text(json.dumps(result,indent=2),encoding='utf8');return result
+ record_runtime(child.pid,latest,saved['backup'])
+ return {'pid':child.pid,'url':'http://127.0.0.1:3000/#system','schema':latest,'local':True,'startupBackup':saved['backup']}
 def restore(source,target):
  source=Path(source).resolve(strict=True);target=Path(target).resolve()
  before=snapshot(source)
