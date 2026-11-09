@@ -1,5 +1,13 @@
 # 测试报告与证据
 
+## F064 个人支出记账（2026-11-09，待人工验收）
+
+- 定向业务/HTTP/迁移/恢复/重置测试 36/36 通过；全量 `npm test` 433/433 通过，结果记录 `artifacts/f064/full-test-final.log`。
+- `npm run check`、`npm run format:check`、`node scripts/check-docs.mjs` 通过（13 份必需文档、64 项需求覆盖、链接有效）；`git diff --check` 通过。`npm run build`（含 tsc）通过，保留既有 500 kB 大包提示。
+- 隔离 Playwright 8 组通过：月度 CNY 总额/分类汇总、账号时区默认日期、本地规则分类、修改及手动修正、拒绝/确认 AI、建议二次确认、确认删除、手机录入；pageErrors/consoleErrors 为空，390px 无横向溢出。证据 `artifacts/expenses-browser/result.json`、`desktop-expenses.png`、`mobile-expenses.png`。
+- 正式 v25→v26 已备份验证后迁移；旧 78 张表逐表有序行 SHA256 一致，新 `expense_records` 0 行，integrity `ok`、外键 0，服务 `/api/ready` schema 26、health `ok`。证据 `artifacts/f064/formal-before-db.json`、`formal-after-db.json`、`formal-migration-server.log`；未登录正式账号或创建真实支出。
+- 隔离与正式服务仅绑定本机回环地址；自动验证通过不等于本人产品验收。
+
 ## 2026-11-09 本机服务启动/停止回归
 
 `D:\python3.11\python.exe tests/local_service_test.py` 通过，覆盖无监听正常返回、netstat 精确端口/PID 解析、查询失败 fail-closed、并发启动 PID 归属、过期 runtime PID、错误项目路径/非 `--local` 进程拒绝及既有隔离备份恢复；`py_compile` 和 `git diff --check` 通过。真实服务进程 PID 60536 命令行与项目入口匹配、`/api/ready` 为 schema 25；修复后停止返回 `stopped: true`，停止前的 SQLite 备份 verified=true，3000 端口已释放、ready 请求不可达。随后在无监听状态下再次运行 `stop`，实际返回 `stopped: true, alreadyStopped: true`。业务库 schema/业务记录未写入。桌面快捷方式本轮没有重新启动服务来做 UI 点击验收，待本人下次使用确认。

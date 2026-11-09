@@ -1,5 +1,13 @@
 # 执行进度与恢复记录
 
+## 2026-11-09 F064 个人支出记账（待人工验收）
+
+- 完成记账服务、`expense_records` v26、GET/POST/PATCH/DELETE 与逐笔 AI 分类接口、雾蓝 `#/expenses` 页面和更多功能入口；AI 结果仅为建议，确认后由普通更新接口写入。
+- 记账不进入 EXP/系统币账本或财务素养评分；个人导出、v26 加密恢复检查、账号重置已接线。
+- 全量业务 433/433，类型/构建/格式/文档 64 项追踪通过；隔离浏览器 8 组通过，pageErrors/consoleErrors 均为 0，390px 无横向溢出。证据见 `artifacts/f064/full-test-final.log`、`artifacts/expenses-browser/result.json` 和桌面/手机截图。
+- 正式 v25→v26 启动前备份验证通过；旧 78 张表逐表行摘要一致，新增 `expense_records` 为 0 行，integrity `ok`、外键 0；正式服务 ready/health 正常并由 `local_service.py` 管理。记录见 `artifacts/f064/formal-before-db.json` 和 `formal-after-db.json`。
+- 正式入口 `http://127.0.0.1:3000/#expenses`；隔离演示入口与合成账号见 [F064 记账验收说明](F064_EXPENSES.md)。本人体验仍待验收。
+
 ## 2026-11-09 本机服务停止失败修复（待人工验收）
 
 用户双击桌面关闭快捷方式后收到 `Process identity mismatch`。核查发现登记 PID 8220 已退出，3000 端口的 PID 60536 命令行确为 `node --import tsx D:\地球online\server\index.ts --local`，`/api/ready` 为 schema 25；启动竞态可能读到另一个服务实例的 ready 响应并登记失败子进程 PID。随后又发现无监听时 `Get-NetTCPConnection` 把空结果抛成CIM错误，导致“已经停止”仍报失败。现已修复：端口用 `netstat` 确认，无监听返回 `alreadyStopped`；查询失败/多 PID 则明确拒绝；启动要求 listener PID 与子进程一致，竞态时仅接管已核验的项目实例；停止验证项目入口、本地模式、schema，并在备份前后复核同一 PID。隔离运维回归通过。正式 PID 60536 已由修复命令停止，停止前备份 `earth-online-1794200786748868400.sqlite` 的验证标记为 true，3000 端口无监听；停止状态下再次执行返回 `alreadyStopped: true`。数据库 schema 25 与业务记录未改写。桌面快捷方式待本人下次使用验收。

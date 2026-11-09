@@ -9,7 +9,7 @@ for (const name of names) {
   try { texts[name] = await readFile(resolve(root, 'docs', `${name}.md`), 'utf8'); }
   catch { errors.push(`Missing document: docs/${name}.md`); }
 }
-const ids = Array.from({ length: 63 }, (_, i) => `F${String(i + 1).padStart(3, '0')}`);
+const ids = Array.from({ length: 64 }, (_, i) => `F${String(i + 1).padStart(3, '0')}`);
 for (const name of ['REQUIREMENTS', 'FEATURE_LIST', 'ACCEPTANCE']) {
   const body = texts[name] ?? '';
   for (const id of ids) {
@@ -27,4 +27,4 @@ for (const [name, body] of Object.entries(texts)) {
   if (/^(<<<<<<< |=======\s*$|>>>>>>> )/m.test(body)) errors.push(`${name}: conflict marker`);
 }
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-else console.log(`Documentation OK: ${names.length} required documents; 63 requirements matched in requirements, feature status and acceptance; local links valid.`);
+else console.log(`Documentation OK: ${names.length} required documents; 64 requirements matched in requirements, feature status and acceptance; local links valid.`);

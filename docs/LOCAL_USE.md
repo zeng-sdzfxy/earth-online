@@ -1,5 +1,13 @@
 # 本机长期使用手册
 
+## 2026-11-09 记账 v26 本机入口（待人工验收）
+
+正式服务当前为 schema 26，由项目运维脚本管理，ready/health 正常。记账入口为 http://127.0.0.1:3000/#expenses，沿用已有账号；刷新页面即可访问。
+
+v25→v26 迁移前已在线备份并校验；原 78 张表逐表行摘要保持一致，新增 `expense_records` 为空，integrity `ok`、外键 0。正式库未写演示消费。服务仅绑定 `127.0.0.1`，没有公开部署。
+
+隔离演示入口为 http://127.0.0.1:3191/#expenses，密码 `Expenses-preview-2026`；只含合成数据，AI 调用由本地 mock 响应。完整步骤见 [F064 记账说明](F064_EXPENSES.md)。正式运行状态以 `python scripts/local_service.py status` 的实时结果为准。
+
 ## 2026-11-09 启停 PID 校验修复
 
 桌面“地球 Online 服务关闭”快捷方式调用 `python scripts/local_service.py stop`。启动只在本次子进程实际占有 3000 端口且 `/api/ready` schema 正确后登记 PID；端口检查使用 `netstat`，确实没有监听时 `stop` 正常返回 `alreadyStopped`，检查命令失败或 PID 有歧义时明确报错。停止时即使运行登记 PID 过期，也只会在 `node.exe`、项目入口路径、`--local`、schema 25 均匹配并在备份前后复核同一 PID 后停止。停止前仍自动备份并验证。

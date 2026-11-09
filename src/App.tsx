@@ -26,6 +26,7 @@ import {
   MoreHorizontal,
   MessageSquare,
   Radar as RadarIcon,
+  Receipt,
   Settings,
   Sparkles,
   Scale,
@@ -49,6 +50,7 @@ import { GrowthPage } from "./pages/GrowthPage.tsx";
 import { ReportsPage } from "./pages/ReportsPage.tsx";
 import { RewardsPage } from "./pages/RewardsPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { ExpensePage } from "./expenses/ExpensePage.tsx";
 import { CareersPage } from "./careers/CareersPage.tsx";
 import { SkillsPage } from "./pages/SkillsPage.tsx";
 import { WorkspaceModal } from "./pages/WorkspaceModal.tsx";
@@ -73,6 +75,7 @@ const NAV = [
   { key: "reports", label: "成长报告", icon: TrendingUp },
   { key: "decision", label: "智能决策", icon: Scale },
   { key: "research", label: "产品研究", icon: CircleHelp },
+  { key: "expenses", label: "记账", icon: Receipt },
 ] as const;
 const CORE_PAGES = [
   "dashboard",
@@ -202,7 +205,7 @@ export default function App() {
     );
   const { stats, user } = data;
   const lockedFeature =
-    data.features[page] && !data.features[page].unlocked
+    page !== "expenses" && data.features[page] && !data.features[page].unlocked
       ? data.features[page]
       : null;
   const dateLabel = new Intl.DateTimeFormat("zh-CN", {
@@ -287,11 +290,29 @@ export default function App() {
               >
                 <item.icon size={19} />
                 <span>{item.label}</span>
-                {data.features[item.key] &&
-                  !data.features[item.key].unlocked && (
+                {(
+                  data.features as Record<
+                    string,
+                    { unlocked: boolean; requiredLevel: number }
+                  >
+                )[item.key] &&
+                  !(
+                    data.features as Record<
+                      string,
+                      { unlocked: boolean; requiredLevel: number }
+                    >
+                  )[item.key].unlocked && (
                     <small className="nav-seal">
                       <LockKeyhole size={11} />
-                      LV.{data.features[item.key].requiredLevel}
+                      LV.
+                      {
+                        (
+                          data.features as Record<
+                            string,
+                            { unlocked: boolean; requiredLevel: number }
+                          >
+                        )[item.key].requiredLevel
+                      }
                     </small>
                   )}
                 {item.key === "tasks" && pendingTasks.length > 0 && (
@@ -327,10 +348,28 @@ export default function App() {
                 <item.icon size={17} />
                 <span>{item.label}</span>
                 {item.key === "research" && <ResearchNoticeBadge />}
-                {data.features[item.key] &&
-                  !data.features[item.key].unlocked && (
+                {(
+                  data.features as Record<
+                    string,
+                    { unlocked: boolean; requiredLevel: number }
+                  >
+                )[item.key] &&
+                  !(
+                    data.features as Record<
+                      string,
+                      { unlocked: boolean; requiredLevel: number }
+                    >
+                  )[item.key].unlocked && (
                     <small className="nav-seal">
-                      LV.{data.features[item.key].requiredLevel}
+                      LV.
+                      {
+                        (
+                          data.features as Record<
+                            string,
+                            { unlocked: boolean; requiredLevel: number }
+                          >
+                        )[item.key].requiredLevel
+                      }
                     </small>
                   )}
               </button>
@@ -508,6 +547,7 @@ export default function App() {
           {page === "feedback" && <FeedbackPage {...pageProps} />}
           {page === "decision" && !lockedFeature && <DecisionPage />}
           {page === "research" && <ResearchPage />}
+          {page === "expenses" && <ExpensePage timezone={user.timezone} />}
           {page === "random-events" &&
             (data.features["random-events"] ? (
               <RandomEventsPage

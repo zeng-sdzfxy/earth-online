@@ -1,5 +1,17 @@
 # API 契约与未来接口规划
 
+## F064 个人支出记账 API（schema v26）
+
+所有写入接口要求已登录会话与同源 JSON 请求；记录始终限制在当前账号。金额字段 `amountFen` 为正整数分，描述最多 160 字，日期为账号当地的 `YYYY-MM-DD`。类别 key 使用固定列表：food、clothing、housing、transport、utilities、daily_goods、education、entertainment、sports、healthcare、travel、gifts、other；缺省/显式 null 表示未分类。
+
+- `GET /api/expenses?month=YYYY-MM` 返回本人该月 `{month,entries,summary}`；金额与分类汇总均为分，月份按本地日期字段过滤。
+- `POST /api/expenses` 接收 `{requestKey,amountFen,description,localDate,categoryKey?}`。请求键 UUID 用于幂等重试；省略类别时仅在唯一明确规则命中后自动分类，否则保留未分类。
+- `PATCH /api/expenses/:id` 接收 `{expectedRevision,amountFen?,description?,localDate?,categoryKey?}`；旧版本冲突返回 409。描述改动后，未人工锁定的类别按本地规则重新判断。
+- `DELETE /api/expenses/:id` 接收 `{expectedRevision}`；需要页面确认，版本冲突返回 409。
+- `POST /api/expenses/:id/classify` 接收 `{consent:true,expectedRevision}`，仅允许逐笔明确授权。模型上下文仅包含该条描述，提示词只提供允许类别；响应为 `{categoryKey,expectedRevision}` 建议，不改记录。接受建议仍须用 PATCH 明确写入；未同意、模型失败、非法类别或过期 revision 均不写入支出。
+
+金额不进入 EXP/系统币账本；接口不读写财务素养评分。个人数据导出加入 `expense_records`，加密备份 v26 校验支出表存在。
+
 ## P005 正式v25已接入（2026-11-04，待人工验收）
 
 正式入口 http://127.0.0.1:3000/#tasks ，原账号密码，刷新页面后使用多方向选择、AI建议与手动分配。已按授权先备份验证再v24→v25；原全部业务表逐行排序SHA256一致，账号凭证hash、余额/等级账本、任务/主线、评分及历史保持；完整性ok、外键0，新task_growth_versions表0行，没有回填或改写旧完成。实际stop→start核对已提交数据逐行一致，正式登录页/认证保护只读通过，无正式登录或测试业务写入。服务保留运行。

@@ -384,7 +384,7 @@ test("schema18 upgrade and encrypted restart restore preserve original password 
   db.close();
   const upgraded = createStore(oldpath);
   try {
-    assert.equal(upgraded.readiness().schemaVersion, 25);
+    assert.equal(upgraded.readiness().schemaVersion, 26);
     assert.deepEqual(upgraded.hiddenTasks.read("old").records, []);
     const check = new DatabaseSync(oldpath);
     assert.equal(

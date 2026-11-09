@@ -2,6 +2,7 @@ import { registerInterestsRoutes } from "./http/interests.ts";
 import { registerPersonalityRoutes } from "./http/personality.ts";
 import { registerMetricRoutes } from "./http/metrics.ts";
 import { registerResearchRoutes } from "./http/research.ts";
+import { registerExpenseRoutes } from "./http/expenses.ts";
 import type { ReleaseReader } from "./research/public-releases.ts";
 import {
   hiddenCheckInput,
@@ -541,6 +542,7 @@ export function createApp(
   registerSystemRoutes(app, system);
   registerMemoryRoutes(app, store, system);
   registerGrowthRoutes(app, store);
+  registerExpenseRoutes(app, store, provider);
   app.use("/api", (_req, _res, next) =>
     next(new DomainError("接口不存在", 404)),
   );

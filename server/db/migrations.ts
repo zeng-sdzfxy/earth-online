@@ -292,6 +292,29 @@ CREATE TABLE action_evidence_links(user_id TEXT NOT NULL REFERENCES users(id),pr
         `CREATE TABLE task_growth_versions(user_id TEXT NOT NULL REFERENCES users(id),task_id TEXT NOT NULL REFERENCES tasks(id),version INTEGER NOT NULL CHECK(version>0),allocation_json TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(task_id,version));`,
       ),
   },
+  {
+    version: 26,
+    name: "personal expense records",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE expense_records(
+ id TEXT PRIMARY KEY,
+ user_id TEXT NOT NULL REFERENCES users(id),
+ request_key TEXT NOT NULL,
+ request_json TEXT NOT NULL,
+ amount_fen INTEGER NOT NULL CHECK(amount_fen > 0),
+ description TEXT NOT NULL,
+ local_date TEXT NOT NULL,
+ category_key TEXT CHECK(category_key IS NULL OR category_key IN ('food','clothing','housing','transport','utilities','daily_goods','education','entertainment','sports','healthcare','travel','gifts','other')),
+ classification_source TEXT NOT NULL CHECK(classification_source IN ('rule','manual','unclassified')),
+ revision INTEGER NOT NULL DEFAULT 1 CHECK(revision > 0),
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ UNIQUE(user_id,request_key)
+);
+CREATE INDEX idx_expense_records_user_date ON expense_records(user_id,local_date);
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

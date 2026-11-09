@@ -452,7 +452,7 @@ test("scan evidence, pending consent and permanent memory survive restart and en
     assert.equal(
       (await createBackup(f.path, bundle, "isolated-backup-password"))
         .schemaVersion,
-      25,
+      26,
     );
     const result = await restoreBackup(
         bundle,

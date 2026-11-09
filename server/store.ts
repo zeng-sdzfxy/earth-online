@@ -3,6 +3,7 @@ import { createActions } from "./tasks/actions.ts";
 import { createPersonalSchedules } from "./tasks/personal.ts";
 import { createBugTickets } from "./bug-tickets/service.ts";
 import { createCalendarReports } from "./calendar-reports/service.ts";
+import { createExpenses } from "./expenses/service.ts";
 import { createRandomEvents } from "./random-events/service.ts";
 import { createHiddenTasks } from "./hidden-tasks/service.ts";
 import { createInterest } from "./interests/service.ts";
@@ -132,6 +133,11 @@ export function createStore(
   const feedback = createFeedback(db, { requireUser: getUser, clock });
   const dataExport = createDataExport(db, { clock });
   const ledger = createLedger(db, { requireUser: getUser, clock, today });
+  const expenses = createExpenses(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+  });
   const balance = ledger.balance;
   const reports = createReports(db, { requireUser: getUser, clock, ledger });
   const achievements = createAchievements(db, { requireUser: getUser, clock });
@@ -235,6 +241,7 @@ export function createStore(
       clock,
       transaction,
     }),
+    expenses,
     randomEvents: createRandomEvents(db, {
       requireUser: getUser,
       clock,

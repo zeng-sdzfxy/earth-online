@@ -4,6 +4,7 @@ import type { User } from "../../src/shared.ts";
 // Fixed business-table allowlist. Auth/session/owner credentials are excluded.
 const tables = [
   "task_growth_versions",
+  "expense_records",
   "action_preferences",
   "action_proposals",
   "weekly_task_windows",

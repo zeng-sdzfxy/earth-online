@@ -54,6 +54,12 @@ test("reset preparation is read-only and confirmed reset clears all old data and
       kind: "manual",
       sensitive: false,
     });
+    f.store.expenses.create(f.user.id, {
+      requestKey: randomUUID(),
+      amountFen: 1000,
+      description: "旧消费",
+      localDate: "2026-10-25",
+    });
     const before = f.store.exportData(f.user.id);
     const p = f.reset.prepare(f.session, {
       password,

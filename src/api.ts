@@ -5,13 +5,21 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  method?: "GET" | "POST" | "PATCH" | "DELETE",
+): Promise<T> {
+  const requestMethod = method ?? (body === undefined ? "GET" : "POST");
   const response = await fetch(`/api${path}`, {
     credentials: "same-origin",
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
-    ...(body === undefined
+    ...(requestMethod === "GET" && body === undefined
       ? {}
-      : { method: "POST", body: JSON.stringify(body) }),
+      : {
+          method: requestMethod,
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
   });
   const result = await response.json();
   if (!response.ok)

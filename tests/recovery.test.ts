@@ -53,7 +53,7 @@ test("encrypted online WAL snapshot restores credentials, sessions, all history 
     const created = await createBackup(f.source, f.bundle, password, {
       auditFile: f.auditFile,
     });
-    assert.equal(created.schemaVersion, 25);
+    assert.equal(created.schemaVersion, 26);
     assert.equal(created.tables.users, 1);
     assert.equal(created.tables.ledger, 3);
     const raw = readFileSync(f.bundle, "utf8");
@@ -172,7 +172,7 @@ test("readiness is a read-only database probe with no user details", () => {
     const before = f.store.exportData(f.user.id).tables;
     assert.deepEqual(readiness(f.source), {
       status: "ready",
-      schemaVersion: 25,
+      schemaVersion: 26,
     });
     assert.deepEqual(f.store.exportData(f.user.id).tables, before);
     assert.throws(() => readiness(f.dir + "/missing.sqlite"));
@@ -225,7 +225,7 @@ test("M014 restored HTTP app supports the original login and session, exposes re
       );
       assert.deepEqual(await readyResponse.json(), {
         status: "ready",
-        schemaVersion: 25,
+        schemaVersion: 26,
       });
       assert.equal((await fetch(base + "/dashboard")).status, 401);
       const login = await fetch(base + "/auth/login", {
@@ -302,7 +302,7 @@ test("M014 management CLI encrypts, checks and restores with stdin passwords and
     );
     assert.equal(
       JSON.parse(await command(["inspect", f.bundle])).schemaVersion,
-      25,
+      26,
     );
     const result = JSON.parse(
       await command(["restore", f.bundle, f.dir + "/cli-restored"]),

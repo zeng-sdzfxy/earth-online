@@ -1,5 +1,13 @@
 # 数据库设计、约束与迁移
 
+## F064 个人支出 / schema v26
+
+迁移 v26 仅追加 `expense_records`，不改写既有表、游戏账本或能力评分。字段包含 `id`、`user_id`、`request_key`、`amount_fen`、`description`、`local_date`、可空 `category_key`、`category_source`（rule/manual/unclassified）、`revision` 和创建/更新时间。`amount_fen` 为正整数；类别受固定 key 检查约束；`(user_id,request_key)` 唯一，记录通过 `user_id` 外键归属用户，并按 `(user_id,local_date)` 建索引。
+
+个人 JSON 导出 allowlist 增加 `expense_records`；完整加密备份/恢复支持 v26 并要求该版本包含新表。账号重置沿用按 `user_id` 和外键拓扑发现待删用户数据，新测试确认记账记录随重置一并清除。金额和分类汇总都使用整数分，日期是账号本地日历日期；不通过账本或 `observations` 保存。
+
+正式 v25→v26 接入（2026-11-09）：启动前 SQLite backup 校验通过；迁移后旧 78 张表的行数与排序 SHA256 全部一致，`expense_records` 0 行，`schema_versions` 原 25 条历史保留并追加 v26，integrity `ok`、外键 0。记录：`artifacts/f064/formal-before-db.json`、`formal-after-db.json` 和 `formal-migration-server.log`。未向正式用户写入测试支出。
+
 ## P005 正式v25已接入（2026-11-04，待人工验收）
 
 正式入口 http://127.0.0.1:3000/#tasks ，原账号密码，刷新页面后使用多方向选择、AI建议与手动分配。已按授权先备份验证再v24→v25；原全部业务表逐行排序SHA256一致，账号凭证hash、余额/等级账本、任务/主线、评分及历史保持；完整性ok、外键0，新task_growth_versions表0行，没有回填或改写旧完成。实际stop→start核对已提交数据逐行一致，正式登录页/认证保护只读通过，无正式登录或测试业务写入。服务保留运行。

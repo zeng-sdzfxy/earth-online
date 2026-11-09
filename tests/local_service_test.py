@@ -30,7 +30,7 @@ assert not admin.is_managed_local_listener({**managed,'CommandLine':f'node --imp
 old_start={name:getattr(admin,name) for name in ('ROOT','DATA','DB','RUNTIME')}
 try:
  with tempfile.TemporaryDirectory() as temporary:
-  test_root=Path(temporary);test_data=test_root/'.data';test_data.mkdir();(test_root/'dist').mkdir();(test_root/'dist/index.html').write_text('fixture',encoding='utf8');(test_root/'server/db').mkdir(parents=True);(test_root/'server/db/migrations.ts').write_text('version: 25',encoding='utf8');(test_data/'earth-online.sqlite').write_bytes(b'fixture')
+  test_root=Path(temporary);test_data=test_root/'.data';test_data.mkdir();(test_root/'dist').mkdir();(test_root/'dist/index.html').write_text('fixture',encoding='utf8');(test_root/'server/db').mkdir(parents=True);(test_root/'server/db/migrations.ts').write_text('version: 26',encoding='utf8');(test_data/'earth-online.sqlite').write_bytes(b'fixture')
   admin.ROOT=test_root;admin.DATA=test_data;admin.DB=test_data/'earth-online.sqlite';admin.RUNTIME=test_data/'local-runtime.json'
   raced_listener={'ProcessId':60536,'ExecutablePath':r'D:\nodejs\node.exe','CommandLine':f'node --import tsx {test_root / "server/index.ts"} --local'}
   class LosingChild:
@@ -40,7 +40,7 @@ try:
     self.polls+=1
     return None if self.polls==1 else 1
   child=LosingChild()
-  with patch.object(admin,'snapshot',return_value={'schema':25}), patch.object(admin,'backup',return_value={'backup':'fixture.sqlite','verified':True}), patch.object(admin,'listener',side_effect=[None,raced_listener,raced_listener]), patch.object(admin,'get',return_value={'schemaVersion':25}), patch.object(admin.time,'sleep'), patch.object(admin.subprocess,'Popen',return_value=child):
+  with patch.object(admin,'snapshot',return_value={'schema':26}), patch.object(admin,'backup',return_value={'backup':'fixture.sqlite','verified':True}), patch.object(admin,'listener',side_effect=[None,raced_listener,raced_listener]), patch.object(admin,'get',return_value={'schemaVersion':26}), patch.object(admin.time,'sleep'), patch.object(admin.subprocess,'Popen',return_value=child):
    started=admin.start()
   recorded=json.loads(admin.RUNTIME.read_text(encoding='utf8'))
   assert started['alreadyRunning'] and started['pid']==60536,started
@@ -53,7 +53,7 @@ try:
  with tempfile.TemporaryDirectory() as temporary:
   admin.RUNTIME=Path(temporary)/'local-runtime.json'
   admin.RUNTIME.write_text(json.dumps({'pid':8220}),encoding='utf8')
-  with patch.object(admin,'listener',side_effect=[managed,managed,managed,None]), patch.object(admin,'get',return_value={'schemaVersion':25}), patch.object(admin,'backup',return_value={'verified':True}), patch.object(admin.subprocess,'run') as stop_process:
+  with patch.object(admin,'listener',side_effect=[managed,managed,managed,None]), patch.object(admin,'get',return_value={'schemaVersion':26}), patch.object(admin,'backup',return_value={'verified':True}), patch.object(admin.subprocess,'run') as stop_process:
    stopped=admin.stop()
   assert stopped=={'stopped':True,'pid':60536},stopped
   assert 'Stop-Process -Id 60536' in stop_process.call_args.args[0][-1]
