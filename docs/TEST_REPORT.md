@@ -2,7 +2,7 @@
 
 ## 2026-11-09 本机服务启动/停止回归
 
-`D:\python3.11\python.exe tests/local_service_test.py` 通过，覆盖端口查询失败 fail-closed、并发启动 PID 归属、过期 runtime PID、错误项目路径/非 `--local` 进程拒绝及既有隔离备份恢复；`py_compile` 和 `git diff --check` 通过。真实服务进程 PID 60536 命令行与项目入口匹配、`/api/ready` 为 schema 25；修复后停止返回 `stopped: true`，停止前的 SQLite 备份 verified=true，3000 端口已释放、ready 请求不可达。业务库 schema/业务记录未写入。桌面快捷方式本轮没有重新启动服务来做 UI 点击验收，待本人下次使用确认。
+`D:\python3.11\python.exe tests/local_service_test.py` 通过，覆盖无监听正常返回、netstat 精确端口/PID 解析、查询失败 fail-closed、并发启动 PID 归属、过期 runtime PID、错误项目路径/非 `--local` 进程拒绝及既有隔离备份恢复；`py_compile` 和 `git diff --check` 通过。真实服务进程 PID 60536 命令行与项目入口匹配、`/api/ready` 为 schema 25；修复后停止返回 `stopped: true`，停止前的 SQLite 备份 verified=true，3000 端口已释放、ready 请求不可达。随后在无监听状态下再次运行 `stop`，实际返回 `stopped: true, alreadyStopped: true`。业务库 schema/业务记录未写入。桌面快捷方式本轮没有重新启动服务来做 UI 点击验收，待本人下次使用确认。
 
 ## P007 雾蓝指挥中心（2026-11-06，待人工验收）
 

@@ -2,7 +2,7 @@
 
 ## 2026-11-09 本机服务停止失败修复（待人工验收）
 
-用户双击桌面关闭快捷方式后收到 `Process identity mismatch`。核查发现登记 PID 8220 已退出，3000 端口的 PID 60536 命令行确为 `node --import tsx D:\地球online\server\index.ts --local`，`/api/ready` 为 schema 25；启动竞态可能读到另一个服务实例的 ready 响应并登记失败子进程 PID。另有端口查询错误被当成无监听的 fail-open 行为。现已修复：查询失败明确报错；启动要求 listener PID 与子进程一致，竞态时仅接管已核验的项目实例；停止验证项目入口、本地模式、schema，并在备份前后复核同一 PID。隔离运维回归通过。正式 PID 60536 已由修复命令停止，停止前备份 `earth-online-1794200786748868400.sqlite` 的验证标记为 true，3000 端口无监听，数据库 schema 25 与业务记录未改写。桌面快捷方式待本人下次使用验收。
+用户双击桌面关闭快捷方式后收到 `Process identity mismatch`。核查发现登记 PID 8220 已退出，3000 端口的 PID 60536 命令行确为 `node --import tsx D:\地球online\server\index.ts --local`，`/api/ready` 为 schema 25；启动竞态可能读到另一个服务实例的 ready 响应并登记失败子进程 PID。随后又发现无监听时 `Get-NetTCPConnection` 把空结果抛成CIM错误，导致“已经停止”仍报失败。现已修复：端口用 `netstat` 确认，无监听返回 `alreadyStopped`；查询失败/多 PID 则明确拒绝；启动要求 listener PID 与子进程一致，竞态时仅接管已核验的项目实例；停止验证项目入口、本地模式、schema，并在备份前后复核同一 PID。隔离运维回归通过。正式 PID 60536 已由修复命令停止，停止前备份 `earth-online-1794200786748868400.sqlite` 的验证标记为 true，3000 端口无监听；停止状态下再次执行返回 `alreadyStopped: true`。数据库 schema 25 与业务记录未改写。桌面快捷方式待本人下次使用验收。
 
 ## P007 雾蓝指挥中心（2026-11-06，待人工验收）
 

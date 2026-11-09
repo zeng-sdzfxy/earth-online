@@ -4,6 +4,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 root=Path.cwd();spec=importlib.util.spec_from_file_location('local_service',root/'scripts/local_service.py');admin=importlib.util.module_from_spec(spec);spec.loader.exec_module(admin)
+assert admin.listener_pids_from_netstat('')==[]
+netstat_rows='''  TCP    127.0.0.1:3000         0.0.0.0:0              LISTENING       60536
+  TCP    127.0.0.1:3000         127.0.0.1:54146        ESTABLISHED     38040
+  TCP    127.0.0.1:3001         0.0.0.0:0              LISTENING       70000'''
+assert admin.listener_pids_from_netstat(netstat_rows)==[60536]
+assert admin.listener_pids_from_netstat(netstat_rows+'\n  TCP    [::1]:3000         [::]:0              LISTENING       60536')==[60536]
+assert admin.listener_pids_from_netstat(netstat_rows+'\n  TCP    0.0.0.0:3000         0.0.0.0:0              LISTENING       70000')==[60536,70000]
 with patch.object(admin.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout='',stderr='')):
  assert admin.listener() is None
 with patch.object(admin.subprocess,'run',return_value=SimpleNamespace(returncode=2,stdout='',stderr='Access denied')):
@@ -11,6 +18,9 @@ with patch.object(admin.subprocess,'run',return_value=SimpleNamespace(returncode
  except RuntimeError as error:assert 'Access denied' in str(error)
  else:raise AssertionError('Listener inspection errors must not be treated as a stopped service')
 managed={'ProcessId':60536,'ExecutablePath':r'D:\nodejs\node.exe','CommandLine':f'node --import tsx {admin.ROOT / "server/index.ts"} --local'}
+with patch.object(admin.subprocess,'run',side_effect=[SimpleNamespace(returncode=0,stdout=netstat_rows,stderr=''),SimpleNamespace(returncode=0,stdout=json.dumps(managed),stderr='')]) as process_query:
+ assert admin.listener()==managed
+ assert len(process_query.call_args_list)==2
 assert admin.is_managed_local_listener(managed)
 assert admin.listener_pid_matches(managed,60536)
 assert not admin.listener_pid_matches(managed,8220)
@@ -59,5 +69,5 @@ try:admin.restore(saved['backup'],directory/'restored')
 except FileExistsError:pass
 else:raise AssertionError('Existing restore target must be refused')
 assert admin.snapshot(source)==before
-result={'status':'passed','checks':['listener inspection errors fail closed','startup race records the actual ready listener PID','stale runtime PID reconciles only for the exact local service','foreign or non-local processes are refused','online backup and restore preserve isolated source digests'],'isolated':True}
+result={'status':'passed','checks':['no listener on port 3000 returns stopped','netstat identifies only TCP listeners on exact port','listener inspection errors fail closed','startup race records the actual ready listener PID','stale runtime PID reconciles only for the exact local service','foreign or non-local processes are refused','online backup and restore preserve isolated source digests'],'isolated':True}
 (root/'artifacts/personal-release/maintenance-test.json').write_text(json.dumps(result,indent=2),encoding='utf8');print(json.dumps(result))

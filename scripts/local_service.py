@@ -29,13 +29,32 @@ def backup(source=DB):
  return report
 def get(path):
  with urllib.request.urlopen('http://127.0.0.1:3000/api/'+path,timeout=3) as r:return json.load(r)
+def listener_pids_from_netstat(output):
+ pids=set()
+ for line in output.splitlines():
+  fields=line.split()
+  if len(fields)<5 or fields[0].casefold()!='tcp' or fields[3].casefold()!='listening':continue
+  port=fields[1].rsplit(':',1)[-1]
+  if port.isdecimal() and int(port)==3000 and fields[-1].isdecimal():pids.add(int(fields[-1]))
+ return sorted(pids)
+def listener_pids():
+ r=subprocess.run(['netstat','-ano','-p','tcp'],capture_output=True,text=True,encoding='utf-8',errors='replace',check=False)
+ if r.returncode!=0:raise RuntimeError('Unable to inspect listener on port 3000: '+(r.stderr.strip() or 'netstat failed'))
+ return listener_pids_from_netstat(r.stdout)
 def listener():
- command="$ErrorActionPreference='Stop'; [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); try{$p=Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction Stop | Select-Object -First 1; if($p){Get-CimInstance Win32_Process -Filter ('ProcessId='+$p.OwningProcess) -ErrorAction Stop | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress}}catch{[Console]::Error.WriteLine($_.Exception.Message);exit 2}"
+ pids=listener_pids()
+ if not pids:return None
+ if len(pids)!=1:raise RuntimeError('Multiple processes listen on port 3000: '+','.join(map(str,pids)))
+ pid=pids[0]
+ command=f"[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $p=Get-CimInstance Win32_Process -Filter ('ProcessId={pid}') -ErrorAction SilentlyContinue; if($p){{$p | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress}}"
  r=subprocess.run(['powershell','-NoProfile','-Command',command],capture_output=True,text=True,encoding="utf-8",check=False)
- if r.returncode!=0:raise RuntimeError('Unable to inspect listener on port 3000: '+(r.stderr.strip() or 'PowerShell failed'))
- if not r.stdout.strip():return None
- try:return json.loads(r.stdout)
+ if r.returncode!=0 or not r.stdout.strip():
+  if pid not in listener_pids():return None
+  raise RuntimeError('Unable to inspect owner of listener on port 3000: '+(r.stderr.strip() or 'process metadata unavailable'))
+ try:process=json.loads(r.stdout)
  except json.JSONDecodeError as exc:raise RuntimeError('Listener inspection returned invalid process data') from exc
+ if not listener_pid_matches(process,pid):raise RuntimeError('Listener PID changed during inspection')
+ return process
 def is_managed_local_listener(p):
  if not isinstance(p,dict):return False
  executable=Path(str(p.get('ExecutablePath') or '')).name.casefold()

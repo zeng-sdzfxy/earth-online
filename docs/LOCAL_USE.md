@@ -2,9 +2,9 @@
 
 ## 2026-11-09 启停 PID 校验修复
 
-桌面“地球 Online 服务关闭”快捷方式调用 `python scripts/local_service.py stop`。已修复两类误判：启动只在本次子进程实际占有 3000 端口且 `/api/ready` schema 正确后登记 PID；若端口查询失败则明确报错，不再把错误当作服务已停止。停止时即使运行登记 PID 过期，也只会在 `node.exe`、项目入口路径、`--local`、schema 25 均匹配并在备份前后复核同一 PID 后停止。停止前仍自动备份并验证。
+桌面“地球 Online 服务关闭”快捷方式调用 `python scripts/local_service.py stop`。启动只在本次子进程实际占有 3000 端口且 `/api/ready` schema 正确后登记 PID；端口检查使用 `netstat`，确实没有监听时 `stop` 正常返回 `alreadyStopped`，检查命令失败或 PID 有歧义时明确报错。停止时即使运行登记 PID 过期，也只会在 `node.exe`、项目入口路径、`--local`、schema 25 均匹配并在备份前后复核同一 PID 后停止。停止前仍自动备份并验证。
 
-2026-11-09 实际核实原登记 PID 8220 已退出，PID 60536 是本项目 schema 25 服务；修复后通过停止命令创建并验证备份，再关闭该 PID。当前 3000 端口无监听，未修改业务数据。桌面关闭快捷方式仍待本人下次实际使用验收。
+2026-11-09 实际核实原登记 PID 8220 已退出，PID 60536 是本项目 schema 25 服务；修复后通过停止命令创建并验证备份，再关闭该 PID。之后又修复服务已停时 `Get-NetTCPConnection` 对空结果抛CIM错误的问题；当前无监听时实际 `stop` 返回 `alreadyStopped: true`。未修改业务数据。桌面关闭快捷方式仍待本人下次实际使用验收。
 
 ## 2026-11-06 雾蓝指挥中心
 
