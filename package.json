@@ -7,6 +7,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "preview:system-lab": "tsx scripts/system-lab.ts",
+    "build:system-lab": "tsx scripts/system-lab.ts --build",
     "dev": "tsx server/index.ts",
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts --production",

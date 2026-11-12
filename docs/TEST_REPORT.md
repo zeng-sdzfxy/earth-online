@@ -1,5 +1,14 @@
 # 测试报告与证据
 
+## 2026-11-12 · P008 小说系统视觉实验室（待人工验收）
+
+- `node --import tsx --test tests/*.test.ts`：439/439 通过，新增 6 项状态测试；记录 `artifacts/system-lab/business-tests.log`。
+- `npx tsc --noEmit`、全项目现有 Prettier 检查、独立 `npm run build:system-lab` 通过；独立构建输出 artifacts，不覆盖正式 dist。主块约270 kB、角色懒加载块约648 kB，后者仍有默认500 kB体积提示，模型741 kB。
+- `python tests/system_lab_browser.py`：18组通过；三套×三页×1440/1280/390/360px共36项布局无横向溢出，另检查入口四尺寸。普通文字自动采样最低7.57:1；页面异常、意外控制台错误、外站/正式API请求为0。记录 `artifacts/system-lab/browser-result.json`、`browser-final.log`。
+- 覆盖0/未评估、真实能力/练习/EXP独立、任务详情/跨级/撤销、安排与行动、跨风格状态、演出跳过重播不发奖、Esc/Tab、恢复取消/确认、360px跳过按钮、WebGL不可用与上下文丢失降级。
+- 实际WebGL绘制计数检查静态停止、完整运行、模拟隐藏后台停止并恢复；音效默认关闭、减少动画默认静态。未完成独立低端硬件性能和完整无障碍审计，不代签本人审美验收。
+- 早期键盘焦点与分隔符对比度失败已修复；首轮构建与 `first-*` 截图是过程记录。当前截图、人工步骤与来源详见 [P008](P008_SYSTEM_LAB.md)。
+
 ## F064 个人支出记账（2026-11-09，待人工验收）
 
 - 定向业务/HTTP/迁移/恢复/重置测试 36/36 通过；全量 `npm test` 433/433 通过，结果记录 `artifacts/f064/full-test-final.log`。
