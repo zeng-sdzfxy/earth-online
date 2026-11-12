@@ -13,7 +13,7 @@ const config = {
     host: "127.0.0.1",
     port: 3192,
     strictPort: true,
-    fs: { allow: [root, resolve("node_modules")] },
+    fs: { allow: [root, resolve("node_modules"), resolve("src/ui")] },
   },
   build: {
     outDir: resolve("artifacts/system-lab/build"),

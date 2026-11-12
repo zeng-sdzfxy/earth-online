@@ -1,3 +1,4 @@
+import DestinyPortrait from "../ui/DestinyPortrait.tsx";
 import { PersonalOverview } from "./PersonalOverview.tsx";
 import SystemDialogue from "./SystemDialogue.tsx";
 import { HostOverview } from "./HostOverview.tsx";
@@ -241,6 +242,7 @@ export default function SystemConsole({
             profile={state?.profile ?? null}
             section="abilities"
           />
+          <DestinyPortrait />
           <div className="command-stats">
             <section className="panel">
               <span>今日完成</span>

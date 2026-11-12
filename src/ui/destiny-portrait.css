@@ -1,0 +1,135 @@
+.destiny-portrait {
+  position: relative;
+  isolation: isolate;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 30px 15px;
+  color: #f0ce8a;
+  background: radial-gradient(ellipse, #9e79c81c, transparent 65%);
+}
+.destiny-disc {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border: 1px solid #f0ce8a66;
+  border-radius: 50%;
+  z-index: -1;
+  top: 30px;
+  box-shadow:
+    0 0 0 13px #f0ce8a05,
+    0 0 0 14px #f0ce8a22,
+    0 0 0 42px #f0ce8a03,
+    0 0 0 43px #f0ce8a12;
+}
+.destiny-disc i {
+  position: absolute;
+  inset: 27px;
+  border: 1px dashed #f0ce8a66;
+  border-radius: 50%;
+}
+.destiny-disc i + i {
+  inset: 40px;
+  border: 1px solid #f0ce8a55;
+  border-radius: 16%;
+  transform: rotate(45deg);
+}
+.destiny-disc > span {
+  position: absolute;
+  inset: 12px;
+  text-align: center;
+  font:
+    11px "SimSun",
+    serif;
+  letter-spacing: 7px;
+}
+.destiny-portrait-art {
+  height: 230px;
+  width: 185px;
+  display: grid;
+  place-items: center;
+  margin: 25px 0 45px;
+}
+.destiny-portrait-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 1px solid #f0ce8a55;
+  border-radius: 70px 70px 5px 5px;
+  background: #14192e;
+}
+.destiny-seal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  text-align: center;
+  font:
+    58px "STZhongsong",
+    "SimSun",
+    serif;
+  text-shadow: 0 0 30px #f0ce8a33;
+}
+.destiny-seal small {
+  grid-column: 1/-1;
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: 5px;
+  margin-top: 17px;
+}
+.destiny-photo-controls {
+  display: flex;
+  gap: 12px;
+}
+.destiny-photo-controls label,
+.destiny-photo-controls button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #82724f;
+  color: #f0ce8a;
+  background: #1c2034;
+  padding: 9px 16px;
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+  cursor: pointer;
+  min-height: 40px;
+}
+.destiny-photo-controls input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.destiny-photo-controls label:focus-within {
+  outline: 2px solid #f0ce8a;
+  outline-offset: 3px;
+}
+.destiny-portrait > p {
+  font-size: 11px !important;
+  line-height: 1.8;
+  text-align: center;
+  max-width: 320px;
+  color: #bab8d0;
+  margin: 15px 0 0 !important;
+}
+@media (max-width: 500px) {
+  .destiny-disc {
+    width: 260px;
+    height: 260px;
+  }
+  .destiny-portrait {
+    min-height: 380px;
+  }
+  .destiny-portrait-art {
+    height: 210px;
+    margin-bottom: 35px;
+  }
+}

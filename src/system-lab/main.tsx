@@ -1,3 +1,4 @@
+import DestinyPortrait from "../ui/DestinyPortrait.tsx";
 import {
   StrictMode,
   Suspense,
@@ -230,6 +231,7 @@ function App() {
   const titleFocus = useRef<HTMLHeadingElement>(null);
   const values = stats(demo),
     variant = THEMES[theme];
+  const Scene = theme === "c" ? DestinyPortrait : CharacterScene;
   const ability = demo.abilities.find((a) => a.key === selected)!;
   const completed = demo.tasks.filter(
     (t) => t.group === "week" && t.done,
@@ -459,7 +461,7 @@ function App() {
           <div className="portal-visual">
             <div className="portal-orbit" aria-hidden="true" />
             <div className="portal-scene">
-              <CharacterScene
+              <Scene
                 theme={theme}
                 effects={effects}
                 region="chest"
@@ -670,7 +672,7 @@ function App() {
                     </div>
                     <div className="scene-crosshair" aria-hidden="true" />
                     <div className="main-character">
-                      <CharacterScene
+                      <Scene
                         theme={theme}
                         effects={effects}
                         region={ability.region}

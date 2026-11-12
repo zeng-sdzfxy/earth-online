@@ -52,7 +52,7 @@ with sync_playwright() as p:
         page.goto(BASE + "?theme=" + theme)
         page.wait_for_load_state("networkidle")
         expect(page.locator(".lab")).to_have_attribute("data-effects", "static")
-        page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
+        if theme != "c": page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
         for width in [1440,1280,390,360]:
             page.set_viewport_size({"width":width,"height":1080 if width>700 else 844})
             assert not overflow(page),(theme,width,"portal")
@@ -61,13 +61,13 @@ with sync_playwright() as p:
         checks.append(f"{theme}: portal, model ready, reduced motion, four widths")
         page.set_viewport_size({"width":1440,"height":1080})
         page.get_by_role("button",name="进入系统",exact=True).click()
-        page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
+        if theme != "c": page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
         for width in [1440,1280,390,360]:
             page.set_viewport_size({"width":width,"height":1080 if width>700 else 844})
             for title,key in [("指挥中心","dashboard"),("任务系统","tasks"),("演出控制台","effects")]:
                 nav(page,title)
                 if key=="dashboard":
-                    page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
+                    if theme != "c": page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
                 assert not overflow(page),(theme,width,key)
                 audit=page.evaluate(AUDIT)
                 contrast.append({"theme":theme,"width":width,"page":key,**audit})
@@ -156,6 +156,7 @@ with sync_playwright() as p:
     checks.append("WebGL unavailable: 2D fallback and ability interaction")
     # Run an animated scene and simulate a live WebGL context loss.
     page.set_viewport_size({"width":1440,"height":1080})
+    page.locator(".theme-choice").first.click()
     nav(page,"指挥中心")
     page.locator('[data-renderer="ready"]').wait_for(timeout=30000)
     page.wait_for_timeout(600)
