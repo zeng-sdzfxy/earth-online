@@ -67,7 +67,7 @@ test("tickets are LV1 read only before creation and create leaves all other priv
     assert.equal(d.status, "open");
     assert.deepEqual(d.fields, fields());
     assert.equal(d.versions.length, 1);
-    assert.equal(d.versions[0].schemaVersion, 26);
+    assert.equal(d.versions[0].schemaVersion, 27);
     const after = f.store.exportData(f.user.id).tables;
     for (const name in before)
       if (!name.startsWith("bug_ticket"))
@@ -495,7 +495,7 @@ test("v21 upgrade and encrypted restore retain original password, frozen version
   oldDb.close();
   const old = createStore(oldPath);
   try {
-    assert.equal(old.readiness().schemaVersion, 26);
+    assert.equal(old.readiness().schemaVersion, 27);
     assert.equal(old.bugTickets.list("old").tickets.length, 0);
     const c = new DatabaseSync(oldPath);
     assert.equal(

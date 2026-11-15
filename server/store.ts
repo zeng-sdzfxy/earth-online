@@ -4,6 +4,7 @@ import { createPersonalSchedules } from "./tasks/personal.ts";
 import { createBugTickets } from "./bug-tickets/service.ts";
 import { createCalendarReports } from "./calendar-reports/service.ts";
 import { createExpenses } from "./expenses/service.ts";
+import { createProfile } from "./profile/service.ts";
 import { createRandomEvents } from "./random-events/service.ts";
 import { createHiddenTasks } from "./hidden-tasks/service.ts";
 import { createInterest } from "./interests/service.ts";
@@ -228,6 +229,11 @@ export function createStore(
     observe: observations.actionAssessment,
   });
   const store = {
+    profile: createProfile(db, {
+      requireUser: getUser,
+      rename: identity.rename,
+      transaction,
+    }),
     growth: createTaskGrowth(db, { requireUser: getUser, clock, transaction }),
     actions,
     personal,

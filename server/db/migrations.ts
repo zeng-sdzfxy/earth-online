@@ -315,6 +315,14 @@ CREATE TABLE expense_records(
 CREATE INDEX idx_expense_records_user_date ON expense_records(user_id,local_date);
 `),
   },
+  {
+    version: 27,
+    name: "persistent personal profile",
+    up: (db) =>
+      db.exec(
+        `CREATE TABLE user_profiles(user_id TEXT PRIMARY KEY REFERENCES users(id),bio TEXT NOT NULL DEFAULT '',avatar TEXT,revision INTEGER NOT NULL CHECK(revision>0));`,
+      ),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

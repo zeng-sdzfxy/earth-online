@@ -19,7 +19,7 @@ export function RewardsPage({
   return (
     <>
       {sectionTitle(
-        "认真成长，也好好奖励自己。",
+        "奖励商店",
         "用行动积累系统币，为自己兑换一点生活的甜。实物与活动由你自行兑现。",
         <button className="primary" onClick={() => setModal("reward")}>
           <Plus size={17} /> 添加奖励
@@ -34,18 +34,12 @@ export function RewardsPage({
             <small> COINS</small>
           </strong>
         </div>
-        <p>
-          奖励不是终点，
-          <br />
-          是下一次出发的能量。
-        </p>
       </div>
       <div className="reward-grid">
         {data.rewards.map((reward, i) => (
           <article className="panel reward-card" key={reward.id}>
             <div className={`reward-art art-${i % 3}`}>
               <Gift size={42} />
-              <span>FOR YOURSELF</span>
             </div>
             <h3>{reward.title}</h3>
             <div>

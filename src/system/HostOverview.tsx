@@ -35,12 +35,12 @@ export function HostOverview({
         <div className="panel-heading">
           <h2>
             <Sparkles size={18} />
-            生命本源扫描舱
+            角色档案
           </h2>
           <span className="tag">HOST / ONLINE</span>
         </div>
         <Suspense
-          fallback={<div className="human-loading">正在构建全息投影…</div>}
+          fallback={<div className="human-loading">正在加载个人档案…</div>}
         >
           <Hologram
             region={current.region}

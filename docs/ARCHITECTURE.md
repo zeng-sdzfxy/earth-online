@@ -1,5 +1,11 @@
 # 系统架构与五年以上演进
 
+## P009 工作台与个人主页（2026-11-15）
+
+P009引入profile服务/私有HTTP路由、profile前端会话与主页/角色首页/菜单组件；identity提供rename，profile拥有简介、头像、revision与资料事务，既有账本/任务/AI不依赖profile。头像使用sharp限制输入像素、解码校验、规范化WebP并去元数据，存在SQLite而非公共静态目录。布局与组件样式在profile/workspace.css，保留天命主题。正式接入待本次迁移授权。
+
+详见 [P009实现与验收](P009_WORKSPACE_PROFILE.md)。
+
 ## F064 个人支出隔离边界（2026-11-09）
 
 `src/expenses` 与 `server/expenses` 负责真实消费明细，独立于游戏 `ledger`、游戏币余额和 `attributes/observations`。前端以元展示，服务端以整数分写入按用户隔离的 `expense_records`。本地规则只在类别唯一明确时自动归类；可选 AI 操作须针对单笔记录确认，模型只收到描述和类别选项，建议二次确认后再由普通更新接口落库。导出、备份、恢复校验和账号重置均纳入新表。

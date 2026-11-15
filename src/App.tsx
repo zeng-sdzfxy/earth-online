@@ -1,3 +1,7 @@
+import ProfilePage from "./profile/ProfilePage.tsx";
+import { ProfileSession, ProfileAvatar } from "./profile/session.tsx";
+import { ProfileMenu } from "./profile/ProfileMenu.tsx";
+import "./profile/workspace.css";
 import { WeeklyActionsPanel } from "./personal/WeeklyActionsPanel.tsx";
 import { PersonalSchedulePanel } from "./personal/PersonalSchedulePanel.tsx";
 import { RandomEventsPage } from "./random-events/RandomEventsPage.tsx";
@@ -84,10 +88,17 @@ const CORE_PAGES = [
   "rewards",
   "random-events",
 ] as const;
-type Page = (typeof NAV)[number]["key"] | "system" | "feedback" | "settings";
+type Page =
+  (typeof NAV)[number]["key"] | "system" | "feedback" | "settings" | "profile";
 type ModalKind = "reward" | "assessment" | null;
 const validPage = (hash: string): Page =>
-  [...NAV.map((n) => n.key), "system", "feedback", "settings"].includes(hash)
+  [
+    ...NAV.map((n) => n.key),
+    "system",
+    "feedback",
+    "settings",
+    "profile",
+  ].includes(hash)
     ? (hash as Page)
     : "dashboard";
 
@@ -107,6 +118,7 @@ export default function App() {
     mutate,
   } = useWorkspace();
   const [page, setPage] = useState<Page>(validPage(location.hash.slice(1)));
+  const [profileEdit, setProfileEdit] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [taskView, setTaskView] = useState<"week" | "personal" | "action">(
     "week",
@@ -205,7 +217,10 @@ export default function App() {
     );
   const { stats, user } = data;
   const lockedFeature =
-    page !== "expenses" && data.features[page] && !data.features[page].unlocked
+    page !== "profile" &&
+    page !== "expenses" &&
+    data.features[page] &&
+    !data.features[page].unlocked
       ? data.features[page]
       : null;
   const dateLabel = new Intl.DateTimeFormat("zh-CN", {
@@ -228,8 +243,7 @@ export default function App() {
   ) => (
     <div className="page-heading">
       <div>
-        <div className="eyebrow">YOUR GROWTH SPACE</div>
-        <h1>{title}</h1>
+        <h1>{NAV.find((n) => n.key === page)?.label ?? title}</h1>
         <p>{description}</p>
       </div>
       {action}
@@ -259,374 +273,425 @@ export default function App() {
     },
   };
   return (
-    <div className="app-shell">
-      {mobileOpen && (
-        <div className="sidebar-scrim" onClick={() => setMobileOpen(false)} />
-      )}
-      <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
-        <Brand />
-        <div className="workspace-label">
-          <i /> 个人成长空间 <span>01</span>
-        </div>
-        <div className="nav-caption">日常空间</div>
-        <nav aria-label="核心功能">
-          {CORE_PAGES.map((key) => NAV.find((n) => n.key === key)!).map(
-            (item) => (
-              <button
-                key={item.key}
-                className={
-                  page === item.key ||
-                  (item.key === "dashboard" && page === "system")
-                    ? "active"
-                    : ""
-                }
-                aria-current={
-                  page === item.key ||
-                  (item.key === "dashboard" && page === "system")
-                    ? "page"
-                    : undefined
-                }
-                onClick={() => navigate(item.key)}
-              >
-                <item.icon size={19} />
-                <span>{item.label}</span>
-                {(
-                  data.features as Record<
-                    string,
-                    { unlocked: boolean; requiredLevel: number }
-                  >
-                )[item.key] &&
-                  !(
-                    data.features as Record<
-                      string,
-                      { unlocked: boolean; requiredLevel: number }
-                    >
-                  )[item.key].unlocked && (
-                    <small className="nav-seal">
-                      <LockKeyhole size={11} />
-                      LV.
-                      {
-                        (
-                          data.features as Record<
-                            string,
-                            { unlocked: boolean; requiredLevel: number }
-                          >
-                        )[item.key].requiredLevel
-                      }
-                    </small>
-                  )}
-                {item.key === "tasks" && pendingTasks.length > 0 && (
-                  <b>{pendingTasks.length}</b>
-                )}
-              </button>
-            ),
-          )}
-        </nav>
-        <details
-          className="more-navigation"
-          open={
-            page !== "system" &&
-            !CORE_PAGES.some((key) => key === page) &&
-            page !== "settings" &&
-            page !== "feedback"
-          }
-        >
-          <summary>
-            <MoreHorizontal size={19} />
-            更多功能
-          </summary>
-          <nav aria-label="更多功能">
-            {NAV.filter(
-              (item) => !CORE_PAGES.some((key) => key === item.key),
-            ).map((item) => (
-              <button
-                key={item.key}
-                className={page === item.key ? "active" : ""}
-                aria-current={page === item.key ? "page" : undefined}
-                onClick={() => navigate(item.key)}
-              >
-                <item.icon size={17} />
-                <span>{item.label}</span>
-                {item.key === "research" && <ResearchNoticeBadge />}
-                {(
-                  data.features as Record<
-                    string,
-                    { unlocked: boolean; requiredLevel: number }
-                  >
-                )[item.key] &&
-                  !(
-                    data.features as Record<
-                      string,
-                      { unlocked: boolean; requiredLevel: number }
-                    >
-                  )[item.key].unlocked && (
-                    <small className="nav-seal">
-                      LV.
-                      {
-                        (
-                          data.features as Record<
-                            string,
-                            { unlocked: boolean; requiredLevel: number }
-                          >
-                        )[item.key].requiredLevel
-                      }
-                    </small>
-                  )}
-              </button>
-            ))}
-          </nav>
-        </details>
-        <div className="sidebar-bottom">
-          <div className="system-card">
-            <Sparkles size={18} />
-            <div>
-              <strong>成长辅助系统</strong>
-              <small>按自己的节奏成长</small>
-            </div>
-            <span className="live-dot" />
+    <ProfileSession userId={user.id} key={user.id}>
+      <div className="app-shell">
+        {mobileOpen && (
+          <div className="sidebar-scrim" onClick={() => setMobileOpen(false)} />
+        )}
+        <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+          <Brand />
+          <div className="workspace-label">
+            <i /> 个人成长空间 <span>01</span>
           </div>
-          <button
-            className={page === "feedback" ? "footer-nav active" : "footer-nav"}
-            onClick={() => navigate("feedback")}
-          >
-            <MessageSquare size={17} /> 建议与反馈
-          </button>
-          <button
-            className={page === "settings" ? "footer-nav active" : "footer-nav"}
-            onClick={() => navigate("settings")}
-          >
-            <Settings size={17} /> 系统设置
-          </button>
-          <div className="sidebar-user">
-            <div className="avatar">{user.nickname.slice(0, 1)}</div>
-            <div>
-              <strong>{user.nickname}</strong>
-              <small>LV.{stats.level} · 新的可能正在发生</small>
-            </div>
-          </div>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div>
-            <button
-              className="icon-button mobile-menu"
-              aria-label="打开导航"
-              onClick={() => setMobileOpen(true)}
-            >
-              <Menu />
-            </button>
-            <span className="breadcrumb">
-              成长空间 <ChevronRight size={13} />{" "}
-              <strong>
-                {NAV.find((n) => n.key === page)?.label ??
-                  (page === "system"
-                    ? "指挥中心"
-                    : page === "feedback"
-                      ? "建议与反馈"
-                      : "系统设置")}
-              </strong>
-            </span>
-          </div>
-          <div className="topbar-right">
-            <span className="today-date">{dateLabel}</span>
-            <span className="coin-balance">
-              <Coins size={16} /> {stats.coins} <small>系统币</small>
-            </span>
-            <div className="avatar mini">{user.nickname.slice(0, 1)}</div>
-          </div>
-        </header>
-        <main>
-          {lockedFeature && (
-            <section className="panel sealed-feature">
-              <LockKeyhole size={48} />
-              <div className="eyebrow">SYSTEM CAPABILITY / SEALED</div>
-              <h1>功能封印中</h1>
-              <p>
-                完成系统任务，提升至{" "}
-                <strong>LV.{lockedFeature.requiredLevel}</strong> 后解锁。
-              </p>
-              <span>
-                当前 LV.{stats.level} · {stats.levelExp}/{stats.nextLevelExp}{" "}
-                EXP
-              </span>
-              <button className="primary" onClick={() => navigate("tasks")}>
-                <Zap size={17} /> 查看系统任务
-              </button>
-            </section>
-          )}
-          {page === "tasks" && (
-            <>
-              {sectionTitle(
-                "任务系统",
-                "先选一件想做的事。完成后，再来领取奖励。",
-              )}
-              <div
-                className="task-view-tabs"
-                role="tablist"
-                aria-label="任务分类"
-              >
-                {(
-                  [
-                    ["week", "本周任务"],
-                    ["personal", "个人安排"],
-                    ["action", "登记行动"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    role="tab"
-                    id={`tab-${key}`}
-                    aria-controls={`task-${key}`}
-                    aria-selected={taskView === key}
-                    onClick={() => setTaskView(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div
-                hidden={taskView === "personal"}
-                id={taskView === "action" ? "task-action" : "task-week"}
-                role="tabpanel"
-                aria-labelledby={`tab-${taskView === "action" ? "action" : "week"}`}
-              >
-                {data.features["weekly-actions"] && (
-                  <WeeklyActionsPanel
-                    data={data}
-                    onChanged={refresh}
-                    view={taskView === "action" ? "action" : "week"}
-                  />
-                )}
-                <details
-                  className="legacy-task-section"
-                  hidden={taskView !== "week"}
+          <div className="nav-caption">日常空间</div>
+          <nav aria-label="核心功能">
+            {CORE_PAGES.map((key) => NAV.find((n) => n.key === key)!).map(
+              (item) => (
+                <button
+                  key={item.key}
+                  className={
+                    page === item.key ||
+                    (item.key === "dashboard" && page === "system")
+                      ? "active"
+                      : ""
+                  }
+                  aria-current={
+                    page === item.key ||
+                    (item.key === "dashboard" && page === "system")
+                      ? "page"
+                      : undefined
+                  }
+                  onClick={() => navigate(item.key)}
                 >
-                  <summary>旧日任务与系统发布记录</summary>
-                  <SystemConsole data={data} mode="tasks" onRefresh={refresh} />
-                </details>
-              </div>
-              <div
-                hidden={taskView !== "personal"}
-                id="task-personal"
-                role="tabpanel"
-                aria-labelledby="tab-personal"
-              >
-                {data.features["personal-schedules"] && (
-                  <PersonalSchedulePanel data={data} onChanged={refresh} />
-                )}
-              </div>
-            </>
-          )}
-          {(page === "dashboard" || page === "system" || page === "goals") && (
-            <SystemConsole
-              data={data}
-              mode={page === "system" ? "dashboard" : page}
-              initialSection={page === "system" ? "system" : "overview"}
-              onRefresh={refresh}
-            />
-          )}
-          {page === "growth" && !lockedFeature && (
-            <GrowthPage {...pageProps} refresh={refresh} />
-          )}
-          {page === "skills" && !lockedFeature && (
-            <SkillsPage {...pageProps} refresh={refresh} />
-          )}
-          {page === "careers" && !lockedFeature && (
-            <CareersPage {...pageProps} />
-          )}
-          {page === "achievements" && !lockedFeature && (
-            <AchievementsPage {...pageProps} />
-          )}
-          {page === "rewards" && !lockedFeature && (
-            <RewardsPage {...pageProps} />
-          )}
-          {page === "reports" && !lockedFeature && (
-            <ReportsPage {...pageProps} />
-          )}
-          {page === "feedback" && <FeedbackPage {...pageProps} />}
-          {page === "decision" && !lockedFeature && <DecisionPage />}
-          {page === "research" && <ResearchPage />}
-          {page === "expenses" && <ExpensePage timezone={user.timezone} />}
-          {page === "random-events" &&
-            (data.features["random-events"] ? (
-              <RandomEventsPage
-                timezone={user.timezone}
-                onChanged={() => void refresh()}
-              />
-            ) : (
-              <section className="panel">
-                <h1>随机事件暂未启用</h1>
-                <p>请更新本地服务后重试。</p>
-              </section>
-            ))}
-          {page === "hidden-tasks" &&
-            (data.features["hidden-tasks"] ? (
-              <HiddenTasksPage
-                timezone={user.timezone}
-                onChanged={() => void refresh()}
-              />
-            ) : (
-              <section className="panel">
-                <h1>隐藏任务暂未启用</h1>
-                <p>请更新本地服务后重试。</p>
-              </section>
-            ))}
-          {page === "directions" && (
-            <DirectionPanel
-              skillStamp={data.skills
-                .map((s) => `${s.key}:${s.name}:${s.level}`)
-                .join("|")}
-              dateTime={(at) =>
-                new Date(at).toLocaleString("zh-CN", {
-                  timeZone: user.timezone,
-                  hour12: false,
-                })
-              }
-              onChanged={() => {}}
-            />
-          )}
-          {page === "interests" && <InterestsPage timezone={user.timezone} />}
-          {page === "personality" && (
-            <PersonalityPage timezone={user.timezone} />
-          )}
-          {page === "settings" && <SettingsPage {...pageProps} />}
-          <footer className="main-footer">
-            <span>
-              <Globe2 size={13} /> EARTH ONLINE
-            </span>
-            <span>按照自己的节奏，成为想成为的人。</span>
-            <span>v0.1.0</span>
-          </footer>
-        </main>
-      </div>
-      {toast && (
-        <div
-          className={`toast ${toast.error ? "error" : ""}`}
-          role={toast.error ? "alert" : "status"}
-        >
-          {toast.error ? <CircleHelp size={19} /> : <CheckCircle2 size={19} />}
-          <span>{toast.text}</span>
-          <button
-            className="icon-button"
-            aria-label="关闭提示"
-            onClick={() => setToast(null)}
+                  <item.icon size={19} />
+                  <span>{item.label}</span>
+                  {(
+                    data.features as Record<
+                      string,
+                      { unlocked: boolean; requiredLevel: number }
+                    >
+                  )[item.key] &&
+                    !(
+                      data.features as Record<
+                        string,
+                        { unlocked: boolean; requiredLevel: number }
+                      >
+                    )[item.key].unlocked && (
+                      <small className="nav-seal">
+                        <LockKeyhole size={11} />
+                        LV.
+                        {
+                          (
+                            data.features as Record<
+                              string,
+                              { unlocked: boolean; requiredLevel: number }
+                            >
+                          )[item.key].requiredLevel
+                        }
+                      </small>
+                    )}
+                  {item.key === "tasks" && pendingTasks.length > 0 && (
+                    <b>{pendingTasks.length}</b>
+                  )}
+                </button>
+              ),
+            )}
+          </nav>
+          <details
+            className="more-navigation"
+            open={
+              page !== "system" &&
+              !CORE_PAGES.some((key) => key === page) &&
+              page !== "settings" &&
+              page !== "feedback"
+            }
           >
-            <X size={16} />
-          </button>
+            <summary>
+              <MoreHorizontal size={19} />
+              更多功能
+            </summary>
+            <nav aria-label="更多功能">
+              {NAV.filter(
+                (item) => !CORE_PAGES.some((key) => key === item.key),
+              ).map((item) => (
+                <div key={item.key}>
+                  {(item.key === "goals" || item.key === "decision") && (
+                    <div className="nav-group-label">
+                      {item.key === "goals" ? "角色成长" : "日常工具"}
+                    </div>
+                  )}
+                  <button
+                    key={item.key}
+                    className={page === item.key ? "active" : ""}
+                    aria-current={page === item.key ? "page" : undefined}
+                    onClick={() => navigate(item.key)}
+                  >
+                    <item.icon size={17} />
+                    <span>{item.label}</span>
+                    {item.key === "research" && <ResearchNoticeBadge />}
+                    {(
+                      data.features as Record<
+                        string,
+                        { unlocked: boolean; requiredLevel: number }
+                      >
+                    )[item.key] &&
+                      !(
+                        data.features as Record<
+                          string,
+                          { unlocked: boolean; requiredLevel: number }
+                        >
+                      )[item.key].unlocked && (
+                        <small className="nav-seal">
+                          LV.
+                          {
+                            (
+                              data.features as Record<
+                                string,
+                                { unlocked: boolean; requiredLevel: number }
+                              >
+                            )[item.key].requiredLevel
+                          }
+                        </small>
+                      )}
+                  </button>
+                </div>
+              ))}
+            </nav>
+          </details>
+          <div className="sidebar-bottom">
+            <div className="system-card">
+              <Sparkles size={18} />
+              <div>
+                <strong>成长辅助系统</strong>
+                <small>按自己的节奏成长</small>
+              </div>
+              <span className="live-dot" />
+            </div>
+            <button
+              className={
+                page === "feedback" ? "footer-nav active" : "footer-nav"
+              }
+              onClick={() => navigate("feedback")}
+            >
+              <MessageSquare size={17} /> 建议与反馈
+            </button>
+            <button
+              className={
+                page === "settings" ? "footer-nav active" : "footer-nav"
+              }
+              onClick={() => navigate("settings")}
+            >
+              <Settings size={17} /> 系统设置
+            </button>
+            <button
+              className="sidebar-user"
+              onClick={() => navigate("profile")}
+              aria-label="查看个人主页"
+            >
+              <ProfileAvatar nickname={user.nickname} />
+              <div>
+                <strong>{user.nickname}</strong>
+                <small>LV.{stats.level}</small>
+              </div>
+            </button>
+          </div>
+        </aside>
+        <div className="main-shell">
+          <header className="topbar">
+            <div>
+              <button
+                className="icon-button mobile-menu"
+                aria-label="打开导航"
+                onClick={() => setMobileOpen(true)}
+              >
+                <Menu />
+              </button>
+              <span className="breadcrumb">
+                成长空间 <ChevronRight size={13} />{" "}
+                <strong>
+                  {NAV.find((n) => n.key === page)?.label ??
+                    (page === "system"
+                      ? "指挥中心"
+                      : page === "feedback"
+                        ? "建议与反馈"
+                        : page === "profile"
+                          ? "个人主页"
+                          : "系统设置")}
+                </strong>
+              </span>
+            </div>
+            <div className="topbar-right">
+              <span className="today-date">{dateLabel}</span>
+              <span className="coin-balance">
+                <Coins size={16} /> {stats.coins} <small>系统币</small>
+              </span>
+              <ProfileMenu
+                nickname={user.nickname}
+                onProfile={() => navigate("profile")}
+                onEdit={() => {
+                  setProfileEdit((v) => v + 1);
+                  navigate("profile");
+                }}
+                onSettings={() => navigate("settings")}
+                onLogout={() =>
+                  void api("/auth/logout", {})
+                    .then(() => load())
+                    .catch((e) =>
+                      setToast({ text: (e as Error).message, error: true }),
+                    )
+                }
+              />
+            </div>
+          </header>
+          <main data-page={page}>
+            {page === "profile" && (
+              <ProfilePage
+                data={data}
+                onChanged={load}
+                editRequested={profileEdit}
+              />
+            )}
+            {lockedFeature && (
+              <section className="panel sealed-feature">
+                <LockKeyhole size={48} />
+                <div className="eyebrow">SYSTEM CAPABILITY / SEALED</div>
+                <h1>功能封印中</h1>
+                <p>
+                  完成系统任务，提升至{" "}
+                  <strong>LV.{lockedFeature.requiredLevel}</strong> 后解锁。
+                </p>
+                <span>
+                  当前 LV.{stats.level} · {stats.levelExp}/{stats.nextLevelExp}{" "}
+                  EXP
+                </span>
+                <button className="primary" onClick={() => navigate("tasks")}>
+                  <Zap size={17} /> 查看系统任务
+                </button>
+              </section>
+            )}
+            {page === "tasks" && (
+              <>
+                {sectionTitle(
+                  "任务系统",
+                  "先选一件想做的事。完成后，再来领取奖励。",
+                )}
+                <div
+                  className="task-view-tabs"
+                  role="tablist"
+                  aria-label="任务分类"
+                >
+                  {(
+                    [
+                      ["week", "本周任务"],
+                      ["personal", "个人安排"],
+                      ["action", "登记行动"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      role="tab"
+                      id={`tab-${key}`}
+                      aria-controls={`task-${key}`}
+                      aria-selected={taskView === key}
+                      onClick={() => setTaskView(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  hidden={taskView === "personal"}
+                  id={taskView === "action" ? "task-action" : "task-week"}
+                  role="tabpanel"
+                  aria-labelledby={`tab-${taskView === "action" ? "action" : "week"}`}
+                >
+                  {data.features["weekly-actions"] && (
+                    <WeeklyActionsPanel
+                      data={data}
+                      onChanged={refresh}
+                      view={taskView === "action" ? "action" : "week"}
+                    />
+                  )}
+                  <details
+                    className="legacy-task-section"
+                    hidden={taskView !== "week"}
+                  >
+                    <summary>旧日任务与系统发布记录</summary>
+                    <SystemConsole
+                      data={data}
+                      mode="tasks"
+                      onRefresh={refresh}
+                    />
+                  </details>
+                </div>
+                <div
+                  hidden={taskView !== "personal"}
+                  id="task-personal"
+                  role="tabpanel"
+                  aria-labelledby="tab-personal"
+                >
+                  {data.features["personal-schedules"] && (
+                    <PersonalSchedulePanel data={data} onChanged={refresh} />
+                  )}
+                </div>
+              </>
+            )}
+            {(page === "dashboard" ||
+              page === "system" ||
+              page === "goals") && (
+              <SystemConsole
+                data={data}
+                mode={page === "system" ? "dashboard" : page}
+                initialSection={page === "system" ? "system" : "overview"}
+                onRefresh={refresh}
+              />
+            )}
+            {page === "growth" && !lockedFeature && (
+              <GrowthPage {...pageProps} refresh={refresh} />
+            )}
+            {page === "skills" && !lockedFeature && (
+              <SkillsPage {...pageProps} refresh={refresh} />
+            )}
+            {page === "careers" && !lockedFeature && (
+              <CareersPage {...pageProps} />
+            )}
+            {page === "achievements" && !lockedFeature && (
+              <AchievementsPage {...pageProps} />
+            )}
+            {page === "rewards" && !lockedFeature && (
+              <RewardsPage {...pageProps} />
+            )}
+            {page === "reports" && !lockedFeature && (
+              <ReportsPage {...pageProps} />
+            )}
+            {page === "feedback" && <FeedbackPage {...pageProps} />}
+            {page === "decision" && !lockedFeature && <DecisionPage />}
+            {page === "research" && <ResearchPage />}
+            {page === "expenses" && <ExpensePage timezone={user.timezone} />}
+            {page === "random-events" &&
+              (data.features["random-events"] ? (
+                <RandomEventsPage
+                  timezone={user.timezone}
+                  onChanged={() => void refresh()}
+                />
+              ) : (
+                <section className="panel">
+                  <h1>随机事件暂未启用</h1>
+                  <p>请更新本地服务后重试。</p>
+                </section>
+              ))}
+            {page === "hidden-tasks" &&
+              (data.features["hidden-tasks"] ? (
+                <HiddenTasksPage
+                  timezone={user.timezone}
+                  onChanged={() => void refresh()}
+                />
+              ) : (
+                <section className="panel">
+                  <h1>隐藏任务暂未启用</h1>
+                  <p>请更新本地服务后重试。</p>
+                </section>
+              ))}
+            {page === "directions" && (
+              <DirectionPanel
+                skillStamp={data.skills
+                  .map((s) => `${s.key}:${s.name}:${s.level}`)
+                  .join("|")}
+                dateTime={(at) =>
+                  new Date(at).toLocaleString("zh-CN", {
+                    timeZone: user.timezone,
+                    hour12: false,
+                  })
+                }
+                onChanged={() => {}}
+              />
+            )}
+            {page === "interests" && <InterestsPage timezone={user.timezone} />}
+            {page === "personality" && (
+              <PersonalityPage timezone={user.timezone} />
+            )}
+            {page === "settings" && <SettingsPage {...pageProps} />}
+            <footer className="main-footer">
+              <span>
+                <Globe2 size={13} /> EARTH ONLINE
+              </span>
+              <span>按照自己的节奏，成为想成为的人。</span>
+              <span>v0.1.0</span>
+            </footer>
+          </main>
         </div>
-      )}
-      {modal && (
-        <WorkspaceModal
-          data={data}
-          modal={modal}
-          busy={busy}
-          closeModal={closeModal}
-          submitModal={submitModal}
-          assessment={assessment}
-          setAssessment={setAssessment}
-        />
-      )}
-    </div>
+        {toast && (
+          <div
+            className={`toast ${toast.error ? "error" : ""}`}
+            role={toast.error ? "alert" : "status"}
+          >
+            {toast.error ? (
+              <CircleHelp size={19} />
+            ) : (
+              <CheckCircle2 size={19} />
+            )}
+            <span>{toast.text}</span>
+            <button
+              className="icon-button"
+              aria-label="关闭提示"
+              onClick={() => setToast(null)}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {modal && (
+          <WorkspaceModal
+            data={data}
+            modal={modal}
+            busy={busy}
+            closeModal={closeModal}
+            submitModal={submitModal}
+            assessment={assessment}
+            setAssessment={setAssessment}
+          />
+        )}
+      </div>
+    </ProfileSession>
   );
 }

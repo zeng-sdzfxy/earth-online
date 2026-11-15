@@ -3,6 +3,7 @@ import { registerPersonalityRoutes } from "./http/personality.ts";
 import { registerMetricRoutes } from "./http/metrics.ts";
 import { registerResearchRoutes } from "./http/research.ts";
 import { registerExpenseRoutes } from "./http/expenses.ts";
+import { registerProfileRoutes } from "./http/profile.ts";
 import type { ReleaseReader } from "./research/public-releases.ts";
 import {
   hiddenCheckInput,
@@ -197,6 +198,15 @@ export function createApp(
     },
     express.json({ limit: "1mb" }),
   );
+  app.use(
+    "/api/profile/avatar",
+    (req, _res, next) => {
+      if (!store.sessionUser(tokenFrom(req)))
+        return next(new DomainError("请先登录", 401));
+      next();
+    },
+    express.json({ limit: "12mb" }),
+  );
   app.use(express.json({ limit: "128kb" }));
   const attempts = new Map<string, { count: number; expires: number }>();
   app.use(["/api/auth/login", "/api/auth/setup"], (req, _res, next) => {
@@ -298,6 +308,7 @@ export function createApp(
     res.json({ ok: true });
   });
   registerAccountResetRoutes(app, store, options);
+  registerProfileRoutes(app, store);
   registerMetricRoutes(app, store);
   registerPersonalityRoutes(app, store);
   registerInterestsRoutes(app, store);

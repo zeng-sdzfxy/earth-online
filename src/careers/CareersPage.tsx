@@ -293,25 +293,28 @@ export function CareersPage({ data, sectionTitle, dateTime }: PageProps) {
                   />
                   <small>仅依据关联技能的自评，不代表职业胜任或资质。</small>
                 </div>
-                <ul className="career-requirements">
-                  {route.requirements.map((req) => (
-                    <li key={req.key}>
-                      <strong>{req.name}</strong>
-                      <span>
-                        {req.skillName
-                          ? `${req.skillName} · 自评 ${req.actualLevel} / 5，目标 ≥ ${req.level}`
-                          : "待关联技能"}
-                      </span>
-                      <small>
-                        {req.met
-                          ? "学习自评已达标"
-                          : req.skillName
-                            ? "继续学习与练习"
-                            : "请明确选择对应技能，不自动猜测"}
-                      </small>
-                    </li>
-                  ))}
-                </ul>
+                <details className="career-condition-details">
+                  <summary>查看路线条件与当前差距</summary>
+                  <ul className="career-requirements">
+                    {route.requirements.map((req) => (
+                      <li key={req.key}>
+                        <strong>{req.name}</strong>
+                        <span>
+                          {req.skillName
+                            ? `${req.skillName} · 自评 ${req.actualLevel} / 5，目标 ≥ ${req.level}`
+                            : "待关联技能"}
+                        </span>
+                        <small>
+                          {req.met
+                            ? "学习自评已达标"
+                            : req.skillName
+                              ? "继续学习与练习"
+                              : "请明确选择对应技能，不自动猜测"}
+                        </small>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
                 <details>
                   <summary>探索行动建议</summary>
                   <ul>

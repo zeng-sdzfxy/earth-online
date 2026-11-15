@@ -52,9 +52,18 @@ export function ReportsPage({
         ))}
       </div>
       <Report data={data} period={period} onCreate={() => navigate("system")} />
-      <GrowthReportPanel />
-      <ToolPanel />
-      <WeaknessPanel approve={mutate} />
+      <details className="panel settings-group">
+        <summary>AI成长分析（需授权）</summary>
+        <GrowthReportPanel />
+      </details>
+      <details className="panel settings-group">
+        <summary>系统工具与授权记录</summary>
+        <ToolPanel />
+      </details>
+      <details className="panel settings-group">
+        <summary>弱点分析与改进建议</summary>
+        <WeaknessPanel approve={mutate} />
+      </details>
     </>
   );
 }

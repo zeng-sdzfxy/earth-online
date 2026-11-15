@@ -53,10 +53,10 @@ for (const version of [1, 2, 3, 4, 5])
       const before = snapshot(db);
       const result = migrateDatabase(db);
       assert.equal(result.from, version);
-      assert.equal(result.to, 26);
+      assert.equal(result.to, 27);
       assert.deepEqual(
         result.applied,
-        Array.from({ length: 26 - version }, (_, i) => version + i + 1),
+        Array.from({ length: 27 - version }, (_, i) => version + i + 1),
       );
       const after = snapshot(db);
       const originalTask = before.rows.tasks[0] as Record<string, unknown>;
@@ -131,7 +131,7 @@ test("a later migration failure rolls back all pending schema, rows and version 
       migrateDatabase(db).applied,
       [
         2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
-        22, 23, 24, 25, 26,
+        22, 23, 24, 25, 26, 27,
       ],
     );
   } finally {
@@ -193,43 +193,13 @@ test("inspection is read-only and reports whether an existing database needs upg
     const before = snapshot(db);
     assert.deepEqual(inspectMigrationState(db), {
       current: 3,
-      latest: 26,
+      latest: 27,
       pending: [
         4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-        23, 24, 25, 26,
+        23, 24, 25, 26, 27,
       ],
     });
     assert.deepEqual(snapshot(db), before);
-  } finally {
-    db.close();
-  }
-});
-
-test("v25 to v26 adds only the expense table and preserves every v25 row", () => {
-  const db = oldDatabase(5);
-  try {
-    runMigrations(db, migrations.slice(0, 25));
-    const before = snapshot(db);
-    const result = migrateDatabase(db);
-    assert.deepEqual(result, { from: 25, to: 26, applied: [26] });
-    const after = snapshot(db);
-    for (const [name, rows] of Object.entries(before.rows)) {
-      if (name === "schema_versions") {
-        assert.deepEqual(
-          (after.rows[name] as unknown[]).slice(0, -1),
-          rows,
-          "previous migration records changed during v26",
-        );
-        assert.equal((after.rows[name] as unknown[]).length, rows.length + 1);
-      } else
-        assert.deepEqual(after.rows[name], rows, `${name} changed during v26`);
-    }
-    assert.deepEqual(after.rows.expense_records, []);
-    assert.equal(
-      db.prepare("PRAGMA integrity_check").get()?.integrity_check,
-      "ok",
-    );
-    assert.equal(db.prepare("PRAGMA foreign_key_check").all().length, 0);
   } finally {
     db.close();
   }
@@ -267,7 +237,7 @@ test("failed bootstrap leaves no partial tables or version history", () => {
       migrateDatabase(db).applied,
       [
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-        21, 22, 23, 24, 25, 26,
+        21, 22, 23, 24, 25, 26, 27,
       ],
     );
   } finally {
@@ -370,7 +340,7 @@ test("normal startup saves the exact old database before applying pending migrat
     assert.match(output, /Saved pre-migration database backup/);
     const copies = readdirSync(directory).filter(
       (name) =>
-        name.startsWith("legacy.sqlite.before-v26-") &&
+        name.startsWith("legacy.sqlite.before-v27-") &&
         name.endsWith(".sqlite"),
     );
     assert.equal(copies.length, 1);
@@ -383,8 +353,8 @@ test("normal startup saves the exact old database before applying pending migrat
       saved.close();
     }
     assert.deepEqual(inspectMigrationState(db), {
-      current: 26,
-      latest: 26,
+      current: 27,
+      latest: 27,
       pending: [],
     });
     assert.equal(
@@ -397,6 +367,36 @@ test("normal startup saves the exact old database before applying pending migrat
       child.kill();
       await exited;
     }
+    db.close();
+  }
+});
+
+test("v25 to v26 adds only the expense table and preserves every v25 row", () => {
+  const db = oldDatabase(5);
+  try {
+    runMigrations(db, migrations.slice(0, 25));
+    const before = snapshot(db);
+    const result = runMigrations(db, migrations.slice(0, 26));
+    assert.deepEqual(result, { from: 25, to: 26, applied: [26] });
+    const after = snapshot(db);
+    for (const [name, rows] of Object.entries(before.rows)) {
+      if (name === "schema_versions") {
+        assert.deepEqual(
+          (after.rows[name] as unknown[]).slice(0, -1),
+          rows,
+          "previous migration records changed during v26",
+        );
+        assert.equal((after.rows[name] as unknown[]).length, rows.length + 1);
+      } else
+        assert.deepEqual(after.rows[name], rows, `${name} changed during v26`);
+    }
+    assert.deepEqual(after.rows.expense_records, []);
+    assert.equal(
+      db.prepare("PRAGMA integrity_check").get()?.integrity_check,
+      "ok",
+    );
+    assert.equal(db.prepare("PRAGMA foreign_key_check").all().length, 0);
+  } finally {
     db.close();
   }
 });

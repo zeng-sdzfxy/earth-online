@@ -37,6 +37,10 @@ export function createIdentity(db: DatabaseSync, dependencies: Dependencies) {
   const digest = (token: string) =>
     createHash("sha256").update(token).digest("hex");
   return {
+    rename(id: string, nickname: string) {
+      getUser(id);
+      db.prepare("UPDATE users SET nickname=? WHERE id=?").run(nickname, id);
+    },
     initialized,
     getUser,
     createUser(input: Registration): User {

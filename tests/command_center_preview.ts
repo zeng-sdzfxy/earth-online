@@ -8,7 +8,8 @@ import { z } from "zod";
 import { createStore } from "../server/store.ts";
 import { createApp } from "../server/app.ts";
 const regression = process.argv.includes("--regression");
-const port = regression ? 3185 : 3184;
+const port = Number(process.env.PREVIEW_PORT ?? (regression ? 3185 : 3184));
+const dist = resolve(process.env.PREVIEW_DIST ?? "dist");
 const dir = `artifacts/command-center/preview-${randomUUID()}`;
 mkdirSync(dir, { recursive: true });
 let now = new Date("2026-11-04T04:00:00Z");
@@ -178,16 +179,16 @@ app.get("/", (_req, res) =>
   res
     .type("html")
     .send(
-      readFileSync(resolve("dist/index.html"), "utf8").replace(
+      readFileSync(resolve(dist, "index.html"), "utf8").replace(
         "<body>",
         '<body><div style="position:fixed;bottom:6px;right:10px;z-index:9999;padding:5px 9px;background:#e3f0e8;color:#285d4f;border:1px solid #91b6a6;font:11px sans-serif;pointer-events:none">隔离预览 · 示例账号，不读取正式数据</div>',
       ),
     ),
 );
-app.use(express.static(resolve("dist")));
-app.get("/{*path}", (_req, res) => res.sendFile(resolve("dist/index.html")));
+app.use(express.static(dist));
+app.get("/{*path}", (_req, res) => res.sendFile(resolve(dist, "index.html")));
 writeFileSync(
-  `artifacts/command-center/${regression ? "regression-runtime" : "runtime"}.json`,
+  `artifacts/command-center/${port}-runtime.json`,
   JSON.stringify(
     { pid: process.pid, dir, url: `http://127.0.0.1:${port}/#dashboard` },
     null,
@@ -195,7 +196,9 @@ writeFileSync(
   ),
 );
 const server = app.listen(port, "127.0.0.1", () =>
-  console.log(`Green interface isolated http://127.0.0.1:3184/#tasks; ${dir}`),
+  console.log(
+    `Green interface isolated http://127.0.0.1:${port}/#dashboard; ${dir}`,
+  ),
 );
 process.on("SIGTERM", () =>
   server.close(() => {

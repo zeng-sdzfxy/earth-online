@@ -1,5 +1,4 @@
-import DestinyPortrait from "../ui/DestinyPortrait.tsx";
-import { PersonalOverview } from "./PersonalOverview.tsx";
+import CharacterHome from "../profile/CharacterHome.tsx";
 import SystemDialogue from "./SystemDialogue.tsx";
 import { HostOverview } from "./HostOverview.tsx";
 import {
@@ -203,11 +202,6 @@ export default function SystemConsole({
   if (mode === "dashboard")
     return (
       <div className="system-space command-dashboard">
-        <PersonalOverview
-          data={data}
-          profile={state?.profile ?? null}
-          section="identity"
-        />
         <div className="center-tabs" role="tablist" aria-label="指挥中心分区">
           {(
             [
@@ -237,80 +231,13 @@ export default function SystemConsole({
           aria-labelledby="center-tab-overview"
           className="center-overview"
         >
-          <PersonalOverview
+          <CharacterHome
             data={data}
             profile={state?.profile ?? null}
-            section="abilities"
+            busy={!!busy}
+            onTask={(id, done) => void taskAction(id, done)}
           />
-          <DestinyPortrait />
-          <div className="command-stats">
-            <section className="panel">
-              <span>今日完成</span>
-              <strong>
-                {data.stats.todayCompleted}
-                <small> 项</small>
-              </strong>
-            </section>
-            <section className="panel">
-              <span>累计完成</span>
-              <strong>
-                {data.stats.totalCompleted}
-                <small> 项</small>
-              </strong>
-            </section>
-            <section className="panel">
-              <span>持续行动</span>
-              <strong>
-                {data.stats.streak}
-                <small> 天</small>
-              </strong>
-            </section>
-          </div>
-          {error && (
-            <p className="system-error" role="alert">
-              {error}
-            </p>
-          )}
-          <section className="panel system-quest-panel">
-            <div className="panel-heading">
-              <h2>
-                <Zap size={18} /> 今日行动清单
-              </h2>
-              <a href="#tasks">全部任务</a>
-            </div>
-            {data.tasks.length ? (
-              data.tasks.map((task) => (
-                <div
-                  className={`task-row ${task.completed ? "is-complete" : ""}`}
-                  key={task.id}
-                >
-                  <button
-                    className="task-check"
-                    disabled={!!busy}
-                    aria-label={`${task.completed ? "撤销" : "完成"}：${task.title}`}
-                    onClick={() => void taskAction(task.id, task.completed)}
-                  >
-                    {task.completed && <Check size={17} />}
-                  </button>
-                  <div className="task-text">
-                    <strong>{task.title}</strong>
-                    <span>
-                      {task.minutes
-                        ? `约 ${task.minutes} 分钟`
-                        : "按自己的节奏完成"}
-                    </span>
-                  </div>
-                  <div className="task-reward">+{task.exp} EXP</div>
-                </div>
-              ))
-            ) : (
-              <p className="system-quest-empty">
-                {profile?.routeStatus === "approved"
-                  ? "今日还没有任务，前往任务日志请求系统发布。"
-                  : "完成初始化后，这里会展示系统发布的今日行动。"}
-              </p>
-            )}
-          </section>
+          {error && <p role="alert">{error}</p>}
         </div>
         <div
           hidden={centerSection !== "system"}
@@ -683,11 +610,11 @@ export default function SystemConsole({
             {!embedded && (
               <section className="panel host-preview">
                 <div className="panel-heading">
-                  <h2>宿主扫描舱</h2>
+                  <h2>个人成长档案</h2>
                   <span className="tag">等待初始评估</span>
                 </div>
                 <Suspense
-                  fallback={<div className="human-loading">加载全息人体…</div>}
+                  fallback={<div className="human-loading">加载个人档案…</div>}
                 >
                   <Hologram />
                 </Suspense>
@@ -973,43 +900,48 @@ export default function SystemConsole({
                 </div>
               </section>
             )}
-            {mode === "tasks" && !data.features["weekly-actions"] && (
+            {mode === "tasks" && (
               <section className="panel system-quest-panel">
                 <div className="panel-heading">
                   <h2>
-                    <Zap size={18} /> 今日系统任务
+                    <Zap size={18} />{" "}
+                    {data.features["weekly-actions"]
+                      ? "旧日任务记录"
+                      : "今日系统任务"}
                   </h2>
                   <span className="tag">每日 08:00 / {data.user.timezone}</span>
                 </div>
-                <div className="quest-buttons">
-                  <button
-                    className="primary"
-                    disabled={!!busy || profile?.routeStatus !== "approved"}
-                    onClick={() =>
-                      void call("/system/quests", {}, "系统发布今日任务")
-                    }
-                  >
-                    <Sparkles size={16} />
-                    系统，发布今日任务
-                  </button>
-                  <button
-                    className="secondary"
-                    disabled={!!busy || profile?.routeStatus !== "approved"}
-                    onClick={() => {
-                      const reason = window.prompt(
-                        "告诉系统你今天的变化，例如身体不舒服、时间减少或任务太难。",
-                      );
-                      if (reason?.trim())
-                        void call(
-                          "/system/quests/adjust",
-                          { reason },
-                          "系统调整未完成任务",
+                {!data.features["weekly-actions"] && (
+                  <div className="quest-buttons">
+                    <button
+                      className="primary"
+                      disabled={!!busy || profile?.routeStatus !== "approved"}
+                      onClick={() =>
+                        void call("/system/quests", {}, "系统发布今日任务")
+                      }
+                    >
+                      <Sparkles size={16} />
+                      系统，发布今日任务
+                    </button>
+                    <button
+                      className="secondary"
+                      disabled={!!busy || profile?.routeStatus !== "approved"}
+                      onClick={() => {
+                        const reason = window.prompt(
+                          "告诉系统你今天的变化，例如身体不舒服、时间减少或任务太难。",
                         );
-                    }}
-                  >
-                    请求调整任务
-                  </button>
-                </div>
+                        if (reason?.trim())
+                          void call(
+                            "/system/quests/adjust",
+                            { reason },
+                            "系统调整未完成任务",
+                          );
+                      }}
+                    >
+                      请求调整任务
+                    </button>
+                  </div>
+                )}
                 {data.tasks.length ? (
                   data.tasks.map((task) => (
                     <div

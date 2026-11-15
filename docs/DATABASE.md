@@ -1,5 +1,11 @@
 # 数据库设计、约束与迁移
 
+## P009 工作台与个人主页（2026-11-15）
+
+P009待接入schema27：仅追加user_profiles(user_id PK/FK users,bio TEXT,avatar TEXT nullable标准化WebP base64,revision INTEGER>0)。初始不回填；昵称仍由identity拥有的users字段保存，资料与昵称同事务。头像随数据库加密备份/独立恢复，JSON导出纳入user_profiles，账号重置沿原所有者表事务清理。v26→v27隔离验证旧表保全通过；正式迁移被审批拦截，尚未执行。
+
+详见 [P009实现与验收](P009_WORKSPACE_PROFILE.md)。
+
 ## F064 个人支出 / schema v26
 
 迁移 v26 仅追加 `expense_records`，不改写既有表、游戏账本或能力评分。字段包含 `id`、`user_id`、`request_key`、`amount_fen`、`description`、`local_date`、可空 `category_key`、`category_source`（rule/manual/unclassified）、`revision` 和创建/更新时间。`amount_fen` 为正整数；类别受固定 key 检查约束；`(user_id,request_key)` 唯一，记录通过 `user_id` 外键归属用户，并按 `(user_id,local_date)` 建索引。

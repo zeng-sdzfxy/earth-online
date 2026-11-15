@@ -136,7 +136,7 @@ export function HiddenTasksPage({
       <div className="page-heading">
         <div>
           <div className="eyebrow">HIDDEN TASKS / 有依据的发现</div>
-          <h1>行动留下线索，下一步由你决定。</h1>
+          <h1>隐藏任务</h1>
           <p>
             默认关闭。只检查本人授权的完成记录，不后台监听。发现和接受不发奖，完成才结算。
           </p>
@@ -145,7 +145,8 @@ export function HiddenTasksPage({
           返回今日任务 →
         </a>
       </div>
-      <section className="panel">
+      <details className="panel settings-group">
+        <summary>发现规则与数据使用说明</summary>
         <h2>先看规则，再决定是否授权</h2>
         <p>
           这不是人生首次或能力判断，只表示窗口内有一项对应属性的任务已完成。三项v1规则每项最多发现一次，拒绝后不反复出现；本模块任务不触发新候选。
@@ -170,7 +171,7 @@ export function HiddenTasksPage({
         <p className="muted">
           不读取聊天、记忆、性格、兴趣或能力，不调用模型。来源记录与本人决定会保留，关闭不会删除历史或取消已接受任务。
         </p>
-      </section>
+      </details>
       {!state && !error && <p role="status">正在读取隐藏任务资料…</p>}
       {error && !pending && (
         <div className="hidden-task-error" role="alert">
@@ -194,97 +195,100 @@ export function HiddenTasksPage({
         </div>
       )}
       {config && state && (
-        <form className="panel hidden-task-settings" onSubmit={configure}>
-          <h2>我的记录授权</h2>
-          <label className="hidden-task-check">
-            <input
-              aria-label="启用隐藏任务发现"
-              type="checkbox"
-              checked={config.enabled}
-              onChange={(e) =>
-                edit((c) => ({ ...c, enabled: e.target.checked }))
-              }
-            />
-            <span>启用隐藏任务发现（保存后生效）</span>
-          </label>
-          <fieldset disabled={busy}>
-            <legend>允许检查的规则</legend>
-            {state.rules.map((r) => (
-              <label className="hidden-task-check" key={r.key}>
-                <input
-                  type="checkbox"
-                  aria-label={"允许" + r.name}
-                  checked={config.ruleKeys.includes(r.key)}
+        <details className="panel settings-group">
+          <summary>记录授权与发现设置</summary>
+          <form className="panel hidden-task-settings" onSubmit={configure}>
+            <h2>我的记录授权</h2>
+            <label className="hidden-task-check">
+              <input
+                aria-label="启用隐藏任务发现"
+                type="checkbox"
+                checked={config.enabled}
+                onChange={(e) =>
+                  edit((c) => ({ ...c, enabled: e.target.checked }))
+                }
+              />
+              <span>启用隐藏任务发现（保存后生效）</span>
+            </label>
+            <fieldset disabled={busy}>
+              <legend>允许检查的规则</legend>
+              {state.rules.map((r) => (
+                <label className="hidden-task-check" key={r.key}>
+                  <input
+                    type="checkbox"
+                    aria-label={"允许" + r.name}
+                    checked={config.ruleKeys.includes(r.key)}
+                    onChange={(e) =>
+                      edit((c) => ({
+                        ...c,
+                        ruleKeys: e.target.checked
+                          ? [...c.ruleKeys, r.key]
+                          : c.ruleKeys.filter((k) => k !== r.key),
+                      }))
+                    }
+                  />
+                  <span>{r.name}</span>
+                </label>
+              ))}
+              <label>
+                完成记录窗口
+                <select
+                  aria-label="完成记录窗口"
+                  value={config.days}
                   onChange={(e) =>
                     edit((c) => ({
                       ...c,
-                      ruleKeys: e.target.checked
-                        ? [...c.ruleKeys, r.key]
-                        : c.ruleKeys.filter((k) => k !== r.key),
+                      days: Number(e.target.value) as 7 | 30 | 90,
                     }))
                   }
-                />
-                <span>{r.name}</span>
+                >
+                  <option value={7}>近7个当地日</option>
+                  <option value={30}>近30个当地日</option>
+                  <option value={90}>近90个当地日</option>
+                </select>
               </label>
-            ))}
-            <label>
-              完成记录窗口
-              <select
-                aria-label="完成记录窗口"
-                value={config.days}
-                onChange={(e) =>
-                  edit((c) => ({
-                    ...c,
-                    days: Number(e.target.value) as 7 | 30 | 90,
-                  }))
+            </fieldset>
+            {config.enabled && (
+              <label className="hidden-task-check">
+                <input
+                  type="checkbox"
+                  aria-label="同意检查所选窗口与规则的完成记录"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                />
+                <span>
+                  我同意主动检查所选窗口内的有效完成记录，并保存来源与规则证据。
+                </span>
+              </label>
+            )}
+            <div className="hidden-task-actions">
+              <button
+                className="primary"
+                disabled={
+                  busy ||
+                  (config.enabled && (!consent || !config.ruleKeys.length))
                 }
               >
-                <option value={7}>近7个当地日</option>
-                <option value={30}>近30个当地日</option>
-                <option value={90}>近90个当地日</option>
-              </select>
-            </label>
-          </fieldset>
-          {config.enabled && (
-            <label className="hidden-task-check">
-              <input
-                type="checkbox"
-                aria-label="同意检查所选窗口与规则的完成记录"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              <span>
-                我同意主动检查所选窗口内的有效完成记录，并保存来源与规则证据。
-              </span>
-            </label>
-          )}
-          <div className="hidden-task-actions">
-            <button
-              className="primary"
-              disabled={
-                busy ||
-                (config.enabled && (!consent || !config.ruleKeys.length))
-              }
-            >
-              保存授权设置
-            </button>
-            <button
-              className="secondary"
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                void load()
-                  .then(() => setError(""))
-                  .catch((e) => setError(e.message))
-              }
-            >
-              重新加载隐藏任务
-            </button>
-          </div>
-          <p className="muted">
-            配置变化后，待选需重新检查原证据才能接受；被拒项不会恢复。每次最多检查500条记录，过多时请缩短窗口。
-          </p>
-        </form>
+                保存授权设置
+              </button>
+              <button
+                className="secondary"
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void load()
+                    .then(() => setError(""))
+                    .catch((e) => setError(e.message))
+                }
+              >
+                重新加载隐藏任务
+              </button>
+            </div>
+            <p className="muted">
+              配置变化后，待选需重新检查原证据才能接受；被拒项不会恢复。每次最多检查500条记录，过多时请缩短窗口。
+            </p>
+          </form>
+        </details>
       )}
       {state && (
         <>

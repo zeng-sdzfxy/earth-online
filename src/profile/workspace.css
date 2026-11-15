@@ -1,0 +1,886 @@
+/* P009: information hierarchy and reusable workspace components. */
+.profile-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid #a68c5e;
+  border-radius: 50%;
+  background: #28253a;
+  color: #f0ce8a;
+  font:
+    18px "SimSun",
+    serif;
+  overflow: hidden;
+}
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-avatar.large {
+  width: 94px;
+  height: 94px;
+  font-size: 38px;
+  box-shadow: 0 0 0 7px #f0ce8a07;
+}
+.profile-menu {
+  position: relative;
+}
+.profile-trigger {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: transparent;
+  color: var(--ink);
+  padding: 5px;
+  border-radius: 6px;
+}
+.profile-trigger > span:not(.profile-avatar) {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.profile-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 180px;
+  background: #191d34;
+  border: 1px solid #625a72;
+  border-radius: 8px;
+  box-shadow: 0 18px 48px #0007;
+  z-index: 60;
+  padding: 7px;
+}
+.profile-popover button {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  background: transparent;
+  color: #f1edf7;
+  border: 0;
+  border-radius: 4px;
+}
+.profile-popover button:hover,
+.profile-popover button:focus-visible {
+  background: #323047;
+  color: #f0ce8a;
+}
+.sidebar-user {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.profile-kicker {
+  display: block;
+  color: #d9bb80;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin-bottom: 10px;
+}
+html[data-appearance="destiny"] .center-overview {
+  display: block !important;
+}
+.center-overview[hidden],
+#center-system[hidden] {
+  display: none !important;
+}
+.character-home {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.character-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 32px;
+  border: 1px solid #675872;
+  border-radius: 5px 28px 5px 5px;
+  background:
+    radial-gradient(ellipse at 95% 15%, #8d668725, transparent 65%), #1c2037;
+  isolation: isolate;
+  overflow: hidden;
+}
+.character-banner:after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -100px;
+  width: 320px;
+  height: 320px;
+  border: 1px solid #f0ce8a18;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 24px #f0ce8a04,
+    0 0 0 25px #f0ce8a12;
+  z-index: -1;
+  pointer-events: none;
+}
+.character-identity {
+  flex: 1;
+  min-width: 0;
+}
+.character-identity h1 {
+  font-size: 30px;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.character-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+.character-badges span {
+  font-size: 11px;
+  border: 1px solid #675872;
+  padding: 4px 9px;
+  border-radius: 3px;
+  color: #e3ceaa;
+}
+.character-identity > a {
+  font-size: 12px;
+  color: #f0ce8a;
+}
+.character-level {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 180px;
+  flex-shrink: 0;
+}
+.character-level > strong {
+  font:
+    38px "Consolas",
+    monospace;
+  color: #f0ce8a;
+}
+.character-level > span {
+  font:
+    11px "Consolas",
+    monospace;
+  color: #bab8d0;
+}
+.character-level .progress {
+  height: 5px;
+}
+.character-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.character-home .panel {
+  padding: 24px !important;
+  border-radius: 8px !important;
+  border-color: #494359 !important;
+}
+.character-home header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.character-home header h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.character-home header a {
+  font-size: 11px;
+  white-space: nowrap;
+  color: #f0ce8a;
+}
+.character-ability-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.character-ability {
+  background: #14192e;
+  border: 1px solid #39364e;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.character-ability summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 17px 13px;
+  cursor: pointer;
+}
+.character-ability summary::-webkit-details-marker {
+  display: none;
+}
+.character-ability summary > span {
+  font-size: 12px;
+  color: #e2dfec;
+}
+.character-ability summary > strong {
+  font:
+    26px "Consolas",
+    monospace;
+  color: #f0ce8a;
+}
+.character-ability summary > small {
+  grid-column: 1/-1;
+  font-size: 10px;
+  color: #bab8d0;
+}
+.character-ability[open] {
+  grid-column: span 3;
+  border-color: #a68c5e;
+}
+.character-ability[open] summary {
+  background: #27243a;
+}
+.character-ability > div {
+  padding: 0 14px 15px;
+}
+.character-ability p {
+  font-size: 12px;
+  color: #bab8d0;
+  line-height: 1.8;
+  margin: 10px 0;
+}
+.character-ability a {
+  font-size: 12px;
+  color: #f0ce8a;
+}
+.character-footnote {
+  font-size: 11px;
+  color: #bab8d0;
+  line-height: 1.8;
+  margin: 17px 0 0;
+}
+.character-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.current-mainline h2 {
+  font-size: 23px;
+  line-height: 1.5;
+  margin: 15px 0;
+}
+.current-mainline p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #bab8d0;
+  margin: 0 0 25px;
+  overflow-wrap: anywhere;
+}
+.current-mainline .primary {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 18px;
+  text-decoration: none;
+  border-radius: 4px;
+  background: #f0ce8a;
+  color: #302514;
+  font-size: 12px;
+}
+.character-honors header h2 {
+  font-size: 17px;
+}
+.character-honors > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.character-honors > div > span {
+  color: #e3ceaa;
+  font-size: 13px;
+}
+.character-honors > a,
+.character-honors > p {
+  font-size: 12px;
+  color: #bab8d0;
+  line-height: 1.8;
+}
+.character-task {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-top: 1px solid #39364e;
+}
+.character-task > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.character-task strong {
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.character-task span {
+  font-size: 11px;
+  color: #bab8d0;
+}
+.character-actions > p {
+  font-size: 12px;
+  color: #bab8d0;
+}
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: 30px !important;
+  margin-bottom: 24px;
+}
+.profile-hero > div:not(.profile-level) {
+  flex: 1;
+  min-width: 0;
+}
+.profile-hero h2 {
+  font-size: 28px;
+  margin: 0;
+}
+.profile-bio {
+  font-size: 13px;
+  color: #d1cadd;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 13px 0;
+}
+.profile-meta {
+  font-size: 11px;
+  color: #bab8d0;
+}
+.profile-level {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 130px;
+}
+.profile-level strong {
+  font:
+    30px "Consolas",
+    monospace;
+  color: #f0ce8a;
+}
+.profile-level span {
+  font-size: 11px;
+  color: #bab8d0;
+}
+.profile-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid #494359;
+  border-radius: 8px;
+  background: #191d34;
+  margin: 24px 0;
+}
+.profile-stat-strip > div {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-right: 1px solid #494359;
+}
+.profile-stat-strip > div:last-child {
+  border: 0;
+}
+.profile-stat-strip span {
+  font-size: 12px;
+  color: #bab8d0;
+}
+.profile-stat-strip strong {
+  font:
+    28px "Consolas",
+    monospace;
+  color: #f0ce8a;
+}
+.profile-stat-strip a {
+  font-size: 11px;
+  color: #d1cadd;
+}
+.profile-overview,
+.profile-editor {
+  padding: 25px !important;
+  margin-bottom: 24px;
+}
+.profile-editor form {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 20px;
+}
+.profile-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.profile-editor input,
+.profile-editor textarea {
+  width: 100%;
+  min-width: 0;
+}
+.profile-editor form > p,
+.profile-edit-actions {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.profile-editor form > p {
+  font-size: 11px;
+  color: #bab8d0;
+}
+.profile-edit-actions {
+  display: flex;
+  gap: 12px;
+}
+.profile-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  align-items: center;
+  border-top: 1px solid #494359;
+  margin-top: 25px;
+  padding-top: 22px;
+}
+.profile-photo-row p {
+  font-size: 11px;
+  color: #bab8d0;
+  line-height: 1.8;
+  max-width: 350px;
+}
+.photo-upload {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.photo-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-upload:focus-within {
+  outline: 2px solid #f0ce8a;
+  outline-offset: 3px;
+}
+.profile-ability-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.profile-ability-list > a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  text-decoration: none;
+  padding: 16px;
+  border: 1px solid #39364e;
+  border-radius: 5px;
+  color: #e2dfec;
+}
+.profile-ability-list span {
+  font-size: 12px;
+}
+.profile-ability-list strong {
+  font:
+    22px "Consolas",
+    monospace;
+  color: #f0ce8a;
+}
+.profile-ability-list small {
+  grid-column: 1/-1;
+  font-size: 11px;
+  color: #bab8d0;
+}
+.profile-honors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.profile-honors span {
+  border: 1px solid #675872;
+  border-radius: 3px;
+  padding: 8px 14px;
+  color: #e3ceaa;
+  font-size: 12px;
+}
+.profile-notice {
+  padding: 14px 18px;
+  border: 1px solid #a68c5e;
+  border-radius: 5px;
+  background: #222640;
+  color: #f0ce8a;
+  font-size: 13px;
+  line-height: 1.8;
+}
+/* Every feature uses the same page rhythm, list surfaces and form density. */
+html[data-appearance="destiny"] .main-shell main {
+  padding: 26px 32px 20px;
+  max-width: 1600px;
+  margin: auto;
+  width: 100%;
+}
+html[data-appearance="destiny"] .page-heading {
+  margin-bottom: 24px;
+  align-items: center;
+}
+html[data-appearance="destiny"] .page-heading h1 {
+  font-size: 27px;
+}
+html[data-appearance="destiny"] .page-heading p {
+  font-size: 12px;
+  max-width: 680px;
+  line-height: 1.8;
+}
+html[data-appearance="destiny"] .page-heading .eyebrow,
+html[data-appearance="destiny"] .footer-brand,
+html[data-appearance="destiny"] .sidebar-bottom .system-card {
+  display: none;
+}
+html[data-appearance="destiny"] .panel {
+  border-radius: 8px;
+  border-color: #494359;
+  box-shadow: none;
+}
+html[data-appearance="destiny"] .panel-heading {
+  align-items: center;
+  gap: 15px;
+}
+html[data-appearance="destiny"] .panel-heading h2 {
+  font-size: 19px;
+}
+html[data-appearance="destiny"] :is(input, select, button.primary, .secondary) {
+  min-height: 38px;
+}
+html[data-appearance="destiny"] textarea {
+  min-height: 100px;
+}
+html[data-appearance="destiny"] .reward-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+html[data-appearance="destiny"] .reward-art {
+  height: 105px;
+}
+html[data-appearance="destiny"] .reward-art span {
+  display: none;
+}
+html[data-appearance="destiny"] .wallet-banner {
+  padding: 20px 24px;
+  min-height: 0;
+  margin-bottom: 24px;
+}
+html[data-appearance="destiny"] .wallet-banner > p {
+  display: none;
+}
+html[data-appearance="destiny"] .wallet-banner strong {
+  font-size: 27px;
+}
+html[data-appearance="destiny"]
+  :is(
+    .personal-entry,
+    .hidden-task-card,
+    .event-card,
+    .skill-card,
+    .achievement-card
+  ) {
+  border-radius: 6px;
+  box-shadow: none;
+}
+html[data-appearance="destiny"] .personal-intro {
+  display: none;
+}
+html[data-appearance="destiny"] .task-view-tabs {
+  margin-bottom: 22px;
+}
+html[data-appearance="destiny"] .settings-group {
+  padding: 0 24px;
+  margin-bottom: 20px;
+}
+html[data-appearance="destiny"] .settings-group > summary {
+  padding: 20px 0;
+  cursor: pointer;
+  font-size: 18px;
+  font-family: "SimSun", serif;
+  color: #f0ce8a;
+}
+html[data-appearance="destiny"] .settings-group .panel {
+  border: 0;
+  padding: 0;
+}
+html[data-appearance="destiny"] .nav-group-label {
+  font-size: 10px;
+  color: #bab8d0;
+  padding: 16px 12px 8px;
+}
+@media (max-width: 1000px) {
+  .character-columns {
+    grid-template-columns: 1fr;
+  }
+  .character-focus {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .profile-hero {
+    flex-wrap: wrap;
+  }
+  .profile-level {
+    min-width: 120px;
+  }
+  .character-banner {
+    gap: 20px;
+    padding: 26px;
+  }
+  .character-identity h1 {
+    font-size: 27px;
+  }
+  .profile-ability-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  html[data-appearance="destiny"] .main-shell main {
+    padding: 20px 15px;
+  }
+  html[data-appearance="destiny"] .page-heading {
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  html[data-appearance="destiny"] .page-heading h1 {
+    font-size: 24px;
+  }
+  .profile-trigger > span:not(.profile-avatar) {
+    display: none;
+  }
+  .profile-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .profile-avatar.large {
+    width: 66px;
+    height: 66px;
+    font-size: 30px;
+  }
+  .character-banner {
+    padding: 23px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .character-identity h1 {
+    font-size: 25px;
+  }
+  .character-identity {
+    flex-basis: calc(100% - 86px);
+  }
+  .character-badges {
+    gap: 6px;
+  }
+  .character-level {
+    width: 100%;
+    gap: 8px;
+  }
+  .character-level > strong {
+    font-size: 27px;
+  }
+  .character-home {
+    gap: 18px;
+  }
+  .character-home .panel {
+    padding: 20px !important;
+  }
+  .character-focus {
+    display: flex;
+    gap: 18px;
+  }
+  .character-columns {
+    gap: 18px;
+  }
+  .character-ability-grid {
+    gap: 7px;
+  }
+  .character-ability summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 10px;
+    gap: 9px;
+  }
+  .character-ability summary > span {
+    font-size: 11px;
+  }
+  .character-ability summary > strong {
+    font-size: 25px;
+  }
+  .character-home header {
+    gap: 10px;
+  }
+  .character-home header h2 {
+    font-size: 19px;
+  }
+  .profile-hero {
+    padding: 22px !important;
+    gap: 20px;
+  }
+  .profile-hero > div:not(.profile-level) {
+    flex-basis: calc(100% - 86px);
+  }
+  .profile-hero h2 {
+    font-size: 23px;
+  }
+  .profile-hero .profile-level {
+    flex: 1;
+  }
+  .profile-hero .primary {
+    margin-left: auto;
+  }
+  .profile-stat-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .profile-stat-strip > div {
+    padding: 20px;
+  }
+  .profile-stat-strip > div:nth-child(2) {
+    border-right: 0;
+  }
+  .profile-stat-strip > div:nth-child(-n + 2) {
+    border-bottom: 1px solid #494359;
+  }
+  .profile-overview,
+  .profile-editor {
+    padding: 20px !important;
+  }
+  .profile-editor form {
+    grid-template-columns: 1fr;
+  }
+  .profile-ability-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .profile-ability-list > a {
+    padding: 13px;
+  }
+  .profile-editor .panel-heading {
+    flex-wrap: wrap;
+  }
+  .profile-edit-actions {
+    flex-wrap: wrap;
+  }
+  .profile-photo-row {
+    align-items: flex-start;
+  }
+  .profile-photo-row p {
+    margin: 0;
+  }
+  .profile-overview .panel-heading {
+    flex-wrap: wrap;
+  }
+  html[data-appearance="destiny"] .reward-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  html[data-appearance="destiny"] .reward-art {
+    height: 75px;
+  }
+  html[data-appearance="destiny"] .reward-card {
+    padding: 15px;
+  }
+  html[data-appearance="destiny"] .settings-group {
+    padding: 0 18px;
+  }
+}
+
+html[data-appearance="destiny"] .personal-intro {
+  display: block;
+  padding: 0 !important;
+  border: 0;
+  background: transparent;
+}
+html[data-appearance="destiny"] .personal-intro > h2,
+html[data-appearance="destiny"] .personal-intro > p {
+  display: none;
+}
+
+html[data-appearance="destiny"] .career-condition-details {
+  margin: 16px 0;
+  color: #bab8d0;
+  font-size: 12px;
+}
+html[data-appearance="destiny"] .career-condition-details summary {
+  cursor: pointer;
+  color: #e3ceaa;
+  line-height: 1.8;
+}
+html[data-appearance="destiny"] .career-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+html[data-appearance="destiny"] .achievement-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+html[data-appearance="destiny"] .achievement-card {
+  padding: 22px;
+  min-height: 0;
+}
+html[data-appearance="destiny"] .achievement-card h2 {
+  font-size: 18px;
+}
+html[data-appearance="destiny"] .achievement-card .achievement-icon {
+  width: 48px;
+  height: 48px;
+}
+html[data-appearance="destiny"] main[data-page="expenses"] .expense-receipt {
+  margin-bottom: 24px;
+}
+html[data-appearance="destiny"] main[data-page="expenses"] .expense-workspace {
+  gap: 24px;
+}
+@media (max-width: 700px) {
+  html[data-appearance="destiny"] .career-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-appearance="destiny"] .achievement-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  html[data-appearance="destiny"] .achievement-card {
+    padding: 16px;
+  }
+}
+
+.system-profile-link {
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  padding: 30px;
+  text-align: center;
+}
+.system-profile-link p {
+  color: #bab8d0;
+  font-size: 12px;
+  line-height: 1.8;
+  max-width: 300px;
+}
+.system-profile-link h3 {
+  margin: 0;
+}

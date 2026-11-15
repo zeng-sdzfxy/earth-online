@@ -30,7 +30,10 @@ export function GrowthPage({
           <Plus size={17} /> 记录新自评
         </button>,
       )}
-      <AttributeDefinitionPanel onChanged={refresh} />
+      <details className="panel settings-group">
+        <summary>管理能力维度与评分定义</summary>
+        <AttributeDefinitionPanel onChanged={refresh} />
+      </details>
       <div className="growth-layout">
         <section className="panel">
           <div className="panel-heading">

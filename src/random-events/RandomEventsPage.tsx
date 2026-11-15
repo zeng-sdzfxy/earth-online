@@ -132,7 +132,7 @@ export function RandomEventsPage({
       <div className="page-heading">
         <div>
           <div className="eyebrow">RANDOM EVENTS / 留一点偶然</div>
-          <h1>一次偶然，一份可跳过的邀请。</h1>
+          <h1>随机事件</h1>
           <p>
             默认关闭，主动抽取。三种行动等概率，结果保存后不会随刷新改变。随机不代表适配推荐。
           </p>
@@ -158,62 +158,65 @@ export function RandomEventsPage({
       </button>
       {!state && !error && <p role="status">正在读取随机事件…</p>}
       {config && state && (
-        <form className="panel random-event-settings" onSubmit={configure}>
-          <h2>由我决定出现频率</h2>
-          <fieldset disabled={busy}>
-            <label className="random-event-check">
-              <input
-                type="checkbox"
-                checked={config.enabled}
-                onChange={(e) => {
-                  dirty.current = true;
-                  setConfig({ ...config, enabled: e.target.checked });
-                }}
-              />
-              <span>启用随机事件（保存后生效）</span>
-            </label>
-            <label>
-              抽取间隔
-              <select
-                value={config.intervalDays}
-                onChange={(e) => {
-                  dirty.current = true;
-                  setConfig({
-                    ...config,
-                    intervalDays: Number(e.target.value) as 1 | 3 | 7,
-                  });
-                }}
-              >
-                <option value="1">每1当地日最多一次</option>
-                <option value="3">每3当地日最多一次</option>
-                <option value="7">每7当地日最多一次</option>
-              </select>
-            </label>
-            {config.enabled && (
+        <details className="panel settings-group">
+          <summary>启用状态与抽取频率</summary>
+          <form className="panel random-event-settings" onSubmit={configure}>
+            <h2>由我决定出现频率</h2>
+            <fieldset disabled={busy}>
               <label className="random-event-check">
                 <input
                   type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
+                  checked={config.enabled}
+                  onChange={(e) => {
+                    dirty.current = true;
+                    setConfig({ ...config, enabled: e.target.checked });
+                  }}
                 />
-                <span>我同意保存随机结果、生成时间和决定历史</span>
+                <span>启用随机事件（保存后生效）</span>
               </label>
-            )}
+              <label>
+                抽取间隔
+                <select
+                  value={config.intervalDays}
+                  onChange={(e) => {
+                    dirty.current = true;
+                    setConfig({
+                      ...config,
+                      intervalDays: Number(e.target.value) as 1 | 3 | 7,
+                    });
+                  }}
+                >
+                  <option value="1">每1当地日最多一次</option>
+                  <option value="3">每3当地日最多一次</option>
+                  <option value="7">每7当地日最多一次</option>
+                </select>
+              </label>
+              {config.enabled && (
+                <label className="random-event-check">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  <span>我同意保存随机结果、生成时间和决定历史</span>
+                </label>
+              )}
+              <p>
+                关闭不取消已接受行动，也不清除历史或重置抽取间隔。不读取聊天、记忆、性格、兴趣或能力，不调用模型。
+              </p>
+              <button
+                className="primary"
+                disabled={busy || (config.enabled && !consent)}
+              >
+                保存设置
+              </button>
+            </fieldset>
             <p>
-              关闭不取消已接受行动，也不清除历史或重置抽取间隔。不读取聊天、记忆、性格、兴趣或能力，不调用模型。
+              已保存：{state.settings.enabled ? "启用" : "关闭"} · 每
+              {state.settings.intervalDays}当地日最多一次 · 时区 {timezone}
             </p>
-            <button
-              className="primary"
-              disabled={busy || (config.enabled && !consent)}
-            >
-              保存设置
-            </button>
-          </fieldset>
-          <p>
-            已保存：{state.settings.enabled ? "启用" : "关闭"} · 每
-            {state.settings.intervalDays}当地日最多一次 · 时区 {timezone}
-          </p>
-        </form>
+          </form>
+        </details>
       )}
       {state && (
         <>
