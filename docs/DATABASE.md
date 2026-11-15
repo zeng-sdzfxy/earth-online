@@ -2,7 +2,7 @@
 
 ## P009 工作台与个人主页（2026-11-15）
 
-P009待接入schema27：仅追加user_profiles(user_id PK/FK users,bio TEXT,avatar TEXT nullable标准化WebP base64,revision INTEGER>0)。初始不回填；昵称仍由identity拥有的users字段保存，资料与昵称同事务。头像随数据库加密备份/独立恢复，JSON导出纳入user_profiles，账号重置沿原所有者表事务清理。v26→v27隔离验证旧表保全通过；正式迁移被审批拦截，尚未执行。
+P009待接入schema27：仅追加user_profiles(user_id PK/FK users,bio TEXT,avatar TEXT nullable标准化WebP base64,revision INTEGER>0)。初始不回填；昵称仍由identity拥有的users字段保存，资料与昵称同事务。头像随数据库加密备份/独立恢复，JSON导出纳入user_profiles，账号重置沿原所有者表事务清理。v26→v27隔离验证旧表保全通过；本人已明确授权后正式迁移完成，79张旧业务表摘要核对一致。
 
 详见 [P009实现与验收](P009_WORKSPACE_PROFILE.md)。
 

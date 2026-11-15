@@ -2,7 +2,7 @@
 
 ## P009 工作台与个人主页（2026-11-15）
 
-P009新增登录私有接口：GET/PATCH /api/profile（nickname,bio,revision）；GET/PUT/DELETE /api/profile/avatar。PUT JSON{revision,mime,data:base64}，原图最大8MB、路由JSON12MB且解析前认证；DELETE JSON{revision}。头像输出WebP并no-store；标准化至最长1024px、去元数据。过期revision返回409，不允许任意userId/时区/额外字段；旧JSON/跨站保护保留。正式v26当前未接入。
+P009新增登录私有接口：GET/PATCH /api/profile（nickname,bio,revision）；GET/PUT/DELETE /api/profile/avatar。PUT JSON{revision,mime,data:base64}，原图最大8MB、路由JSON12MB且解析前认证；DELETE JSON{revision}。头像输出WebP并no-store；标准化至最长1024px、去元数据。过期revision返回409，不允许任意userId/时区/额外字段；旧JSON/跨站保护保留。正式已接入schema27，待人工验收。
 
 详见 [P009实现与验收](P009_WORKSPACE_PROFILE.md)。
 

@@ -2,7 +2,7 @@
 
 ## P009 工作台与个人主页（2026-11-15）
 
-P009引入profile服务/私有HTTP路由、profile前端会话与主页/角色首页/菜单组件；identity提供rename，profile拥有简介、头像、revision与资料事务，既有账本/任务/AI不依赖profile。头像使用sharp限制输入像素、解码校验、规范化WebP并去元数据，存在SQLite而非公共静态目录。布局与组件样式在profile/workspace.css，保留天命主题。正式接入待本次迁移授权。
+P009引入profile服务/私有HTTP路由、profile前端会话与主页/角色首页/菜单组件；identity提供rename，profile拥有简介、头像、revision与资料事务，既有账本/任务/AI不依赖profile。头像使用sharp限制输入像素、解码校验、规范化WebP并去元数据，存在SQLite而非公共静态目录。布局与组件样式在profile/workspace.css，保留天命主题。本次明确授权后已正式接入，仍仅本机运行。
 
 详见 [P009实现与验收](P009_WORKSPACE_PROFILE.md)。
 
