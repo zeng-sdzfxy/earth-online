@@ -87,7 +87,7 @@
   letter-spacing: 0.12em;
   margin-bottom: 10px;
 }
-html[data-appearance="destiny"] .center-overview {
+html[data-appearance="destiny"] .center-overview:not([hidden]) {
   display: block !important;
 }
 .center-overview[hidden],
@@ -883,4 +883,38 @@ html[data-appearance="destiny"] main[data-page="expenses"] .expense-workspace {
 }
 .system-profile-link h3 {
   margin: 0;
+}
+
+/* Independent dashboard columns keep actions directly below abilities. */
+.character-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.current-mainline h2,
+.current-mainline > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.current-mainline h2 {
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.current-mainline > p {
+  -webkit-line-clamp: 4;
+}
+.talent-disclosure > summary {
+  cursor: pointer;
+  color: #f0ce8a;
+  padding: 16px;
+  border: 1px solid #494359;
+  border-radius: 6px;
+}
+
+@media (max-width: 650px) {
+  .character-main {
+    gap: 18px;
+  }
 }

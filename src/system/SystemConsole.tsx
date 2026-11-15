@@ -1,6 +1,6 @@
+import { TaskRow } from "../ui/TaskRow.tsx";
 import CharacterHome from "../profile/CharacterHome.tsx";
 import SystemDialogue from "./SystemDialogue.tsx";
-import { HostOverview } from "./HostOverview.tsx";
 import {
   lazy,
   Suspense,
@@ -235,7 +235,7 @@ export default function SystemConsole({
             data={data}
             profile={state?.profile ?? null}
             busy={!!busy}
-            onTask={(id, done) => void taskAction(id, done)}
+            onTask={taskAction}
           />
           {error && <p role="alert">{error}</p>}
         </div>
@@ -373,6 +373,16 @@ export default function SystemConsole({
         <div className="padding muted">
           <LoaderCircle className="spin" size={18} /> 正在读取宿主档案…
         </div>
+      )}
+      {mode === "system" && state && (
+        <SystemDialogue
+          messages={state.messages}
+          disabled={!!busy}
+          onRefresh={async () => {
+            await load();
+            await onRefresh();
+          }}
+        />
       )}
       {state &&
         (!a ? (
@@ -630,80 +640,88 @@ export default function SystemConsole({
           <>
             {mode === "system" && (
               <>
-                {!embedded && (
-                  <HostOverview data={data} assessment={a} profile={profile!} />
-                )}
-                <section
-                  className="panel talent-panel"
-                  style={
-                    {
-                      "--talent-color": grade
-                        ? TALENT_RULES[grade].color
-                        : "#94dff3",
-                    } as React.CSSProperties
-                  }
+                <details
+                  className="talent-disclosure"
+                  open={profile?.talent ? undefined : true}
                 >
-                  <div className="talent-orb">
-                    <span>
-                      {grade ? (grade === "NONE" ? "—" : grade) : "?"}
-                    </span>
-                  </div>
-                  <div className="talent-content">
-                    <div className="eyebrow">TALENT / 你的成长潜能</div>
-                    <h2>{profile?.talent?.name ?? "你的天赋，等待觉醒。"}</h2>
-                    <p>
-                      {profile?.talent?.description ??
-                        "能力画像已经生成。进入觉醒舱，揭晓属于你的成长潜能。首次有 50% 概率尚未觉醒，后续可以通过行动解锁。"}
-                    </p>
-                    {profile?.talent && grade && (
-                      <>
-                        <div className="talent-metrics">
-                          <span>{TALENT_RULES[grade].label}</span>
-                          <span>
-                            关联：
-                            {
+                  <summary>
+                    {profile?.talent
+                      ? `觉醒档案 · ${profile.talent.name}`
+                      : "天赋觉醒"}
+                  </summary>
+                  <section
+                    className="panel talent-panel"
+                    style={
+                      {
+                        "--talent-color": grade
+                          ? TALENT_RULES[grade].color
+                          : "#94dff3",
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="talent-orb">
+                      <span>
+                        {grade ? (grade === "NONE" ? "—" : grade) : "?"}
+                      </span>
+                    </div>
+                    <div className="talent-content">
+                      <div className="eyebrow">TALENT / 你的成长潜能</div>
+                      <h2>{profile?.talent?.name ?? "你的天赋，等待觉醒。"}</h2>
+                      <p>
+                        {profile?.talent?.description ??
+                          "能力画像已经生成。进入觉醒舱，揭晓属于你的成长潜能。首次有 50% 概率尚未觉醒，后续可以通过行动解锁。"}
+                      </p>
+                      {profile?.talent && grade && (
+                        <>
+                          <div className="talent-metrics">
+                            <span>{TALENT_RULES[grade].label}</span>
+                            <span>
+                              关联：
+                              {
+                                ATTRIBUTES.find(
+                                  (attr) =>
+                                    attr.key === profile.talent?.attribute,
+                                )?.name
+                              }
+                            </span>
+                            <span>
+                              {profile.talent.ruleVersion === 2
+                                ? "首次抽取已保存"
+                                : "保留的历史觉醒"}
+                            </span>
+                          </div>
+                          <p className="talent-effect">
+                            {talentEffect(
+                              grade,
                               ATTRIBUTES.find(
                                 (attr) =>
                                   attr.key === profile.talent?.attribute,
-                              )?.name
-                            }
-                          </span>
-                          <span>
-                            {profile.talent.ruleVersion === 2
-                              ? "首次抽取已保存"
-                              : "保留的历史觉醒"}
-                          </span>
-                        </div>
-                        <p className="talent-effect">
-                          {talentEffect(
-                            grade,
-                            ATTRIBUTES.find(
-                              (attr) => attr.key === profile.talent?.attribute,
-                            )?.name ?? "关联",
-                          )}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                  <button
-                    className="primary"
-                    disabled={!!busy}
-                    onClick={() =>
-                      profile?.talent ? openAwakening() : void awakening()
-                    }
-                  >
-                    <WandSparkles size={16} />
-                    {profile?.talent ? "回看觉醒演出" : "开启天赋觉醒"}
-                  </button>
-                  <div className="talent-probabilities">
-                    {GRADE_ORDER.map((g) => (
-                      <span key={g}>
-                        {g === "NONE" ? "无天赋" : g}{" "}
-                        {TALENT_RULES[g].probability}%
-                      </span>
-                    ))}
-                  </div>
-                </section>
+                              )?.name ?? "关联",
+                            )}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                    <button
+                      className="primary"
+                      disabled={!!busy}
+                      onClick={() =>
+                        profile?.talent ? openAwakening() : void awakening()
+                      }
+                    >
+                      <WandSparkles size={16} />
+                      {profile?.talent ? "回看觉醒演出" : "开启天赋觉醒"}
+                    </button>
+                    <div className="talent-probabilities">
+                      {GRADE_ORDER.map((g) => (
+                        <span key={g}>
+                          {g === "NONE" ? "无天赋" : g}{" "}
+                          {TALENT_RULES[g].probability}%
+                        </span>
+                      ))}
+                    </div>
+                  </section>
+                </details>
                 {profile?.talent && grade !== "S" && (
                   <section className="panel talent-challenge">
                     <div className="panel-heading">
@@ -944,34 +962,24 @@ export default function SystemConsole({
                 )}
                 {data.tasks.length ? (
                   data.tasks.map((task) => (
-                    <div
-                      className={`task-row ${task.completed ? "is-complete" : ""}`}
+                    <TaskRow
                       key={task.id}
-                    >
-                      <button
-                        className="task-check"
-                        disabled={!!busy}
-                        aria-label={`${task.completed ? "撤销" : "完成"}：${task.title}`}
-                        onClick={() => void taskAction(task.id, task.completed)}
-                      >
-                        {task.completed && <Check size={17} />}
-                      </button>
-                      <div className="task-text">
-                        <strong>{task.title}</strong>
-                        <span>
-                          {
-                            ATTRIBUTES.find(
-                              (attr) => attr.key === task.attribute,
-                            )?.name
-                          }{" "}
-                          ·{" "}
-                          {task.origin === "personal" ? "本人安排" : "系统发布"}
-                        </span>
-                      </div>
-                      <div className="task-reward">
-                        +{task.exp} EXP<small>+{task.coins} 系统币</small>
-                      </div>
-                    </div>
+                      title={task.title}
+                      completed={task.completed}
+                      meta={
+                        task.origin === "personal" ? "本人安排" : "系统发布"
+                      }
+                      exp={task.exp}
+                      coins={task.coins}
+                      disabled={
+                        !!busy ||
+                        (!task.completed &&
+                          !!task.scheduled_date &&
+                          task.scheduled_date !== data.today &&
+                          task.origin !== "weekly")
+                      }
+                      onToggle={() => taskAction(task.id, task.completed)}
+                    />
                   ))
                 ) : (
                   <div className="system-quest-empty">
@@ -985,30 +993,6 @@ export default function SystemConsole({
             )}
           </>
         ))}
-      {mode === "system" && profile?.talent && (
-        <div className="system-notice">
-          <div>
-            <h2>下一步行动</h2>
-            <p>在人生主线中确认或复盘方向，到任务日志发布和调整今日任务。</p>
-            <a className="secondary" href="#goals">
-              查看人生主线
-            </a>{" "}
-            <a className="text-button" href="#tasks">
-              前往任务日志 →
-            </a>
-          </div>
-        </div>
-      )}
-      {mode === "system" && state && (
-        <SystemDialogue
-          messages={state.messages}
-          disabled={!!busy}
-          onRefresh={async () => {
-            await load();
-            await onRefresh();
-          }}
-        />
-      )}
       <div className="system-unlock-strip">
         {[
           ["LV.1", "系统任务"],

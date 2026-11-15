@@ -1,3 +1,4 @@
+import { TaskRow } from "../ui/TaskRow.tsx";
 import {
   GrowthAllocation,
   TaskGrowthEditor,
@@ -240,26 +241,22 @@ export function WeeklyActionsPanel({
             </p>
           )}
           {s?.tasks.map((t) => (
-            <article className="personal-entry" key={t.id}>
-              <strong>{t.title}</strong>
-              <p>
-                周日 {t.week_end} 前 · {t.exp} EXP / {t.coins} 币 ·{" "}
-                {t.completed ? "已完成" : "未完成"}
-              </p>
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={() =>
-                  void call(
-                    `/tasks/${t.id}/${t.completed ? "undo" : "complete"}`,
-                    {},
-                    "周任务记录已更新",
-                  )
-                }
-              >
-                {t.completed ? "撤销周任务" : "完成周任务"}：{t.title}
-              </button>
+            <TaskRow
+              key={t.id}
+              title={t.title}
+              completed={!!t.completed}
+              meta={`周日 ${t.week_end} 前`}
+              exp={t.exp}
+              coins={t.coins}
+              disabled={busy}
+              onToggle={() =>
+                call(
+                  `/tasks/${t.id}/${t.completed ? "undo" : "complete"}`,
+                  {},
+                  "周任务记录已更新",
+                )
+              }
+            >
               {data.features["multi-growth"] && (
                 <TaskGrowthEditor
                   taskId={t.id}
@@ -274,7 +271,7 @@ export function WeeklyActionsPanel({
                   }}
                 />
               )}
-            </article>
+            </TaskRow>
           ))}
         </form>
         <form

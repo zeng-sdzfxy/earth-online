@@ -206,7 +206,9 @@ export function TaskGrowthEditor({
           e.preventDefault();
       }}
     >
-      <summary>查看/调整成长方向：{title}</summary>
+      <summary>
+        查看/调整成长方向<span className="sr-only">：{title}</span>
+      </summary>
       <p>
         {frozen
           ? "已有完成或撤销历史，分配已冻结。"

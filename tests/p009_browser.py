@@ -1,15 +1,15 @@
-import ast,json,io
+import ast,json,io,os
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright,expect
-BASE='http://127.0.0.1:3194';OUT=Path('artifacts/p009/browser');OUT.mkdir(parents=True,exist_ok=True)
+BASE=os.environ.get('PREVIEW_BASE','http://127.0.0.1:3194');OUT=Path(os.environ.get('PREVIEW_OUT','artifacts/p009/browser'));OUT.mkdir(parents=True,exist_ok=True)
 module=ast.parse(Path('tests/system_lab_browser.py').read_text(encoding='utf-8'));AUDIT=next(ast.literal_eval(n.value) for n in module.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='AUDIT' for t in n.targets))
 checks=[];errors=[];console=[];rows=[];requests=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True);context=browser.new_context(viewport={'width':1440,'height':1050},reduced_motion='reduce');page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:console.append({'text':e.text,'url':e.location.get('url')}) if e.type=='error' else None);page.on('request',lambda r:requests.append(r.url))
  page.goto(BASE+'/#dashboard');page.get_by_label('访问密码',exact=True).fill('CommandCenter-preview-2026');page.get_by_role('button',name='进入个人面板',exact=True).click();page.locator('.character-banner').wait_for();page.wait_for_load_state('networkidle')
  for task in page.request.get(BASE+'/api/dashboard').json()['tasks']:
-  if task['completed']:page.request.post(BASE+'/api/system/tasks/'+task['id']+'/undo',data={})
+  if task['completed']:page.request.post(BASE+'/api/tasks/'+task['id']+'/undo',data={})
  page.reload();page.locator('.character-banner').wait_for();page.wait_for_load_state('networkidle')
  expect(page.locator('.character-ability')).to_have_count(9)
  assert page.locator('.commander-profile').count()==0
@@ -30,9 +30,9 @@ with sync_playwright() as p:
  page.get_by_label('个人简介',exact=True).fill('保留冲突草稿');old=page.request.get(BASE+'/api/profile').json();response=page.request.patch(BASE+'/api/profile',data={'revision':old['revision'],'nickname':'其他页面更新','bio':'服务器新值'});assert response.ok
  page.get_by_role('button',name='保存资料',exact=True).click();expect(page.get_by_role('status')).to_contain_text('其他页面更新');expect(page.get_by_label('个人简介',exact=True)).to_have_value('保留冲突草稿');page.reload()
  checks.append('concurrent update refuses overwrite and keeps failed draft')
- page.goto(BASE+'/#dashboard');page.wait_for_load_state('networkidle');before=page.request.get(BASE+'/api/dashboard').json()['stats'];task=page.locator('.character-task').first;title=task.locator('strong').inner_text();task.get_by_role('button',name='完成',exact=True).click();page.wait_for_function("title => ![...document.querySelectorAll('.character-task strong')].some(e=>e.textContent===title)",arg=title)
+ page.goto(BASE+'/#dashboard');page.wait_for_load_state('networkidle');before=page.request.get(BASE+'/api/dashboard').json()['stats'];task=page.locator('.character-actions .compact-task').first;title=task.locator('strong').inner_text();task.get_by_role('checkbox').click();expect(task.get_by_role('checkbox')).to_be_checked();expect(task.get_by_role('checkbox')).to_be_enabled()
  assert page.request.get(BASE+'/api/dashboard').json()['stats']['coins']>before['coins']
- page.goto(BASE+'/#tasks');page.wait_for_load_state('networkidle');page.get_by_text('旧日任务与系统发布记录',exact=True).click();page.get_by_role('button',name='撤销：'+title,exact=True).click();page.wait_for_function("async expected => (await (await fetch('/api/dashboard')).json()).stats.coins === expected",arg=before['coins'])
+ page.goto(BASE+'/#tasks');page.wait_for_load_state('networkidle');page.get_by_text('旧日任务与系统发布记录',exact=True).click();page.get_by_role('checkbox',name='撤销：'+title,exact=True).click();page.wait_for_function("async expected => (await (await fetch('/api/dashboard')).json()).stats.coins === expected",arg=before['coins'])
  checks.append('new home completion and original task undo keep exact server rewards')
  page.goto(BASE+'/#hidden-tasks');page.wait_for_load_state('networkidle');page.get_by_text('发现规则与数据使用说明',exact=True).click();page.get_by_text('记录授权与发现设置',exact=True).click();expect(page.get_by_label('启用隐藏任务发现',exact=True)).to_be_visible()
  page.goto(BASE+'/#random-events');page.wait_for_load_state('networkidle');page.get_by_text('启用状态与抽取频率',exact=True).click();expect(page.get_by_text('启用随机事件（保存后生效）',exact=True)).to_be_visible()

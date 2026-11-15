@@ -1,3 +1,4 @@
+import { TaskRow } from "../ui/TaskRow.tsx";
 import { GrowthAllocation, TaskGrowthEditor } from "./GrowthAllocation.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api.ts";
@@ -605,30 +606,23 @@ export function PersonalSchedulePanel({
           天排期和旧重复任务，最多1000条；更早历史保留在导出与报告。当天正常完成领全奖；过期任务使用上方补录。归档保留完成与账本。
         </p>
         {visible.map((t) => (
-          <article className="personal-entry" key={t.id}>
-            <strong>{t.title}</strong>
-            <p>
-              {TASK_LABELS[t.type]} · {t.scheduled_date ?? "旧重复任务"} ·{" "}
-              {t.completed ? "已完成" : "未完成"}
-              {t.archived ? " · 已归档" : ""} · {t.exp} EXP / {t.coins} 币 ·{" "}
-              {t.minutes ?? 0} 分钟
-            </p>
+          <TaskRow
+            key={t.id}
+            title={t.title}
+            completed={!!t.completed}
+            meta={`${TASK_LABELS[t.type]} · ${t.scheduled_date ?? "旧重复任务"}${t.archived ? " · 已归档" : ""}`}
+            exp={t.exp}
+            coins={t.coins}
+            disabled={
+              busy ||
+              !!t.archived ||
+              (!t.completed &&
+                !!t.scheduled_date &&
+                t.scheduled_date !== state?.today)
+            }
+            onToggle={() => taskAction(t.id, t.completed ? "undo" : "complete")}
+          >
             <div className="personal-actions">
-              <button
-                className="secondary"
-                disabled={
-                  busy ||
-                  !!t.archived ||
-                  (!t.completed &&
-                    !!t.scheduled_date &&
-                    t.scheduled_date !== state?.today)
-                }
-                onClick={() =>
-                  void taskAction(t.id, t.completed ? "undo" : "complete")
-                }
-              >
-                {t.completed ? "撤销" : "完成"}：{t.title}
-              </button>
               <button
                 className="secondary"
                 disabled={busy || !!t.archived}
@@ -658,7 +652,7 @@ export function PersonalSchedulePanel({
                 }}
               />
             )}
-          </article>
+          </TaskRow>
         ))}
       </section>
       <section className="panel">
