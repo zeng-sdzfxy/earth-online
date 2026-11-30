@@ -1,0 +1,104 @@
+from pathlib import Path
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CAPTURES = ROOT / "artifacts" / "p012" / "browser"
+URL = os.environ.get("AWAKENING_PREVIEW_URL", "http://127.0.0.1:3197/")
+
+
+def verify(browser, width, height, reduced_motion):
+    page = browser.new_page(
+        viewport={"width": width, "height": height},
+        reduced_motion=reduced_motion,
+        accept_downloads=True,
+    )
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(URL)
+    page.wait_for_load_state("networkidle")
+    page.screenshot(path=CAPTURES / f"login-{width}.png")
+    page.get_by_role("button", name="接入演示系统").click()
+    expect(page.get_by_role("heading", name="系统已上线")).to_be_visible()
+    page.screenshot(path=CAPTURES / f"home-{width}.png", full_page=True)
+
+    page.get_by_role("button", name="切换任务状态").first.click()
+    expect(page.get_by_role("status")).to_contain_text("任务完成")
+    page.get_by_role("button", name="切换任务状态").first.click()
+    expect(page.get_by_role("status")).to_contain_text("已撤销")
+    page.get_by_role("button", name="切换任务状态").first.click()
+    page.get_by_role("button", name="开启异能觉醒").click()
+    page.get_by_role("button", name="血液操控 · S").click()
+    page.get_by_role("button", name="开始觉醒").click()
+    if reduced_motion != "reduce":
+        expect(page.get_by_role("button", name="跳过演出")).to_be_visible()
+        page.screenshot(path=CAPTURES / f"scan-{width}.png")
+    expect(page.get_by_role("heading", name="绯线")).to_be_visible(timeout=9000)
+    page.screenshot(path=CAPTURES / f"awakening-{width}.png", animations="disabled")
+    page.get_by_role("button", name="进入试炼场").click()
+    page.get_by_role("button", name="施展异能").click()
+    expect(page.get_by_text("试招完成")).to_be_visible()
+    page.get_by_role("button", name="关闭试炼场").click()
+
+    page.get_by_role("button", name="查看章节").click()
+    page.get_by_role("button", name="完成当前章").click()
+    expect(page.get_by_role("dialog")).to_contain_text("章节通关")
+    page.wait_for_function("""() => {
+      const art = document.querySelector('.report-image');
+      return art && art.complete && art.naturalWidth > 0;
+    }""")
+    page.screenshot(path=CAPTURES / f"clear-{width}.png")
+    with page.expect_download() as result:
+        page.get_by_role("button", name="下载通关海报").click()
+    download = result.value
+    assert download.suggested_filename.endswith(".png")
+    assert Path(download.path()).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    page.get_by_role("button", name="进入下一章").click()
+    expect(page.get_by_role("button", name="完成当前章")).to_be_visible()
+    page.reload()
+    expect(page.get_by_role("navigation", name="主要导航")).to_be_visible()
+    page.get_by_role("button", name="查看原报告").first.click()
+    expect(page.get_by_role("dialog")).to_contain_text("章节通关")
+    page.get_by_role("button", name="关闭通关报告").click()
+    page.get_by_role("button", name="档案").click()
+    page.get_by_role("button", name="佩戴称号", exact=True).click()
+    expect(page.locator(".equipped-title")).to_have_text("夜航者")
+    page.get_by_role("button", name="召唤与契约", exact=True).click()
+    expect(page.get_by_role("button", name="星隼契约")).to_be_visible()
+    page.get_by_role("button", name="系统", exact=True).click()
+    page.get_by_role("button", name="发现一条新线索").click()
+    page.get_by_role("button", name="接取支线").click()
+    expect(page.get_by_text("追踪未标记的讯号")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert errors == [], errors
+    page.close()
+
+
+def verify_layout_and_presets(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.goto(URL)
+    page.get_by_role("button", name="接入演示系统").click()
+    for view in ["任务", "主线", "对话", "档案", "系统"]:
+        page.get_by_role("button", name=view, exact=True).click()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), view
+    for variant, name in [("治疗 · C", "生息回流"), ("强攻 · B", "裂空击"), ("召唤与契约 · A", "星隼契约"), ("未觉醒", "天赋尚未觉醒")]:
+        page.get_by_role("button", name="开启异能觉醒").click()
+        page.get_by_role("button", name=variant, exact=True).click()
+        page.get_by_role("button", name="开始觉醒", exact=True).click()
+        expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+    page.close()
+
+
+with sync_playwright() as playwright:
+    CAPTURES.mkdir(parents=True, exist_ok=True)
+    chromium = playwright.chromium.launch(headless=True)
+    verify(chromium, 1440, 1000, "no-preference")
+    verify(chromium, 390, 844, "reduce")
+    verify_layout_and_presets(chromium, 1280, 800)
+    verify_layout_and_presets(chromium, 360, 800)
+    chromium.close()
+    print("P012 desktop and mobile preview flows passed")

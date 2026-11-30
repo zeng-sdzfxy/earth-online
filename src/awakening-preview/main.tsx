@@ -1,0 +1,1023 @@
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Activity,
+  ArrowDownToLine,
+  ArrowRight,
+  AudioLines,
+  BookOpen,
+  Check,
+  ChevronRight,
+  CircleDot,
+  Crosshair,
+  Diamond,
+  Fingerprint,
+  Flame,
+  Focus,
+  LockKeyhole,
+  Radio,
+  Shield,
+  Sparkles,
+  UserRound,
+  X,
+  Zap,
+} from "lucide-react";
+import {
+  TALENT_CATALOG,
+  TALENT_FAMILIES,
+  getTalentAbility,
+  drawPreviewTalent,
+  type TalentAbility,
+  type TalentGrade,
+} from "./catalog.ts";
+import {
+  activeChapter,
+  availablePreviewTasks,
+  createPreviewState,
+  PREVIEW_CHAPTERS,
+  PREVIEW_CLUE,
+  PREVIEW_TITLE,
+  previewProgress,
+  previewStats,
+  reportChanged,
+  type PreviewAction,
+  type PreviewReport,
+  type PreviewState,
+  type PreviewTask,
+} from "./progress.ts";
+import { downloadPoster, reportDate } from "./poster.ts";
+import reportArt from "./assets/chapter-dawn.webp";
+import "./preview.css";
+
+const Atmosphere = lazy(() => import("./Atmosphere.tsx"));
+const runKey = "earth-online-p012-preview-v1";
+const nav = [
+  { key: "home", label: "系统", icon: Focus },
+  { key: "tasks", label: "任务", icon: Crosshair },
+  { key: "chapters", label: "主线", icon: BookOpen },
+  { key: "dialogue", label: "对话", icon: AudioLines },
+  { key: "archive", label: "档案", icon: UserRound },
+] as const;
+type Page = (typeof nav)[number]["key"];
+type Modal = "awaken" | "trial" | "report" | "clue" | null;
+type Scenario = {
+  id: string;
+  label: string;
+  abilityIndex: number;
+  grade: TalentGrade;
+};
+const scenarios: Scenario[] = [
+  { id: "healing", label: "治疗 · C", abilityIndex: 0, grade: "C" },
+  { id: "attack", label: "强攻 · B", abilityIndex: 4, grade: "B" },
+  { id: "blood", label: "血液操控 · S", abilityIndex: 12, grade: "S" },
+  { id: "summon", label: "召唤与契约 · A", abilityIndex: 32, grade: "A" },
+  { id: "dormant", label: "未觉醒", abilityIndex: 44, grade: "NONE" },
+  { id: "random", label: "真实概率抽样", abilityIndex: 0, grade: "NONE" },
+];
+const gradeColor: Record<TalentGrade, string> = {
+  NONE: "#a9becb",
+  D: "#8ce3ae",
+  C: "#75d6ff",
+  B: "#c8a3ff",
+  A: "#ffaf7a",
+  S: "#ffe3a4",
+};
+
+function loadState(): PreviewState {
+  try {
+    const saved = localStorage.getItem(runKey);
+    return saved ? JSON.parse(saved) : createPreviewState();
+  } catch {
+    return createPreviewState();
+  }
+}
+
+function currentPage(): Page {
+  return nav.find((item) => "#" + item.key === location.hash)?.key ?? "home";
+}
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark">
+        <Diamond size={25} strokeWidth={1.35} />
+        <CircleDot size={11} />
+      </span>
+      <span>
+        <strong>
+          地球 <em>Online</em>
+        </strong>
+        <small>EARTH ONLINE</small>
+      </span>
+    </div>
+  );
+}
+
+function Scene() {
+  return (
+    <div className="scene" aria-hidden="true">
+      <Suspense fallback={null}>
+        <Atmosphere />
+      </Suspense>
+    </div>
+  );
+}
+
+function PowerGlyph({ ability }: { ability: TalentAbility }) {
+  return (
+    <span aria-hidden="true" className="power-glyph">
+      {ability.icon}
+    </span>
+  );
+}
+
+function Frame({
+  label,
+  onClose,
+  children,
+  kind,
+}: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  kind?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog?.open) dialog?.showModal();
+    return () => {
+      dialog?.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={"modal " + (kind ?? "")}
+      aria-label={label}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <button
+        className="close icon-btn"
+        type="button"
+        title={"关闭" + label}
+        aria-label={"关闭" + label}
+        onClick={onClose}
+      >
+        <X size={20} />
+      </button>
+      {children}
+    </dialog>
+  );
+}
+
+function Time({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="telemetry">
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function App() {
+  const [signedIn, setSignedIn] = useState(
+    () => sessionStorage.getItem(runKey) === "1",
+  );
+  const [state, setState] = useState(loadState);
+  const [page, setPage] = useState(currentPage);
+  const [modal, setModal] = useState<Modal>(null);
+  const [reportId, setReportId] = useState("");
+  const [notice, setNotice] = useState("");
+  const [scenario, setScenario] = useState(scenarios[0]);
+  const [revealing, setRevealing] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  const [trial, setTrial] = useState<TalentAbility | null>(null);
+  const [trialDone, setTrialDone] = useState(false);
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const [posterError, setPosterError] = useState("");
+  const [family, setFamily] = useState(TALENT_FAMILIES[0].id);
+  const scan = useRef<number | undefined>(undefined);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    localStorage.setItem(runKey, JSON.stringify(state));
+  }, [state]);
+  useEffect(() => {
+    const handleHash = () => setPage(currentPage());
+    window.addEventListener("hashchange", handleHash);
+    return () => {
+      window.removeEventListener("hashchange", handleHash);
+      clearTimeout(scan.current);
+      clearTimeout(timer.current);
+    };
+  }, []);
+  function go(next: Page) {
+    setPage(next);
+    location.hash = next;
+    window.scrollTo(0, 0);
+  }
+  function notify(message: string) {
+    clearTimeout(timer.current);
+    setNotice(message);
+    timer.current = window.setTimeout(() => setNotice(""), 4400);
+  }
+  function act(action: PreviewAction) {
+    const next = previewProgress(state, action);
+    setState(next);
+    return next;
+  }
+  function close() {
+    clearTimeout(scan.current);
+    setRevealing(false);
+    setModal(null);
+  }
+  function showReport(report: PreviewReport) {
+    setReportId(report.id);
+    setPosterError("");
+    setModal("report");
+  }
+  function toggleTask(task: PreviewTask) {
+    const done = Boolean(state.completions[task.id]);
+    const next = act({
+      type: "task",
+      id: task.id,
+      completed: !done,
+      at: new Date().toISOString(),
+    });
+    notify(
+      done
+        ? "已撤销，奖励已扣回"
+        : "任务完成 · +" + task.exp + " EXP · +" + task.coins + " 系统币",
+    );
+    const settled = next.reports.find(
+      (item) =>
+        item.kind === "week" &&
+        !state.reports.some((original) => original.id === item.id),
+    );
+    if (settled) showReport(settled);
+  }
+  function openAwakening() {
+    setShowResult(false);
+    setModal("awaken");
+  }
+  function reveal() {
+    if (!state.awakenings[scenario.id]) {
+      const draw =
+        scenario.id === "random"
+          ? drawPreviewTalent({
+              branch: Math.random(),
+              grade: Math.random(),
+              ability: Math.random(),
+              scores: [67, 79, 90],
+            })
+          : null;
+      const ability = draw
+        ? draw.ability
+        : TALENT_CATALOG[scenario.abilityIndex];
+      act({
+        type: "awaken",
+        scenario: scenario.id,
+        powerId: ability.id,
+        grade: draw?.grade ?? scenario.grade,
+        at: new Date().toISOString(),
+      });
+    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShowResult(true);
+      return;
+    }
+    setRevealing(true);
+    scan.current = window.setTimeout(() => {
+      setRevealing(false);
+      setShowResult(true);
+    }, 4800);
+  }
+  function openTrial(ability: TalentAbility) {
+    setTrial(ability);
+    setTrialDone(false);
+    setModal("trial");
+  }
+  const awakening = state.awakenings[scenario.id];
+  const power = awakening && getTalentAbility(awakening.powerId);
+  const stats = previewStats(state);
+  const chapter = activeChapter(state);
+  const report = state.reports.find((item) => item.id === reportId);
+  const tasks = availablePreviewTasks(state);
+  const nextTask = tasks.find(
+    (task) => !state.completions[task.id] && task.chapterId === chapter?.id,
+  );
+  const archive = [...state.reports].reverse();
+
+  if (!signedIn)
+    return (
+      <div className="login">
+        <Scene />
+        <header className="login-top">
+          <Brand />
+          <span className="connection">
+            <i /> 本机演示
+          </span>
+        </header>
+        <main className="login-content">
+          <div className="eyebrow">
+            <Radio size={16} /> 地球成长辅助系统
+          </div>
+          <h1>
+            系统<span>降临</span>
+          </h1>
+          <p>觉醒一种异能，开始你的人生主线。</p>
+          <button
+            className="primary"
+            onClick={() => {
+              sessionStorage.setItem(runKey, "1");
+              setSignedIn(true);
+            }}
+          >
+            <Fingerprint size={20} /> 接入演示系统 <ArrowRight size={18} />
+          </button>
+          <small>样片使用合成账号，无需输入密码。</small>
+        </main>
+        <div className="login-footer">
+          <span>
+            <Glint /> 等待宿主接入
+          </span>
+          <span>异能觉醒 · 人生章节</span>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="shell">
+      <header className="top">
+        <Brand />
+        <div className="top-right">
+          <span className="connection">
+            <i /> 本机演示
+          </span>
+          {state.titleEquipped && (
+            <span className="equipped-title">{PREVIEW_TITLE.name}</span>
+          )}
+          <span className="top-avatar" aria-label="演示角色">
+            <UserRound size={17} />
+          </span>
+        </div>
+      </header>
+      <aside className="rail">
+        <nav aria-label="主要导航">
+          {nav.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              aria-current={page === key ? "page" : undefined}
+              onClick={() => go(key)}
+            >
+              <Icon size={20} strokeWidth={1.55} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <button
+          className="exit"
+          onClick={() => {
+            sessionStorage.removeItem(runKey);
+            setSignedIn(false);
+          }}
+        >
+          <LockKeyhole size={15} /> 返回接入页
+        </button>
+      </aside>
+      <main className="workspace">
+        {page === "home" && (
+          <>
+            <section className="hero">
+              <Scene />
+              <div className="hero-content">
+                <div className="eyebrow">
+                  <Activity size={15} /> 宿主连接成功
+                </div>
+                <h1>
+                  系统<span>已上线</span>
+                </h1>
+                <p>
+                  {chapter
+                    ? "主线正在推进。请选择下一步行动。"
+                    : "主线已通关。结算记录已收入档案。"}
+                </p>
+                <div className="hero-actions">
+                  <button className="primary" onClick={openAwakening}>
+                    <Sparkles size={18} /> 开启异能觉醒 <ArrowRight size={17} />
+                  </button>
+                  <button className="quiet" onClick={() => go("chapters")}>
+                    查看章节 <ChevronRight size={17} />
+                  </button>
+                </div>
+              </div>
+              <div className="hero-identity">
+                <span className="reticle" />
+                <div>
+                  <small>当前等级</small>
+                  <strong>03</strong>
+                </div>
+              </div>
+              <div className="hero-data">
+                <Time label="成长经验" value={stats.exp} />
+                <Time label="系统币" value={stats.coins} />
+                <Time
+                  label="任务进度"
+                  value={stats.completed + "/" + stats.available}
+                />
+              </div>
+            </section>
+            <div className="home-panels">
+              <section className="panel task-panel">
+                <div className="section-head">
+                  <h2>
+                    <Crosshair size={19} /> 行动任务
+                  </h2>
+                  <button className="text-button" onClick={() => go("tasks")}>
+                    全部任务 <ChevronRight size={16} />
+                  </button>
+                </div>
+                {tasks.slice(0, 3).map((task) => {
+                  const done = Boolean(state.completions[task.id]);
+                  return (
+                    <Task
+                      key={task.id}
+                      task={task}
+                      done={done}
+                      onAction={() => toggleTask(task)}
+                    />
+                  );
+                })}
+              </section>
+              <section className="panel chapter-card">
+                <div className="section-head">
+                  <h2>
+                    <BookOpen size={18} /> 当前主线
+                  </h2>
+                  <span className="stage-tag">
+                    {String(
+                      Math.min(state.chapterIndex + 1, PREVIEW_CHAPTERS.length),
+                    ).padStart(2, "0")}{" "}
+                    / 0{PREVIEW_CHAPTERS.length}
+                  </span>
+                </div>
+                <h3>{chapter?.title ?? "主线已通关"}</h3>
+                <p>{chapter?.description ?? "前往档案查看全部通关报告。"}</p>
+                <button className="text-button" onClick={() => go("chapters")}>
+                  {nextTask ? "继续主线" : "打开选集"} <ArrowRight size={16} />
+                </button>
+              </section>
+            </div>
+            {state.clue === "pending" && (
+              <button className="clue" onClick={() => setModal("clue")}>
+                <Radio size={20} />
+                <span>发现一条新线索</span>
+                <ChevronRight size={17} />
+              </button>
+            )}
+          </>
+        )}
+        {page === "tasks" && (
+          <section className="page-body">
+            <header>
+              <div className="eyebrow">
+                <Crosshair size={17} /> 行动委托
+              </div>
+              <h1>任务</h1>
+              <p>确认行动完成，核对到账奖励。</p>
+            </header>
+            <section className="panel task-panel">
+              {tasks.map((task) => {
+                const done = Boolean(state.completions[task.id]);
+                return (
+                  <Task
+                    key={task.id}
+                    task={task}
+                    done={done}
+                    onAction={() => toggleTask(task)}
+                  />
+                );
+              })}
+            </section>
+            {state.clue === "pending" && (
+              <button className="clue" onClick={() => setModal("clue")}>
+                <Radio size={20} />
+                <span>发现一条新线索</span>
+                <ChevronRight size={17} />
+              </button>
+            )}
+          </section>
+        )}
+        {page === "chapters" && (
+          <section className="page-body">
+            <header>
+              <div className="eyebrow">
+                <BookOpen size={17} /> 人生主线
+              </div>
+              <h1>章节选集</h1>
+              <p>从当前章节继续，或回看已有结算。</p>
+            </header>
+            <div className="chapter-list">
+              {PREVIEW_CHAPTERS.map((item, index) => {
+                const oldReport = state.reports.find(
+                  (saved) => saved.id === "chapter:" + item.id,
+                );
+                const current = chapter?.id === item.id;
+                return (
+                  <article
+                    key={item.id}
+                    className={
+                      "panel episode " + (current ? "episode-active" : "")
+                    }
+                  >
+                    <span className="episode-num">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <small>
+                        {current
+                          ? "进行中"
+                          : index < state.chapterIndex
+                            ? "已通关"
+                            : "待解锁"}
+                      </small>
+                      <h2>{item.title}</h2>
+                      <p>{item.description}</p>
+                    </div>
+                    {current && (
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          const next = act({
+                            type: "chapter",
+                            id: item.id,
+                            at: new Date().toISOString(),
+                          });
+                          const saved = next.reports.find(
+                            (candidate) =>
+                              candidate.id === "chapter:" + item.id,
+                          );
+                          if (saved) showReport(saved);
+                        }}
+                      >
+                        完成当前章 <Check size={18} />
+                      </button>
+                    )}
+                    {oldReport && (
+                      <button
+                        className="quiet"
+                        onClick={() => showReport(oldReport)}
+                      >
+                        查看原报告 <ChevronRight size={17} />
+                      </button>
+                    )}
+                    {!current && !oldReport && <LockKeyhole size={20} />}
+                  </article>
+                );
+              })}
+            </div>
+            {archive
+              .filter((item) => item.kind === "story")
+              .map((item) => (
+                <button
+                  className="quiet"
+                  key={item.id}
+                  onClick={() => showReport(item)}
+                >
+                  查看主线总报告 <ChevronRight size={17} />
+                </button>
+              ))}
+          </section>
+        )}
+        {page === "dialogue" && (
+          <section className="page-body">
+            <header>
+              <div className="eyebrow">
+                <AudioLines size={17} /> 系统通道
+              </div>
+              <h1>系统对话</h1>
+            </header>
+            <div className="panel message">
+              <Radio size={18} />
+              <p>你可以从当前章节继续，或前往试炼场查看本次觉醒的效果。</p>
+            </div>
+            <p className="muted">本样片提供固定的系统引导。</p>
+            <button className="quiet" onClick={() => go("chapters")}>
+              查看章节 <ChevronRight size={16} />
+            </button>
+          </section>
+        )}
+        {page === "archive" && (
+          <section className="page-body">
+            <header>
+              <div className="eyebrow">
+                <UserRound size={17} /> 宿主档案
+              </div>
+              <h1>档案与图鉴</h1>
+            </header>
+            <div className="panel title-panel">
+              <Shield size={24} />
+              <div>
+                <h2>{PREVIEW_TITLE.name}</h2>
+                <p>{PREVIEW_TITLE.reason}</p>
+              </div>
+              <button
+                className="quiet"
+                onClick={() =>
+                  act({ type: "title", equipped: !state.titleEquipped })
+                }
+              >
+                {state.titleEquipped ? "摘下称号" : "佩戴称号"}
+              </button>
+            </div>
+            <div className="section-head">
+              <h2>异能图鉴</h2>
+              <span className="stage-tag">12 系 / 48 项</span>
+            </div>
+            <div className="family-picker" aria-label="异能系别">
+              {TALENT_FAMILIES.map((item) => (
+                <button
+                  key={item.id}
+                  aria-pressed={family === item.id}
+                  onClick={() => setFamily(item.id)}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+            <div className="catalog">
+              {TALENT_CATALOG.filter((item) => item.familyId === family).map(
+                (item) => (
+                  <button
+                    key={item.id}
+                    className="panel ability"
+                    style={{ "--accent": item.color } as CSSProperties}
+                    onClick={() => openTrial(item)}
+                  >
+                    <PowerGlyph ability={item} />
+                    <strong>{item.name}</strong>
+                    <ChevronRight size={17} />
+                  </button>
+                ),
+              )}
+            </div>
+            <div className="section-head">
+              <h2>通关档案</h2>
+            </div>
+            {archive.length ? (
+              archive.map((item) => (
+                <button
+                  className="panel ability"
+                  key={item.id}
+                  onClick={() => showReport(item)}
+                >
+                  <BookOpen size={19} />
+                  <strong>{item.title}</strong>
+                  <span>{reportDate(item.at)}</span>
+                  <ChevronRight size={17} />
+                </button>
+              ))
+            ) : (
+              <p className="muted">完成章节或模块后，结算报告会保存在这里。</p>
+            )}
+          </section>
+        )}
+      </main>
+      {notice && (
+        <div className="toast" role="status">
+          <Check size={17} />
+          {notice}
+        </div>
+      )}
+      {modal === "clue" && (
+        <Frame label="幕后支线" onClose={close}>
+          <div className="modal-pad">
+            <div className="eyebrow">
+              <Radio size={18} /> 幕后支线
+            </div>
+            <h2>{PREVIEW_CLUE.title}</h2>
+            <p>{PREVIEW_CLUE.description}</p>
+            <p className="reward">
+              {PREVIEW_CLUE.minutes} 分钟 · +{PREVIEW_CLUE.exp} EXP · +
+              {PREVIEW_CLUE.coins} 系统币
+            </p>
+            <div className="hero-actions">
+              <button
+                className="primary"
+                onClick={() => {
+                  act({ type: "clue", accepted: true });
+                  close();
+                  go("tasks");
+                }}
+              >
+                接取支线 <ArrowRight size={17} />
+              </button>
+              <button
+                className="quiet"
+                onClick={() => {
+                  act({ type: "clue", accepted: false });
+                  close();
+                }}
+              >
+                拒绝
+              </button>
+            </div>
+          </div>
+        </Frame>
+      )}
+      {modal === "awaken" && (
+        <Frame label="觉醒仪式" onClose={close} kind="ritual">
+          {!revealing && !showResult && (
+            <div className="modal-pad choose">
+              <div className="eyebrow">
+                <Sparkles size={17} /> 异能觉醒
+              </div>
+              <h2>启动觉醒仪式</h2>
+              <p>选择一段演出，或者按初评与基础概率抽样。</p>
+              <div className="scenario-list">
+                {scenarios.map((item) => (
+                  <button
+                    key={item.id}
+                    aria-pressed={scenario.id === item.id}
+                    onClick={() => setScenario(item)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <button className="primary" onClick={reveal}>
+                {state.awakenings[scenario.id] ? "开始觉醒 · 回看" : "开始觉醒"}{" "}
+                <ArrowRight size={17} />
+              </button>
+            </div>
+          )}
+          {revealing && (
+            <div className="ritual-scan">
+              <Scene />
+              <div className="seal">
+                <i />
+                <i />
+                <i />
+                <Diamond strokeWidth={0.75} />
+              </div>
+              <span>系统扫描</span>
+              <button
+                className="quiet"
+                onClick={() => {
+                  clearTimeout(scan.current);
+                  setRevealing(false);
+                  setShowResult(true);
+                }}
+              >
+                跳过演出
+              </button>
+            </div>
+          )}
+          {showResult && awakening && power && (
+            <div
+              className={
+                "ritual-result " + (awakening.grade === "S" ? "supreme" : "")
+              }
+              style={
+                {
+                  "--accent":
+                    awakening.grade === "NONE" ? gradeColor.NONE : power.color,
+                  "--grade": gradeColor[awakening.grade],
+                } as CSSProperties
+              }
+            >
+              <div
+                className="result-art"
+                aria-hidden="true"
+                data-mode={power.trial.mode}
+              >
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                {awakening.grade === "NONE" ? (
+                  <Diamond size={62} strokeWidth={0.9} />
+                ) : (
+                  <PowerGlyph ability={power} />
+                )}
+              </div>
+              <div className="result-copy">
+                <div className="eyebrow">
+                  {awakening.grade === "NONE" ? "仪式结束" : power.family}
+                </div>
+                <div className="rank">
+                  {awakening.grade === "NONE" ? "—" : awakening.grade}
+                </div>
+                <h2>
+                  {awakening.grade === "NONE" ? "天赋尚未觉醒" : power.name}
+                </h2>
+                <p>
+                  {awakening.grade === "NONE"
+                    ? "完成三个不同日期的觉醒挑战后，可解锁此次感应的能力。"
+                    : power.description}
+                </p>
+                {awakening.grade !== "NONE" && (
+                  <button className="primary" onClick={() => openTrial(power)}>
+                    进入试炼场 <ArrowRight size={17} />
+                  </button>
+                )}
+                <button
+                  className="text-button"
+                  onClick={() => setShowResult(false)}
+                >
+                  返回演出选择
+                </button>
+              </div>
+            </div>
+          )}
+        </Frame>
+      )}
+      {modal === "trial" && trial && (
+        <Frame label="试炼场" onClose={close} kind="trial">
+          <div
+            className="modal-pad"
+            style={{ "--accent": trial.color } as CSSProperties}
+          >
+            <div className="eyebrow">
+              <Crosshair size={18} /> {trial.family} · 试炼场
+            </div>
+            <h2>{trial.name}</h2>
+            <p>{trial.description}</p>
+            <div
+              className={"trial-stage " + (trialDone ? "trial-done" : "")}
+              data-mode={trial.trial.mode}
+            >
+              <div className="trial-target">
+                {trialDone ? (
+                  <PowerGlyph ability={trial} />
+                ) : (
+                  <Focus size={53} strokeWidth={0.9} />
+                )}
+              </div>
+              <span>{trial.trial.target}</span>
+            </div>
+            <p>{trial.limit}</p>
+            <p className="trial-action">试招动作 · {trial.trial.action}</p>
+            <button
+              className="primary"
+              onClick={() => setTrialDone(true)}
+              disabled={trialDone}
+            >
+              <Zap size={18} /> 施展异能
+            </button>
+            {trialDone && (
+              <div className="trial-feedback" role="status">
+                <strong>试招完成</strong>
+                <span>{trial.trial.result}</span>
+                <button
+                  className="text-button"
+                  onClick={() => setTrialDone(false)}
+                >
+                  再试一次
+                </button>
+              </div>
+            )}
+          </div>
+        </Frame>
+      )}
+      {modal === "report" && report && (
+        <Frame label="通关报告" onClose={close} kind="report-modal">
+          <div className="report-cover">
+            <img
+              src={reportArt}
+              className="report-image"
+              alt="雨后曙光照进城市瞭望台"
+            />
+            <div className="report-cover-copy">
+              <div className="eyebrow">
+                <Flame size={18} />{" "}
+                {report.kind === "chapter"
+                  ? "章节通关"
+                  : report.kind === "story"
+                    ? "主线通关"
+                    : report.kind === "week"
+                      ? "周任务结算"
+                      : "觉醒完成"}
+              </div>
+              <h2>{report.title}</h2>
+              <small>
+                {reportDate(report.at)}
+                {report.equippedTitle && " · " + report.equippedTitle}
+              </small>
+            </div>
+          </div>
+          <div className="report-detail">
+            <div className="report-stats">
+              <Time label="完成行动" value={report.actions} />
+              <Time label="行动天数" value={report.days} />
+              <Time label="成长经验" value={"+" + report.exp} />
+              <Time label="系统币" value={"+" + report.coins} />
+            </div>
+            {report.entries.length > 0 && (
+              <ul>
+                {report.entries.map((entry) => (
+                  <li key={entry.eventId}>
+                    <Check size={15} />
+                    {entry.title}
+                    <span>+{entry.exp} EXP</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {reportChanged(state, report) && (
+              <p className="reward">
+                部分行动后来已撤销，海报保留通关时的战绩。
+              </p>
+            )}
+            {report.nextTitle && (
+              <p className="next-title">下一章 · {report.nextTitle}</p>
+            )}
+            <div className="hero-actions">
+              {report.nextTitle && (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    close();
+                    go("chapters");
+                  }}
+                >
+                  进入下一章 <ArrowRight size={17} />
+                </button>
+              )}
+              <button
+                className="quiet"
+                disabled={downloadBusy}
+                onClick={async () => {
+                  setDownloadBusy(true);
+                  setPosterError("");
+                  try {
+                    await downloadPoster(report);
+                  } catch {
+                    setPosterError("海报下载失败，请重试。");
+                  } finally {
+                    setDownloadBusy(false);
+                  }
+                }}
+              >
+                <ArrowDownToLine size={16} /> 下载通关海报
+              </button>
+              <button className="text-button" onClick={close}>
+                稍后继续
+              </button>
+            </div>
+            {posterError && <p role="alert">{posterError}</p>}
+          </div>
+        </Frame>
+      )}
+    </div>
+  );
+}
+
+function Glint() {
+  return <CircleDot size={14} strokeWidth={1.5} />;
+}
+
+function Task({
+  task,
+  done,
+  onAction,
+}: {
+  task: ReturnType<typeof availablePreviewTasks>[number];
+  done: boolean;
+  onAction: () => void;
+}) {
+  return (
+    <article className={"task " + (done ? "done" : "")}>
+      <button
+        type="button"
+        className="task-check"
+        aria-label="切换任务状态"
+        aria-pressed={done}
+        onClick={onAction}
+      >
+        {done && <Check size={17} />}
+      </button>
+      <div className="task-copy">
+        <strong>{task.title}</strong>
+        <span>{task.description}</span>
+      </div>
+      <span className="reward">+{task.exp} EXP</span>
+    </article>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<App />);
