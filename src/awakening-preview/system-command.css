@@ -171,6 +171,9 @@ dialog.system-drawer.system-leaving {
   background: #203f49;
   border-color: #77a6ae;
 }
+.system-command-destinations button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .system-command-destinations button svg:first-child {
   color: #a2e3e8;
 }

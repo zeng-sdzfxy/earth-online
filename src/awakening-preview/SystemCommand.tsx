@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  AudioLines,
   BookOpen,
   Crosshair,
   Focus,
@@ -11,10 +12,11 @@ import { TitleBadge } from "./TitleBadge.tsx";
 import "./system-command.css";
 
 export type SystemDestination =
-  "chapters" | "tasks" | "archive" | "trial" | "visual";
+  "chapters" | "tasks" | "archive" | "trial" | "visual" | "dialogue";
 
 const destinations = [
   { id: "tasks", label: "行动任务", icon: Crosshair },
+  { id: "dialogue", label: "系统通讯", icon: AudioLines },
   { id: "archive", label: "角色档案", icon: UserRound },
   { id: "trial", label: "异能试炼", icon: Sparkles },
   { id: "visual", label: "画面直达", icon: Layers3 },

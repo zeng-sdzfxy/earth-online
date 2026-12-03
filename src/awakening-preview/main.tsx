@@ -70,6 +70,8 @@ import {
 import { TitleBadge } from "./TitleBadge.tsx";
 import SystemCommand, { type SystemDestination } from "./SystemCommand.tsx";
 import ChapterWall from "./ChapterWall.tsx";
+import CommissionDesk from "./CommissionDesk.tsx";
+import SystemCommunications from "./SystemCommunications.tsx";
 import "./preview.css";
 import "./visual-pass.css";
 
@@ -294,6 +296,10 @@ function App() {
     };
   }, []);
   function go(next: Page, showcase = false) {
+    if (next !== page) {
+      clearTimeout(timer.current);
+      setReceipt(null);
+    }
     setPage(next);
     setChapterShowcase(showcase);
     location.hash = next;
@@ -684,36 +690,12 @@ function App() {
           </>
         )}
         {page === "tasks" && (
-          <section className="page-body">
-            <header>
-              <div className="eyebrow">
-                <Crosshair size={17} /> 行动委托
-              </div>
-              <h1>任务</h1>
-              <p>确认行动完成，核对到账奖励。</p>
-            </header>
-            <section className="panel task-panel">
-              {tasks.map((task) => {
-                const done = Boolean(state.completions[task.id]);
-                return (
-                  <Task
-                    key={task.id}
-                    task={task}
-                    done={done}
-                    reward={previewTaskReward(state, task)}
-                    onAction={() => toggleTask(task)}
-                  />
-                );
-              })}
-            </section>
-            {state.clue === "pending" && (
-              <button className="clue" onClick={() => setModal("clue")}>
-                <Radio size={20} />
-                <span>发现一条新线索</span>
-                <ChevronRight size={17} />
-              </button>
-            )}
-          </section>
+          <CommissionDesk
+            state={state}
+            focusTask={nextTask}
+            onToggle={toggleTask}
+            onClue={() => setModal("clue")}
+          />
         )}
         {page === "chapters" && (
           <ChapterWall
@@ -724,22 +706,7 @@ function App() {
           />
         )}
         {page === "dialogue" && (
-          <section className="page-body">
-            <header>
-              <div className="eyebrow">
-                <AudioLines size={17} /> 系统通道
-              </div>
-              <h1>系统对话</h1>
-            </header>
-            <div className="panel message">
-              <Radio size={18} />
-              <p>你可以从当前章节继续，或前往试炼场查看本次觉醒的效果。</p>
-            </div>
-            <p className="muted">本样片提供固定的系统引导。</p>
-            <button className="quiet" onClick={() => go("chapters")}>
-              查看章节 <ChevronRight size={16} />
-            </button>
-          </section>
+          <SystemCommunications onOpenChapters={() => go("chapters")} />
         )}
         {page === "archive" && (
           <section className="page-body archive-layout">
@@ -874,6 +841,23 @@ function App() {
                 }}
               >
                 <BookOpen size={21} /> 预览系统首页 <ChevronRight size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  go("tasks");
+                }}
+              >
+                <Crosshair size={21} /> 预览任务委托台{" "}
+                <ChevronRight size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  go("dialogue");
+                }}
+              >
+                <AudioLines size={21} /> 预览系统通讯 <ChevronRight size={16} />
               </button>
               <button onClick={() => openTrial(archivePower)}>
                 <Crosshair size={21} /> 预览试炼场 <ChevronRight size={16} />

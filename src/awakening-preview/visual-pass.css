@@ -40,6 +40,9 @@
 .visual-options button svg:first-child {
   color: #88dfe8;
 }
+.visual-options button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .chapter-hero {
   min-height: 502px;
   border-color: #47636e;

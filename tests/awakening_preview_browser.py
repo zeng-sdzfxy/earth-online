@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import re
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -144,6 +145,51 @@ def verify_layout_and_presets(browser, width, height):
     page.close()
 
 
+def verify_work_pages(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(URL)
+    page.get_by_role("button", name="接入演示系统").click()
+    page.get_by_role("button", name="画面直达").click()
+    page.get_by_role("dialog", name="画面直达").get_by_role("button", name="预览任务委托台").click()
+    expect(page.get_by_role("heading", name="任务委托台")).to_be_visible()
+    expect(page.get_by_text("完成可交付原型", exact=True).first).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    page.screenshot(path=CAPTURES / f"commission-{width}.png", full_page=True)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    chosen = page.get_by_role("article").filter(has_text="完成可交付原型")
+    chosen.get_by_role("button", name="切换任务状态").click()
+    page.get_by_role("button", name=re.compile(r"^已完成")).click()
+    expect(chosen.get_by_role("button", name="切换任务状态")).to_have_attribute("aria-pressed", "true")
+    chosen.get_by_role("button", name="切换任务状态").click()
+    expect(chosen).to_have_count(0)
+    page.get_by_role("button", name="画面直达").click()
+    page.get_by_role("dialog", name="画面直达").get_by_role("button", name="预览系统通讯").click()
+    expect(page.get_by_role("heading", name="系统通讯")).to_be_visible()
+    expect(page.locator(".reward-receipt")).to_have_count(0)
+    page.wait_for_load_state("networkidle")
+    page.screenshot(path=CAPTURES / f"communications-{width}.png", full_page=True)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if width <= 390:
+        composer = page.get_by_role("button", name="发送", exact=True).bounding_box()
+        navigation = page.get_by_role("navigation", name="主要导航").bounding_box()
+        assert composer["y"] + composer["height"] <= navigation["y"]
+    else:
+        composer = page.get_by_role("button", name="发送", exact=True).bounding_box()
+        assert composer["y"] + composer["height"] <= height
+    page.get_by_role("textbox", name="消息").fill("查看本周行动")
+    page.get_by_role("button", name="发送", exact=True).click()
+    expect(page.get_by_text("查看本周行动", exact=True)).to_be_visible()
+    history = page.get_by_role("button", name="会话记录", exact=True)
+    if history.is_visible():
+        history.click()
+    page.get_by_role("button", name=re.compile("觉醒记录")).click()
+    expect(page.get_by_text("异能觉醒", exact=True).first).to_be_visible()
+    assert errors == [], errors
+    page.close()
+
+
 with sync_playwright() as playwright:
     CAPTURES.mkdir(parents=True, exist_ok=True)
     chromium = playwright.chromium.launch(headless=True)
@@ -153,5 +199,9 @@ with sync_playwright() as playwright:
     verify_layout_and_presets(chromium, 360, 800)
     verify_visual_shortcuts(chromium, 1440, 1000)
     verify_visual_shortcuts(chromium, 390, 844)
+    verify_work_pages(chromium, 1440, 1000)
+    verify_work_pages(chromium, 1280, 800)
+    verify_work_pages(chromium, 390, 844)
+    verify_work_pages(chromium, 360, 800)
     chromium.close()
     print("P012 desktop and mobile preview flows passed")
