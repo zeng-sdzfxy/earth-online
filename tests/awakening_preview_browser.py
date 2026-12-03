@@ -21,6 +21,12 @@ def verify(browser, width, height, reduced_motion):
     page.wait_for_load_state("networkidle")
     page.screenshot(path=CAPTURES / f"login-{width}.png")
     page.get_by_role("button", name="接入演示系统").click()
+    page.get_by_role("button", name="呼出系统").click()
+    expect(page.get_by_role("dialog", name="系统面板")).to_be_visible()
+    page.screenshot(path=CAPTURES / f"system-panel-{width}.png", animations="disabled")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog", name="系统面板")).to_have_count(0)
+    expect(page.get_by_role("button", name="呼出系统")).to_be_focused()
     expect(page.get_by_role("heading", name="雨夜初临")).to_be_visible()
     page.screenshot(path=CAPTURES / f"home-{width}.png", full_page=True)
 
@@ -28,6 +34,7 @@ def verify(browser, width, height, reduced_motion):
     expect(page.get_by_role("status")).to_contain_text("任务完成")
     expect(page.get_by_role("status")).to_contain_text("系统币")
     expect(page.get_by_role("status")).to_contain_text("佩戴位")
+    page.screenshot(path=CAPTURES / f"reward-upgrade-{width}.png", animations="disabled")
     page.get_by_role("button", name="切换任务状态").first.click()
     expect(page.get_by_role("status")).to_contain_text("已撤销")
     page.get_by_role("button", name="切换任务状态").first.click()
@@ -40,6 +47,7 @@ def verify(browser, width, height, reduced_motion):
         page.screenshot(path=CAPTURES / f"scan-{width}.png")
     expect(page.get_by_role("heading", name="绯线")).to_be_visible(timeout=9000)
     expect(page.locator(".cinematic-result")).to_be_visible()
+    expect(page.get_by_role("dialog").get_by_text("共鸣者", exact=True)).to_be_visible()
     page.screenshot(path=CAPTURES / f"awakening-{width}.png", animations="disabled")
     page.get_by_role("button", name="进入试炼场").click()
     page.get_by_role("button", name="施展异能").click()
@@ -47,8 +55,12 @@ def verify(browser, width, height, reduced_motion):
     page.get_by_role("button", name="关闭试炼场").click()
 
     page.get_by_role("button", name="查看章节").click()
+    expect(page.get_by_role("heading", name="章节选集")).to_be_visible()
+    expect(page.get_by_text("待解锁", exact=True).first).to_be_visible()
+    page.screenshot(path=CAPTURES / f"chapter-wall-{width}.png", full_page=True, animations="disabled")
     page.get_by_role("button", name="完成当前章").click()
     expect(page.get_by_role("dialog")).to_contain_text("章节通关")
+    expect(page.get_by_role("dialog").get_by_text("续章者", exact=True)).to_be_visible()
     page.wait_for_function("""() => {
       const art = document.querySelector('.report-image');
       return art && art.complete && art.naturalWidth > 0;
@@ -65,6 +77,7 @@ def verify(browser, width, height, reduced_motion):
     expect(page.get_by_role("navigation", name="主要导航")).to_be_visible()
     page.get_by_role("button", name="查看原报告").first.click()
     expect(page.get_by_role("dialog")).to_contain_text("章节通关")
+    expect(page.locator(".chapter-title-award")).to_have_count(0)
     page.get_by_role("button", name="关闭通关报告").click()
     page.get_by_role("button", name="档案").click()
     expect(page.get_by_text("已佩戴 0 / 2")).to_be_visible()
@@ -105,6 +118,11 @@ def verify_visual_shortcuts(browser, width, height):
     expect(page.get_by_text("完成章节或模块后，结算报告会保存在这里。")).to_be_visible()
     page.wait_for_load_state("networkidle")
     page.screenshot(path=CAPTURES / f"visual-archive-{width}.png", full_page=True)
+    page.get_by_role("button", name="画面直达").click()
+    page.get_by_role("dialog", name="画面直达").get_by_role("button", name="预览章节选集").click()
+    expect(page.locator(".chapter-wall-sample")).to_have_count(3)
+    expect(page.locator('.chapter-wall-sample[data-state="cleared"]')).to_be_visible()
+    page.screenshot(path=CAPTURES / f"chapter-cover-states-{width}.png", full_page=True, animations="disabled")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()
 

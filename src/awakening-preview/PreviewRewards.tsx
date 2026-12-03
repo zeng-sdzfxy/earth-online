@@ -1,17 +1,23 @@
 import {
+  BadgeCheck,
   ChevronDown,
+  ChevronsUp,
   CircleDollarSign,
   Gem,
+  LockKeyhole,
+  Plus,
+  RotateCcw,
   Shield,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import {
+  PREVIEW_TITLES,
   previewStats,
   previewTaskReward,
   previewTitles,
   type PreviewState,
 } from "./progress.ts";
+import { TitleBadge } from "./TitleBadge.tsx";
 import "./preview-rewards.css";
 
 export type RewardBreakdown = ReturnType<typeof previewTaskReward>;
@@ -21,6 +27,7 @@ export type TaskReceipt = {
   title: string;
   reward: RewardBreakdown;
   nextLevel: number | null;
+  previousLevel?: number;
   newTitles: string[];
 };
 
@@ -54,6 +61,7 @@ export function RewardDetails({ reward }: { reward: RewardBreakdown }) {
         <ul>
           {reward.bonuses.map((bonus) => (
             <li key={bonus.titleId}>
+              <TitleBadge id={bonus.titleId} size={17} />
               <strong>{bonus.title}</strong>
               <span>
                 {[
@@ -74,16 +82,84 @@ export function RewardDetails({ reward }: { reward: RewardBreakdown }) {
   );
 }
 
+export function TitleUnlocks({ ids }: { ids: string[] }) {
+  const titles = PREVIEW_TITLES.filter(
+    (title) => ids.includes(title.id) || ids.includes(title.name),
+  );
+  if (!titles.length) return null;
+  return (
+    <div className="receipt-title-seals" role="group" aria-label="新称号">
+      {titles.map((title) => (
+        <div className="receipt-title-seal" key={title.id}>
+          <TitleBadge id={title.id} size={43} />
+          <div>
+            <small>新称号</small>
+            <strong>{title.name}</strong>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReceiptPromotion({
+  previous,
+  level,
+}: {
+  previous: number;
+  level: number;
+}) {
+  const firstOpened = previous + 1;
+  const slotNotice =
+    firstOpened === level
+      ? "开放第 " + level + " 个佩戴位"
+      : "开放第 " + firstOpened + "–" + level + " 个佩戴位";
+  return (
+    <div className="receipt-promotion">
+      <div className="receipt-promotion-level">
+        <ChevronsUp size={19} aria-hidden="true" />
+        <strong>晋升 Lv.{level}</strong>
+      </div>
+      <span>{slotNotice}</span>
+      <div className="receipt-promotion-slots" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, index) => {
+          const slot = index + 1;
+          const status =
+            slot > level ? "locked" : slot <= previous ? "open" : "new";
+          return (
+            <i key={slot} data-state={status}>
+              {status === "locked" ? (
+                <LockKeyhole size={12} />
+              ) : (
+                String(slot).padStart(2, "0")
+              )}
+            </i>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function RewardReceipt({ receipt }: { receipt: TaskReceipt }) {
   const sign = receipt.undo ? "−" : "+";
+  const level = receipt.undo ? null : receipt.nextLevel;
+  const titles = receipt.undo ? [] : receipt.newTitles;
   return (
     <aside
-      className={"reward-receipt " + (receipt.undo ? "receipt-undo" : "")}
+      className="reward-receipt"
+      data-kind={
+        receipt.undo ? "undo" : level === null ? "normal" : "promotion"
+      }
       role="status"
       key={receipt.id}
     >
       <div className="receipt-head">
-        <Sparkles size={20} />
+        {receipt.undo ? (
+          <RotateCcw size={18} aria-hidden="true" />
+        ) : (
+          <BadgeCheck size={19} aria-hidden="true" />
+        )}
         <div>
           <strong>
             {receipt.undo ? "已撤销 · 奖励已扣回" : "任务完成 · 奖励到账"}
@@ -119,17 +195,13 @@ export function RewardReceipt({ receipt }: { receipt: TaskReceipt }) {
           </span>
         )}
       </div>
-      {receipt.nextLevel !== null && (
-        <p className="receipt-level">
-          <Sparkles size={14} /> 晋升 Lv.{receipt.nextLevel} · 开放第{" "}
-          {receipt.nextLevel} 个佩戴位
-        </p>
+      {level !== null && (
+        <ReceiptPromotion
+          previous={receipt.previousLevel ?? level - 1}
+          level={level}
+        />
       )}
-      {receipt.newTitles.length > 0 && (
-        <p>
-          <Shield size={13} /> 新称号 · {receipt.newTitles.join("、")}
-        </p>
-      )}
+      <TitleUnlocks ids={titles} />
     </aside>
   );
 }
@@ -166,6 +238,15 @@ export function TitleRack({
                   : "open"
             }
           >
+            <span className="rack-slot-emblem">
+              {equipped[index] ? (
+                <TitleBadge id={equipped[index].id} size={31} />
+              ) : index >= stats.titleSlots ? (
+                <LockKeyhole size={17} aria-hidden="true" />
+              ) : (
+                <Plus size={18} aria-hidden="true" />
+              )}
+            </span>
             <b>{String(index + 1).padStart(2, "0")}</b>
             <span>
               {equipped[index]?.name ??
@@ -188,9 +269,12 @@ export function TitleRack({
             key={title.id}
             data-earned={title.unlocked}
           >
-            <div>
-              <h3>{title.name}</h3>
-              <small>{title.reason}</small>
+            <div className="title-option-identity">
+              <TitleBadge id={title.id} size={43} />
+              <div>
+                <h3>{title.name}</h3>
+                <small>{title.reason}</small>
+              </div>
             </div>
             <button
               className="quiet"

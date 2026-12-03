@@ -62,10 +62,14 @@ import {
 import {
   RewardDetails,
   RewardReceipt,
+  TitleUnlocks,
   TitleRack,
   type RewardBreakdown,
   type TaskReceipt,
 } from "./PreviewRewards.tsx";
+import { TitleBadge } from "./TitleBadge.tsx";
+import SystemCommand, { type SystemDestination } from "./SystemCommand.tsx";
+import ChapterWall from "./ChapterWall.tsx";
 import "./preview.css";
 import "./visual-pass.css";
 
@@ -82,7 +86,8 @@ const nav = [
   { key: "archive", label: "档案", icon: UserRound },
 ] as const;
 type Page = (typeof nav)[number]["key"];
-type Modal = "awaken" | "trial" | "report" | "clue" | "visual" | null;
+type Modal =
+  "awaken" | "trial" | "report" | "clue" | "visual" | "system" | null;
 
 const visualReport: PreviewReport = {
   id: "visual-only",
@@ -242,7 +247,10 @@ function App() {
   );
   const [state, setState] = useState(loadState);
   const [page, setPage] = useState(currentPage);
+  const [chapterShowcase, setChapterShowcase] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
+  const [systemLeaving, setSystemLeaving] = useState(false);
+  const [momentTitles, setMomentTitles] = useState<string[]>([]);
   const [reportId, setReportId] = useState("");
   const [receipt, setReceipt] = useState<TaskReceipt | null>(null);
   const [scenario, setScenario] = useState(scenarios[0]);
@@ -257,6 +265,9 @@ function App() {
   const [family, setFamily] = useState(TALENT_FAMILIES[0].id);
   const scan = useRef<number | undefined>(undefined);
   const cutTimer = useRef<number | undefined>(undefined);
+  const systemTimer = useRef<number | undefined>(undefined);
+  const systemTrigger = useRef<HTMLButtonElement>(null);
+  const restoreSystemFocus = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const receiptId = useRef(0);
   const audio = useRef<AwakeningAudio | null>(null);
@@ -265,18 +276,26 @@ function App() {
     localStorage.setItem(runKey, JSON.stringify(state));
   }, [state]);
   useEffect(() => {
+    if (modal === null && restoreSystemFocus.current) {
+      restoreSystemFocus.current = false;
+      systemTrigger.current?.focus({ preventScroll: true });
+    }
+  }, [modal]);
+  useEffect(() => {
     const handleHash = () => setPage(currentPage());
     window.addEventListener("hashchange", handleHash);
     return () => {
       window.removeEventListener("hashchange", handleHash);
       clearTimeout(scan.current);
       clearTimeout(cutTimer.current);
+      clearTimeout(systemTimer.current);
       clearTimeout(timer.current);
       audio.current?.close();
     };
   }, []);
-  function go(next: Page) {
+  function go(next: Page, showcase = false) {
     setPage(next);
+    setChapterShowcase(showcase);
     location.hash = next;
     window.scrollTo(0, 0);
   }
@@ -288,25 +307,58 @@ function App() {
   function close() {
     clearTimeout(scan.current);
     clearTimeout(cutTimer.current);
+    clearTimeout(systemTimer.current);
+    setSystemLeaving(false);
     audio.current?.close();
     audio.current = null;
     setRevealing(false);
     setModal(null);
   }
-  function showReport(report: PreviewReport) {
+  function closeSystem() {
+    if (systemLeaving) return;
+    const finish = () => {
+      restoreSystemFocus.current = true;
+      close();
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    setSystemLeaving(true);
+    systemTimer.current = window.setTimeout(finish, 180);
+  }
+  function openSystem() {
+    setSystemLeaving(false);
+    setModal("system");
+  }
+  function unlockedSince(next: PreviewState) {
+    const known = new Set(
+      previewTitles(state)
+        .filter((title) => title.unlocked)
+        .map((title) => title.id),
+    );
+    return previewTitles(next).filter(
+      (title) => title.unlocked && !known.has(title.id),
+    );
+  }
+  function showReport(report: PreviewReport, unlocked: string[] = []) {
     setReportId(report.id);
     setPosterError("");
+    setMomentTitles(unlocked);
     setModal("report");
+  }
+  function completeChapter(id: string) {
+    const next = act({ type: "chapter", id, at: new Date().toISOString() });
+    const saved = next.reports.find(
+      (candidate) => candidate.id === "chapter:" + id,
+    );
+    if (saved)
+      showReport(
+        saved,
+        unlockedSince(next).map((title) => title.id),
+      );
   }
   function toggleTask(task: PreviewTask) {
     const done = Boolean(state.completions[task.id]);
     const reward = previewTaskReward(state, task);
     const before = previewStats(state);
-    const unlocked = new Set(
-      previewTitles(state)
-        .filter((title) => title.unlocked)
-        .map((title) => title.id),
-    );
     const next = act({
       type: "task",
       id: task.id,
@@ -321,9 +373,8 @@ function App() {
       title: task.title,
       reward,
       nextLevel: after.level > before.level ? after.level : null,
-      newTitles: previewTitles(next)
-        .filter((title) => title.unlocked && !unlocked.has(title.id))
-        .map((title) => title.name),
+      previousLevel: before.level,
+      newTitles: unlockedSince(next).map((title) => title.name),
     });
     timer.current = window.setTimeout(() => setReceipt(null), 6200);
     const settled = next.reports.find(
@@ -335,6 +386,7 @@ function App() {
   }
   function openAwakening() {
     setShowResult(false);
+    setMomentTitles([]);
     setModal("awaken");
   }
   function finishSequence(grade: TalentGrade) {
@@ -360,13 +412,16 @@ function App() {
         ? draw.ability
         : TALENT_CATALOG[scenario.abilityIndex];
       grade = draw?.grade ?? scenario.grade;
-      act({
+      const result = act({
         type: "awaken",
         scenario: scenario.id,
         powerId: ability.id,
         grade,
         at: new Date().toISOString(),
       });
+      setMomentTitles(unlockedSince(result).map((title) => title.id));
+    } else {
+      setMomentTitles([]);
     }
     audio.current?.close();
     audio.current = soundEnabled ? createAwakeningAudio(false, 0.42) : null;
@@ -409,6 +464,13 @@ function App() {
     (revealed && getTalentAbility(revealed.powerId)) ??
     getTalentAbility("scarlet-thread") ??
     TALENT_CATALOG[0];
+  function fromSystem(destination: SystemDestination) {
+    if (systemLeaving) return;
+    if (destination === "trial") return openTrial(archivePower);
+    if (destination === "visual") return setModal("visual");
+    close();
+    go(destination);
+  }
 
   if (!signedIn)
     return (
@@ -469,9 +531,21 @@ function App() {
               {equippedTitles.length > 1 && " +" + (equippedTitles.length - 1)}
             </button>
           )}
-          <span className="top-avatar" aria-label="演示角色">
-            <UserRound size={17} />
-          </span>
+          <button
+            className="top-avatar system-trigger"
+            ref={systemTrigger}
+            type="button"
+            title="呼出系统"
+            aria-label="呼出系统"
+            aria-haspopup="dialog"
+            onClick={openSystem}
+          >
+            {equippedTitles.length > 0 ? (
+              <TitleBadge id={equippedTitles[0].id} size={24} />
+            ) : (
+              <Focus size={18} />
+            )}
+          </button>
         </div>
       </header>
       <aside className="rail">
@@ -497,7 +571,7 @@ function App() {
           <LockKeyhole size={15} /> 返回接入页
         </button>
       </aside>
-      <main className="workspace">
+      <main className="workspace page-arrival" key={page}>
         {page === "home" && (
           <>
             <section
@@ -642,85 +716,12 @@ function App() {
           </section>
         )}
         {page === "chapters" && (
-          <section className="page-body">
-            <header>
-              <div className="eyebrow">
-                <BookOpen size={17} /> 人生主线
-              </div>
-              <h1>章节选集</h1>
-              <p>从当前章节继续，或回看已有结算。</p>
-            </header>
-            <div className="chapter-list">
-              {PREVIEW_CHAPTERS.map((item, index) => {
-                const oldReport = state.reports.find(
-                  (saved) => saved.id === "chapter:" + item.id,
-                );
-                const current = chapter?.id === item.id;
-                return (
-                  <article
-                    key={item.id}
-                    className={
-                      "panel episode " + (current ? "episode-active" : "")
-                    }
-                  >
-                    <span className="episode-num">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <small>
-                        {current
-                          ? "进行中"
-                          : index < state.chapterIndex
-                            ? "已通关"
-                            : "待解锁"}
-                      </small>
-                      <h2>{item.title}</h2>
-                      <p>{item.description}</p>
-                    </div>
-                    {current && (
-                      <button
-                        className="primary"
-                        onClick={() => {
-                          const next = act({
-                            type: "chapter",
-                            id: item.id,
-                            at: new Date().toISOString(),
-                          });
-                          const saved = next.reports.find(
-                            (candidate) =>
-                              candidate.id === "chapter:" + item.id,
-                          );
-                          if (saved) showReport(saved);
-                        }}
-                      >
-                        完成当前章 <Check size={18} />
-                      </button>
-                    )}
-                    {oldReport && (
-                      <button
-                        className="quiet"
-                        onClick={() => showReport(oldReport)}
-                      >
-                        查看原报告 <ChevronRight size={17} />
-                      </button>
-                    )}
-                    {!current && !oldReport && <LockKeyhole size={20} />}
-                  </article>
-                );
-              })}
-            </div>
-            {archive
-              .filter((item) => item.kind === "story")
-              .map((item) => (
-                <button
-                  className="quiet"
-                  key={item.id}
-                  onClick={() => showReport(item)}
-                >
-                  查看主线总报告 <ChevronRight size={17} />
-                </button>
-              ))}
-          </section>
+          <ChapterWall
+            state={state}
+            onComplete={completeChapter}
+            onReadReport={showReport}
+            showcase={chapterShowcase}
+          />
         )}
         {page === "dialogue" && (
           <section className="page-body">
@@ -754,6 +755,7 @@ function App() {
               <h1>角色档案</h1>
               <div
                 className="archive-signature"
+                key={archivePower.id}
                 style={{ "--accent": archivePower.color } as CSSProperties}
               >
                 <PowerGlyph ability={archivePower} />
@@ -841,6 +843,21 @@ function App() {
         )}
       </main>
       {receipt && <RewardReceipt key={receipt.id} receipt={receipt} />}
+      {modal === "system" && (
+        <Frame
+          label="系统面板"
+          onClose={closeSystem}
+          kind={"system-drawer" + (systemLeaving ? " system-leaving" : "")}
+        >
+          <SystemCommand
+            chapter={chapter}
+            level={stats.level}
+            ability={revealed ? archivePower.name : null}
+            titles={equippedTitles}
+            onNavigate={fromSystem}
+          />
+        </Frame>
+      )}
       {modal === "visual" && (
         <Frame key="visual" label="画面直达" onClose={close} kind="visual-menu">
           <div className="modal-pad">
@@ -863,6 +880,14 @@ function App() {
               </button>
               <button onClick={() => showReport(visualReport)}>
                 <Flame size={21} /> 预览章节结算 <ChevronRight size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  go("chapters", true);
+                }}
+              >
+                <BookOpen size={21} /> 预览章节选集 <ChevronRight size={16} />
               </button>
               <button
                 onClick={() => {
@@ -1021,6 +1046,7 @@ function App() {
                         ? "完成三个不同日期的觉醒挑战后，可解锁此次感应的能力。"
                         : power.description}
                     </p>
+                    <TitleUnlocks ids={momentTitles} />
                     <div className="hero-actions">
                       {awakening.grade !== "NONE" && (
                         <button
@@ -1062,6 +1088,11 @@ function App() {
           onClose={close}
           kind="report-modal chapter-theatre"
         >
+          {momentTitles.length > 0 && (
+            <div className="chapter-title-award">
+              <TitleUnlocks ids={momentTitles} />
+            </div>
+          )}
           <Suspense
             fallback={<div className="modal-pad">正在载入通关报告…</div>}
           >
