@@ -21,7 +21,7 @@ def verify(browser, width, height, reduced_motion):
     page.wait_for_load_state("networkidle")
     page.screenshot(path=CAPTURES / f"login-{width}.png")
     page.get_by_role("button", name="接入演示系统").click()
-    expect(page.get_by_role("heading", name="系统已上线")).to_be_visible()
+    expect(page.get_by_role("heading", name="雨夜初临")).to_be_visible()
     page.screenshot(path=CAPTURES / f"home-{width}.png", full_page=True)
 
     page.get_by_role("button", name="切换任务状态").first.click()
@@ -83,6 +83,32 @@ def verify(browser, width, height, reduced_motion):
     page.close()
 
 
+def verify_visual_shortcuts(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.goto(URL)
+    page.get_by_role("button", name="接入演示系统").click()
+    page.get_by_role("button", name="画面直达").click()
+    page.get_by_role("button", name="预览试炼场").click()
+    expect(page.get_by_role("heading", name="绯线", exact=True)).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    page.screenshot(path=CAPTURES / f"visual-trial-{width}.png")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="画面直达").click()
+    page.get_by_role("dialog", name="画面直达").get_by_role("button", name="预览章节结算").click()
+    expect(page.get_by_role("dialog")).to_contain_text("章节通关")
+    page.wait_for_load_state("networkidle")
+    page.screenshot(path=CAPTURES / f"visual-clear-{width}.png")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="画面直达").click()
+    page.get_by_role("button", name="预览角色档案").click()
+    expect(page.get_by_role("heading", name="角色档案")).to_be_visible()
+    expect(page.get_by_text("完成章节或模块后，结算报告会保存在这里。")).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    page.screenshot(path=CAPTURES / f"visual-archive-{width}.png", full_page=True)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+
+
 def verify_layout_and_presets(browser, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
     page.goto(URL)
@@ -107,5 +133,7 @@ with sync_playwright() as playwright:
     verify(chromium, 390, 844, "reduce")
     verify_layout_and_presets(chromium, 1280, 800)
     verify_layout_and_presets(chromium, 360, 800)
+    verify_visual_shortcuts(chromium, 1440, 1000)
+    verify_visual_shortcuts(chromium, 390, 844)
     chromium.close()
     print("P012 desktop and mobile preview flows passed")

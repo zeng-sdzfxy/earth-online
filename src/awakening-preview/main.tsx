@@ -9,8 +9,6 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity,
-  ArrowDownToLine,
   ArrowRight,
   AudioLines,
   BookOpen,
@@ -27,7 +25,6 @@ import {
   Sparkles,
   UserRound,
   X,
-  Zap,
 } from "lucide-react";
 import {
   TALENT_CATALOG,
@@ -56,6 +53,7 @@ import {
 } from "./progress.ts";
 import { downloadPoster, reportDate } from "./poster.ts";
 import reportArt from "./assets/chapter-dawn.webp";
+import archiveArt from "./assets/archive-core.webp";
 import crimsonArt from "./assets/crimson-rift.webp";
 import {
   createAwakeningAudio,
@@ -69,9 +67,12 @@ import {
   type TaskReceipt,
 } from "./PreviewRewards.tsx";
 import "./preview.css";
+import "./visual-pass.css";
 
 const Atmosphere = lazy(() => import("./Atmosphere.tsx"));
 const AwakeningCinematic = lazy(() => import("./AwakeningCinematic.tsx"));
+const TrialVisual = lazy(() => import("./TrialVisual.tsx"));
+const ChapterClearVisual = lazy(() => import("./ChapterClearVisual.tsx"));
 const runKey = "earth-online-p012-preview-v1";
 const nav = [
   { key: "home", label: "系统", icon: Focus },
@@ -81,7 +82,35 @@ const nav = [
   { key: "archive", label: "档案", icon: UserRound },
 ] as const;
 type Page = (typeof nav)[number]["key"];
-type Modal = "awaken" | "trial" | "report" | "clue" | null;
+type Modal = "awaken" | "trial" | "report" | "clue" | "visual" | null;
+
+const visualReport: PreviewReport = {
+  id: "visual-only",
+  kind: "chapter",
+  title: "雨夜初临",
+  at: "2026-11-30T12:00:00Z",
+  actions: 3,
+  days: 2,
+  exp: 75,
+  coins: 22,
+  fragments: 1,
+  entries: [
+    {
+      eventId: 0,
+      taskId: "visual",
+      chapterId: "visual",
+      title: "完成可交付原型",
+      at: "2026-11-30T12:00:00Z",
+      exp: 30,
+      coins: 10,
+      fragments: 0,
+      bonuses: [],
+    },
+  ],
+  equippedTitle: "夜航者",
+  equippedTitles: ["夜航者"],
+  nextTitle: "第一道讯号",
+};
 type Scenario = {
   id: string;
   label: string;
@@ -364,12 +393,22 @@ function App() {
   const stats = previewStats(state);
   const equippedTitles = previewTitles(state).filter((title) => title.equipped);
   const chapter = activeChapter(state);
-  const report = state.reports.find((item) => item.id === reportId);
+  const report =
+    reportId === visualReport.id
+      ? visualReport
+      : state.reports.find((item) => item.id === reportId);
   const tasks = availablePreviewTasks(state);
   const nextTask = tasks.find(
     (task) => !state.completions[task.id] && task.chapterId === chapter?.id,
   );
   const archive = [...state.reports].reverse();
+  const revealed = Object.values(state.awakenings)
+    .filter((item) => item.grade !== "NONE")
+    .sort((a, b) => b.at.localeCompare(a.at))[0];
+  const archivePower =
+    (revealed && getTalentAbility(revealed.powerId)) ??
+    getTalentAbility("scarlet-thread") ??
+    TALENT_CATALOG[0];
 
   if (!signedIn)
     return (
@@ -414,6 +453,9 @@ function App() {
       <header className="top">
         <Brand />
         <div className="top-right">
+          <button className="visual-entry" onClick={() => setModal("visual")}>
+            <Focus size={15} /> 画面直达
+          </button>
           <span className="connection">
             <i /> 本机演示
           </span>
@@ -458,20 +500,33 @@ function App() {
       <main className="workspace">
         {page === "home" && (
           <>
-            <section className="hero">
+            <section
+              className="hero chapter-hero"
+              data-chapter={state.chapterIndex}
+            >
               <Scene />
               <div className="hero-content">
                 <div className="eyebrow">
-                  <Activity size={15} /> 宿主连接成功
+                  <BookOpen size={15} />{" "}
+                  {chapter
+                    ? "人生主线 / 第 " +
+                      String(state.chapterIndex + 1).padStart(2, "0") +
+                      " 章"
+                    : "人生主线 / 已通关"}
                 </div>
-                <h1>
-                  系统<span>已上线</span>
-                </h1>
+                <h1>{chapter?.title ?? "主线已通关"}</h1>
                 <p>
                   {chapter
-                    ? "主线正在推进。请选择下一步行动。"
+                    ? chapter.description
                     : "主线已通关。结算记录已收入档案。"}
                 </p>
+                {nextTask && (
+                  <div className="next-action">
+                    <Crosshair size={15} />
+                    <small>下一步</small>
+                    <strong>{nextTask.title}</strong>
+                  </div>
+                )}
                 <div className="hero-actions">
                   <button className="primary" onClick={openAwakening}>
                     <Sparkles size={18} /> 开启异能觉醒 <ArrowRight size={17} />
@@ -521,22 +576,27 @@ function App() {
                   );
                 })}
               </section>
-              <section className="panel chapter-card">
+              <section
+                className="panel chapter-card dossier-card"
+                style={
+                  { "--dossier-art": "url(" + reportArt + ")" } as CSSProperties
+                }
+              >
                 <div className="section-head">
                   <h2>
-                    <BookOpen size={18} /> 当前主线
+                    <BookOpen size={18} /> 通关档案
                   </h2>
                   <span className="stage-tag">
-                    {String(
-                      Math.min(state.chapterIndex + 1, PREVIEW_CHAPTERS.length),
-                    ).padStart(2, "0")}{" "}
-                    / 0{PREVIEW_CHAPTERS.length}
+                    {state.reports.length} 份记录
                   </span>
                 </div>
-                <h3>{chapter?.title ?? "主线已通关"}</h3>
-                <p>{chapter?.description ?? "前往档案查看全部通关报告。"}</p>
-                <button className="text-button" onClick={() => go("chapters")}>
-                  {nextTask ? "继续主线" : "打开选集"} <ArrowRight size={16} />
+                <h3>{archive[0]?.title ?? "雨夜之后"}</h3>
+                <button
+                  className="text-button"
+                  onClick={() => showReport(archive[0] ?? visualReport)}
+                >
+                  {archive.length ? "查看最新结算" : "预览章节结算"}{" "}
+                  <ArrowRight size={16} />
                 </button>
               </section>
             </div>
@@ -681,12 +741,47 @@ function App() {
           </section>
         )}
         {page === "archive" && (
-          <section className="page-body">
-            <header>
+          <section className="page-body archive-layout">
+            <header
+              className="archive-hero"
+              style={
+                { "--archive-art": "url(" + archiveArt + ")" } as CSSProperties
+              }
+            >
               <div className="eyebrow">
                 <UserRound size={17} /> 宿主档案
               </div>
-              <h1>档案与图鉴</h1>
+              <h1>角色档案</h1>
+              <div
+                className="archive-signature"
+                style={{ "--accent": archivePower.color } as CSSProperties}
+              >
+                <PowerGlyph ability={archivePower} />
+                <div>
+                  <small>
+                    {revealed ? "最近觉醒" : "示例异能"} ·{" "}
+                    {revealed?.grade ?? "S"}
+                  </small>
+                  <strong>{archivePower.name}</strong>
+                </div>
+                <button
+                  className="text-button"
+                  onClick={() => openTrial(archivePower)}
+                >
+                  查看试炼 <ChevronRight size={16} />
+                </button>
+              </div>
+              <div className="archive-profile">
+                <span>Lv. {String(stats.level).padStart(2, "0")}</span>
+                <span>
+                  {equippedTitles.length
+                    ? equippedTitles.map((title) => title.name).join(" · ")
+                    : "称号 " +
+                      equippedTitles.length +
+                      " / " +
+                      stats.titleSlots}
+                </span>
+              </div>
             </header>
             <TitleRack
               state={state}
@@ -746,6 +841,41 @@ function App() {
         )}
       </main>
       {receipt && <RewardReceipt key={receipt.id} receipt={receipt} />}
+      {modal === "visual" && (
+        <Frame key="visual" label="画面直达" onClose={close} kind="visual-menu">
+          <div className="modal-pad">
+            <div className="eyebrow">
+              <Focus size={16} /> 本机演示
+            </div>
+            <h2>画面直达</h2>
+            <p>直接查看界面，无需完成任务或觉醒。</p>
+            <div className="visual-options">
+              <button
+                onClick={() => {
+                  close();
+                  go("home");
+                }}
+              >
+                <BookOpen size={21} /> 预览系统首页 <ChevronRight size={16} />
+              </button>
+              <button onClick={() => openTrial(archivePower)}>
+                <Crosshair size={21} /> 预览试炼场 <ChevronRight size={16} />
+              </button>
+              <button onClick={() => showReport(visualReport)}>
+                <Flame size={21} /> 预览章节结算 <ChevronRight size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  go("archive");
+                }}
+              >
+                <UserRound size={21} /> 预览角色档案 <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        </Frame>
+      )}
       {modal === "clue" && (
         <Frame label="幕后支线" onClose={close}>
           <div className="modal-pad">
@@ -916,151 +1046,50 @@ function App() {
       )}
       {modal === "trial" && trial && (
         <Frame label="试炼场" onClose={close} kind="trial">
-          <div
-            className="modal-pad"
-            style={{ "--accent": trial.color } as CSSProperties}
-          >
-            <div className="eyebrow">
-              <Crosshair size={18} /> {trial.family} · 试炼场
-            </div>
-            <h2>{trial.name}</h2>
-            <p>{trial.description}</p>
-            <div
-              className={"trial-stage " + (trialDone ? "trial-done" : "")}
-              data-mode={trial.trial.mode}
-            >
-              {trialDone && (
-                <Suspense fallback={null}>
-                  <AwakeningCinematic
-                    mode={trial.trial.mode}
-                    grade="C"
-                    color={trial.color}
-                    phase="result"
-                  />
-                </Suspense>
-              )}
-              <div className="trial-target">
-                {trialDone ? (
-                  <PowerGlyph ability={trial} />
-                ) : (
-                  <Focus size={53} strokeWidth={0.9} />
-                )}
-              </div>
-              <span>{trial.trial.target}</span>
-            </div>
-            <p>{trial.limit}</p>
-            <p className="trial-action">试招动作 · {trial.trial.action}</p>
-            <button
-              className="primary"
-              onClick={() => setTrialDone(true)}
-              disabled={trialDone}
-            >
-              <Zap size={18} /> 施展异能
-            </button>
-            {trialDone && (
-              <div className="trial-feedback" role="status">
-                <strong>试招完成</strong>
-                <span>{trial.trial.result}</span>
-                <button
-                  className="text-button"
-                  onClick={() => setTrialDone(false)}
-                >
-                  再试一次
-                </button>
-              </div>
-            )}
-          </div>
+          <Suspense fallback={<div className="modal-pad">正在载入试炼场…</div>}>
+            <TrialVisual
+              ability={trial}
+              done={trialDone}
+              onCast={() => setTrialDone(true)}
+              onReset={() => setTrialDone(false)}
+            />
+          </Suspense>
         </Frame>
       )}
       {modal === "report" && report && (
-        <Frame label="通关报告" onClose={close} kind="report-modal">
-          <div className="report-cover">
-            <img
-              src={reportArt}
-              className="report-image"
-              alt="雨后曙光照进城市瞭望台"
+        <Frame
+          label="通关报告"
+          onClose={close}
+          kind="report-modal chapter-theatre"
+        >
+          <Suspense
+            fallback={<div className="modal-pad">正在载入通关报告…</div>}
+          >
+            <ChapterClearVisual
+              report={report}
+              changed={
+                report.id !== visualReport.id && reportChanged(state, report)
+              }
+              busy={downloadBusy}
+              error={posterError}
+              onNext={() => {
+                close();
+                go("chapters");
+              }}
+              onDownload={async () => {
+                setDownloadBusy(true);
+                setPosterError("");
+                try {
+                  await downloadPoster(report);
+                } catch {
+                  setPosterError("海报下载失败，请重试。");
+                } finally {
+                  setDownloadBusy(false);
+                }
+              }}
+              onClose={close}
             />
-            <div className="report-cover-copy">
-              <div className="eyebrow">
-                <Flame size={18} />{" "}
-                {report.kind === "chapter"
-                  ? "章节通关"
-                  : report.kind === "story"
-                    ? "主线通关"
-                    : report.kind === "week"
-                      ? "周任务结算"
-                      : "觉醒完成"}
-              </div>
-              <h2>{report.title}</h2>
-              <small>
-                {reportDate(report.at)}
-                {report.equippedTitles.length > 0 &&
-                  " · " + report.equippedTitles.join("、")}
-              </small>
-            </div>
-          </div>
-          <div className="report-detail">
-            <div className="report-stats">
-              <Time label="完成行动" value={report.actions} />
-              <Time label="行动天数" value={report.days} />
-              <Time label="成长经验" value={"+" + report.exp} />
-              <Time label="系统币" value={"+" + report.coins} />
-              <Time label="信号碎片" value={"+" + report.fragments} />
-            </div>
-            {report.entries.length > 0 && (
-              <ul>
-                {report.entries.map((entry) => (
-                  <li key={entry.eventId}>
-                    <Check size={15} />
-                    {entry.title}
-                    <span>+{entry.exp} EXP</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {reportChanged(state, report) && (
-              <p className="reward">
-                部分行动后来已撤销，海报保留通关时的战绩。
-              </p>
-            )}
-            {report.nextTitle && (
-              <p className="next-title">下一章 · {report.nextTitle}</p>
-            )}
-            <div className="hero-actions">
-              {report.nextTitle && (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    close();
-                    go("chapters");
-                  }}
-                >
-                  进入下一章 <ArrowRight size={17} />
-                </button>
-              )}
-              <button
-                className="quiet"
-                disabled={downloadBusy}
-                onClick={async () => {
-                  setDownloadBusy(true);
-                  setPosterError("");
-                  try {
-                    await downloadPoster(report);
-                  } catch {
-                    setPosterError("海报下载失败，请重试。");
-                  } finally {
-                    setDownloadBusy(false);
-                  }
-                }}
-              >
-                <ArrowDownToLine size={16} /> 下载通关海报
-              </button>
-              <button className="text-button" onClick={close}>
-                稍后继续
-              </button>
-            </div>
-            {posterError && <p role="alert">{posterError}</p>}
-          </div>
+          </Suspense>
         </Frame>
       )}
     </div>
