@@ -1,0 +1,174 @@
+.preview-cinematic {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: #03070e;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.preview-cinematic > * {
+  position: absolute;
+  inset: 0;
+}
+
+.cinema-city {
+  inset: -12%;
+  background: #061017 url("./assets/rain-city.webp") center 47% / cover
+    no-repeat;
+  opacity: 0.38;
+  transform: scale(1.03);
+  transform-origin: 50% 45%;
+}
+
+.preview-cinematic[data-phase="scan"] .cinema-city {
+  animation: cinema-dive 2.6s cubic-bezier(0.58, 0.06, 0.8, 0.32) both;
+}
+
+.preview-cinematic[data-phase="reveal"] .cinema-city {
+  opacity: 0.18;
+  transform: scale(1.45);
+}
+
+.preview-cinematic[data-phase="result"] .cinema-city {
+  opacity: 0.26;
+}
+
+.cinema-aperture {
+  inset: -45%;
+  background:
+    radial-gradient(
+      ellipse at 50% 47%,
+      color-mix(in srgb, var(--cinema-color) 45%, transparent) 0%,
+      color-mix(in srgb, var(--cinema-color) 14%, transparent) 9%,
+      transparent 30%
+    ),
+    conic-gradient(
+      from 24deg at 50% 46%,
+      #050912 0deg,
+      color-mix(in srgb, var(--cinema-color) 24%, #040713) 43deg,
+      #040713 84deg,
+      #070815 151deg,
+      color-mix(in srgb, var(--cinema-color) 28%, #040713) 201deg,
+      #040713 258deg,
+      #070913 308deg,
+      #050912 360deg
+    );
+  opacity: 0.48;
+  mask-image: radial-gradient(ellipse, #000 11%, #0009 27%, transparent 56%);
+}
+
+.preview-cinematic[data-phase="scan"] .cinema-aperture {
+  --cinema-color: #57c6ff;
+  animation: cinema-opening 2.2s 0.42s ease-out both;
+}
+
+.preview-cinematic[data-phase="reveal"] .cinema-aperture {
+  animation: cinema-release 1.9s cubic-bezier(0.12, 0.75, 0.2, 1) both;
+}
+
+.preview-cinematic[data-phase="result"] .cinema-aperture {
+  opacity: 0.53;
+  transform: translateY(-4%);
+}
+
+.preview-cinematic[data-grade="S"][data-phase="reveal"] .cinema-aperture {
+  background:
+    radial-gradient(
+      ellipse at 50% 47%,
+      #ffe4ac88,
+      #e69c3c3c 17%,
+      transparent 40%
+    ),
+    repeating-conic-gradient(
+      from 12deg at 50% 46%,
+      transparent 0deg 22deg,
+      #ffbf6a30 23deg,
+      transparent 24deg 31deg
+    );
+}
+
+.preview-cinematic canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cinema-vignette {
+  background:
+    radial-gradient(
+      ellipse at 50% 46%,
+      transparent 20%,
+      #0407104d 61%,
+      #010308ee
+    ),
+    linear-gradient(180deg, #02040bb0 1%, transparent 23% 66%, #02040bf7 100%);
+}
+
+.cinema-matte {
+  border-block: clamp(7px, 2.2cqh, 21px) solid #02040acf;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, #04151f22 4px);
+  opacity: 0.68;
+}
+
+@keyframes cinema-dive {
+  0% {
+    opacity: 0.92;
+    transform: scale(0.95) translateY(2%);
+  }
+  30% {
+    opacity: 0.64;
+  }
+  74% {
+    opacity: 0.42;
+    transform: scale(1.18) translateY(1%);
+  }
+  100% {
+    opacity: 0.2;
+    transform: scale(1.54) translateY(-5%);
+  }
+}
+
+@keyframes cinema-opening {
+  from {
+    opacity: 0.16;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  to {
+    opacity: 0.77;
+    transform: scale(1.26) rotate(11deg);
+  }
+}
+
+@keyframes cinema-release {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.58) rotate(-23deg);
+  }
+  33% {
+    opacity: 0.9;
+    transform: scale(1.15) rotate(7deg);
+  }
+  100% {
+    opacity: 0.56;
+    transform: scale(1.06) rotate(12deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .cinema-city {
+    background-position: 56% 46%;
+  }
+  .cinema-vignette {
+    background:
+      radial-gradient(ellipse at 50% 44%, transparent 24%, #02040bb8 91%),
+      linear-gradient(180deg, #02040bb0 0, transparent 22% 57%, #02040bf5 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-cinematic > * {
+    animation: none !important;
+  }
+}

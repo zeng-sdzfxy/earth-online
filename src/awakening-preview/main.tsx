@@ -24,7 +24,6 @@ import {
   Focus,
   LockKeyhole,
   Radio,
-  Shield,
   Sparkles,
   UserRound,
   X,
@@ -44,10 +43,12 @@ import {
   createPreviewState,
   PREVIEW_CHAPTERS,
   PREVIEW_CLUE,
-  PREVIEW_TITLE,
   previewProgress,
   previewStats,
+  previewTaskReward,
+  previewTitles,
   reportChanged,
+  restorePreviewState,
   type PreviewAction,
   type PreviewReport,
   type PreviewState,
@@ -55,9 +56,22 @@ import {
 } from "./progress.ts";
 import { downloadPoster, reportDate } from "./poster.ts";
 import reportArt from "./assets/chapter-dawn.webp";
+import crimsonArt from "./assets/crimson-rift.webp";
+import {
+  createAwakeningAudio,
+  type AwakeningAudio,
+} from "../system/awakening-audio.ts";
+import {
+  RewardDetails,
+  RewardReceipt,
+  TitleRack,
+  type RewardBreakdown,
+  type TaskReceipt,
+} from "./PreviewRewards.tsx";
 import "./preview.css";
 
 const Atmosphere = lazy(() => import("./Atmosphere.tsx"));
+const AwakeningCinematic = lazy(() => import("./AwakeningCinematic.tsx"));
 const runKey = "earth-online-p012-preview-v1";
 const nav = [
   { key: "home", label: "系统", icon: Focus },
@@ -94,7 +108,9 @@ const gradeColor: Record<TalentGrade, string> = {
 function loadState(): PreviewState {
   try {
     const saved = localStorage.getItem(runKey);
-    return saved ? JSON.parse(saved) : createPreviewState();
+    return saved
+      ? restorePreviewState(JSON.parse(saved))
+      : createPreviewState();
   } catch {
     return createPreviewState();
   }
@@ -199,17 +215,22 @@ function App() {
   const [page, setPage] = useState(currentPage);
   const [modal, setModal] = useState<Modal>(null);
   const [reportId, setReportId] = useState("");
-  const [notice, setNotice] = useState("");
+  const [receipt, setReceipt] = useState<TaskReceipt | null>(null);
   const [scenario, setScenario] = useState(scenarios[0]);
   const [revealing, setRevealing] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  const [cut, setCut] = useState<"scan" | "reveal">("scan");
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [trial, setTrial] = useState<TalentAbility | null>(null);
   const [trialDone, setTrialDone] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [posterError, setPosterError] = useState("");
   const [family, setFamily] = useState(TALENT_FAMILIES[0].id);
   const scan = useRef<number | undefined>(undefined);
+  const cutTimer = useRef<number | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
+  const receiptId = useRef(0);
+  const audio = useRef<AwakeningAudio | null>(null);
 
   useEffect(() => {
     localStorage.setItem(runKey, JSON.stringify(state));
@@ -220,18 +241,15 @@ function App() {
     return () => {
       window.removeEventListener("hashchange", handleHash);
       clearTimeout(scan.current);
+      clearTimeout(cutTimer.current);
       clearTimeout(timer.current);
+      audio.current?.close();
     };
   }, []);
   function go(next: Page) {
     setPage(next);
     location.hash = next;
     window.scrollTo(0, 0);
-  }
-  function notify(message: string) {
-    clearTimeout(timer.current);
-    setNotice(message);
-    timer.current = window.setTimeout(() => setNotice(""), 4400);
   }
   function act(action: PreviewAction) {
     const next = previewProgress(state, action);
@@ -240,6 +258,9 @@ function App() {
   }
   function close() {
     clearTimeout(scan.current);
+    clearTimeout(cutTimer.current);
+    audio.current?.close();
+    audio.current = null;
     setRevealing(false);
     setModal(null);
   }
@@ -250,17 +271,32 @@ function App() {
   }
   function toggleTask(task: PreviewTask) {
     const done = Boolean(state.completions[task.id]);
+    const reward = previewTaskReward(state, task);
+    const before = previewStats(state);
+    const unlocked = new Set(
+      previewTitles(state)
+        .filter((title) => title.unlocked)
+        .map((title) => title.id),
+    );
     const next = act({
       type: "task",
       id: task.id,
       completed: !done,
       at: new Date().toISOString(),
     });
-    notify(
-      done
-        ? "已撤销，奖励已扣回"
-        : "任务完成 · +" + task.exp + " EXP · +" + task.coins + " 系统币",
-    );
+    const after = previewStats(next);
+    clearTimeout(timer.current);
+    setReceipt({
+      id: ++receiptId.current,
+      undo: done,
+      title: task.title,
+      reward,
+      nextLevel: after.level > before.level ? after.level : null,
+      newTitles: previewTitles(next)
+        .filter((title) => title.unlocked && !unlocked.has(title.id))
+        .map((title) => title.name),
+    });
+    timer.current = window.setTimeout(() => setReceipt(null), 6200);
     const settled = next.reports.find(
       (item) =>
         item.kind === "week" &&
@@ -272,7 +308,15 @@ function App() {
     setShowResult(false);
     setModal("awaken");
   }
+  function finishSequence(grade: TalentGrade) {
+    clearTimeout(scan.current);
+    clearTimeout(cutTimer.current);
+    setRevealing(false);
+    setShowResult(true);
+    audio.current?.cue(grade);
+  }
   function reveal() {
+    let grade = state.awakenings[scenario.id]?.grade ?? scenario.grade;
     if (!state.awakenings[scenario.id]) {
       const draw =
         scenario.id === "random"
@@ -286,25 +330,31 @@ function App() {
       const ability = draw
         ? draw.ability
         : TALENT_CATALOG[scenario.abilityIndex];
+      grade = draw?.grade ?? scenario.grade;
       act({
         type: "awaken",
         scenario: scenario.id,
         powerId: ability.id,
-        grade: draw?.grade ?? scenario.grade,
+        grade,
         at: new Date().toISOString(),
       });
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShowResult(true);
-      return;
-    }
+    audio.current?.close();
+    audio.current = soundEnabled ? createAwakeningAudio(false, 0.42) : null;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return finishSequence(grade);
+    audio.current?.cue("start");
+    setCut("scan");
     setRevealing(true);
-    scan.current = window.setTimeout(() => {
-      setRevealing(false);
-      setShowResult(true);
-    }, 4800);
+    cutTimer.current = window.setTimeout(() => {
+      setCut("reveal");
+      audio.current?.cue("surge");
+    }, 2150);
+    scan.current = window.setTimeout(() => finishSequence(grade), 4500);
   }
   function openTrial(ability: TalentAbility) {
+    audio.current?.close();
+    audio.current = null;
     setTrial(ability);
     setTrialDone(false);
     setModal("trial");
@@ -312,6 +362,7 @@ function App() {
   const awakening = state.awakenings[scenario.id];
   const power = awakening && getTalentAbility(awakening.powerId);
   const stats = previewStats(state);
+  const equippedTitles = previewTitles(state).filter((title) => title.equipped);
   const chapter = activeChapter(state);
   const report = state.reports.find((item) => item.id === reportId);
   const tasks = availablePreviewTasks(state);
@@ -366,8 +417,15 @@ function App() {
           <span className="connection">
             <i /> 本机演示
           </span>
-          {state.titleEquipped && (
-            <span className="equipped-title">{PREVIEW_TITLE.name}</span>
+          {equippedTitles.length > 0 && (
+            <button
+              className="equipped-title"
+              title={equippedTitles.map((title) => title.name).join("、")}
+              onClick={() => go("archive")}
+            >
+              {equippedTitles[0].name}
+              {equippedTitles.length > 1 && " +" + (equippedTitles.length - 1)}
+            </button>
           )}
           <span className="top-avatar" aria-label="演示角色">
             <UserRound size={17} />
@@ -427,12 +485,13 @@ function App() {
                 <span className="reticle" />
                 <div>
                   <small>当前等级</small>
-                  <strong>03</strong>
+                  <strong>{String(stats.level).padStart(2, "0")}</strong>
                 </div>
               </div>
               <div className="hero-data">
                 <Time label="成长经验" value={stats.exp} />
                 <Time label="系统币" value={stats.coins} />
+                <Time label="信号碎片" value={stats.fragments} />
                 <Time
                   label="任务进度"
                   value={stats.completed + "/" + stats.available}
@@ -456,6 +515,7 @@ function App() {
                       key={task.id}
                       task={task}
                       done={done}
+                      reward={previewTaskReward(state, task)}
                       onAction={() => toggleTask(task)}
                     />
                   );
@@ -506,6 +566,7 @@ function App() {
                     key={task.id}
                     task={task}
                     done={done}
+                    reward={previewTaskReward(state, task)}
                     onAction={() => toggleTask(task)}
                   />
                 );
@@ -627,21 +688,10 @@ function App() {
               </div>
               <h1>档案与图鉴</h1>
             </header>
-            <div className="panel title-panel">
-              <Shield size={24} />
-              <div>
-                <h2>{PREVIEW_TITLE.name}</h2>
-                <p>{PREVIEW_TITLE.reason}</p>
-              </div>
-              <button
-                className="quiet"
-                onClick={() =>
-                  act({ type: "title", equipped: !state.titleEquipped })
-                }
-              >
-                {state.titleEquipped ? "摘下称号" : "佩戴称号"}
-              </button>
-            </div>
+            <TitleRack
+              state={state}
+              onToggle={(id, equipped) => act({ type: "title", id, equipped })}
+            />
             <div className="section-head">
               <h2>异能图鉴</h2>
               <span className="stage-tag">12 系 / 48 项</span>
@@ -695,12 +745,7 @@ function App() {
           </section>
         )}
       </main>
-      {notice && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          {notice}
-        </div>
-      )}
+      {receipt && <RewardReceipt key={receipt.id} receipt={receipt} />}
       {modal === "clue" && (
         <Frame label="幕后支线" onClose={close}>
           <div className="modal-pad">
@@ -738,7 +783,11 @@ function App() {
         </Frame>
       )}
       {modal === "awaken" && (
-        <Frame label="觉醒仪式" onClose={close} kind="ritual">
+        <Frame
+          label="觉醒仪式"
+          onClose={close}
+          kind={revealing || showResult ? "ritual theatre" : "ritual"}
+        >
           {!revealing && !showResult && (
             <div className="modal-pad choose">
               <div className="eyebrow">
@@ -757,39 +806,24 @@ function App() {
                   </button>
                 ))}
               </div>
+              <label className="audio-option">
+                <input
+                  type="checkbox"
+                  checked={soundEnabled}
+                  onChange={(event) => setSoundEnabled(event.target.checked)}
+                />{" "}
+                启用觉醒音效
+              </label>
               <button className="primary" onClick={reveal}>
                 {state.awakenings[scenario.id] ? "开始觉醒 · 回看" : "开始觉醒"}{" "}
                 <ArrowRight size={17} />
               </button>
             </div>
           )}
-          {revealing && (
-            <div className="ritual-scan">
-              <Scene />
-              <div className="seal">
-                <i />
-                <i />
-                <i />
-                <Diamond strokeWidth={0.75} />
-              </div>
-              <span>系统扫描</span>
-              <button
-                className="quiet"
-                onClick={() => {
-                  clearTimeout(scan.current);
-                  setRevealing(false);
-                  setShowResult(true);
-                }}
-              >
-                跳过演出
-              </button>
-            </div>
-          )}
-          {showResult && awakening && power && (
+          {(revealing || showResult) && awakening && power && (
             <div
-              className={
-                "ritual-result " + (awakening.grade === "S" ? "supreme" : "")
-              }
+              className="cinema-shell"
+              data-cut={showResult ? "result" : cut}
               style={
                 {
                   "--accent":
@@ -798,50 +832,84 @@ function App() {
                 } as CSSProperties
               }
             >
-              <div
-                className="result-art"
-                aria-hidden="true"
-                data-mode={power.trial.mode}
-              >
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                {awakening.grade === "NONE" ? (
-                  <Diamond size={62} strokeWidth={0.9} />
-                ) : (
-                  <PowerGlyph ability={power} />
+              <Suspense fallback={null}>
+                <AwakeningCinematic
+                  mode={power.trial.mode}
+                  grade={awakening.grade}
+                  color={power.color}
+                  phase={showResult ? "result" : cut}
+                />
+              </Suspense>
+              {awakening.grade === "S" &&
+                power.trial.mode === "bind" &&
+                (showResult || cut !== "scan") && (
+                  <img className="crimson-plate" src={crimsonArt} alt="" />
                 )}
-              </div>
-              <div className="result-copy">
-                <div className="eyebrow">
-                  {awakening.grade === "NONE" ? "仪式结束" : power.family}
+              <div className="cinema-wash" aria-hidden="true" />
+              {revealing && (
+                <div className="cinematic-interlude">
+                  <div
+                    aria-live="polite"
+                    className="cinematic-caption"
+                    key={cut}
+                  >
+                    <div className="eyebrow">
+                      <Focus size={17} /> 异能觉醒
+                    </div>
+                    <strong>{cut === "scan" ? "锁定宿主" : "异能破界"}</strong>
+                  </div>
+                  <div className="cinema-controls">
+                    <span className="cinema-progress" aria-hidden="true">
+                      <i />
+                    </span>
+                    <button
+                      className="quiet"
+                      onClick={() => finishSequence(awakening.grade)}
+                    >
+                      跳过演出
+                    </button>
+                  </div>
                 </div>
-                <div className="rank">
-                  {awakening.grade === "NONE" ? "—" : awakening.grade}
+              )}
+              {showResult && (
+                <div className="cinematic-result">
+                  <div className="result-rank">
+                    <small>觉醒评级</small>
+                    <strong>
+                      {awakening.grade === "NONE" ? "—" : awakening.grade}
+                    </strong>
+                  </div>
+                  <div className="cinematic-result-copy">
+                    <div className="eyebrow">
+                      {awakening.grade === "NONE" ? "仪式结束" : power.family}
+                    </div>
+                    <h2>
+                      {awakening.grade === "NONE" ? "天赋尚未觉醒" : power.name}
+                    </h2>
+                    <p>
+                      {awakening.grade === "NONE"
+                        ? "完成三个不同日期的觉醒挑战后，可解锁此次感应的能力。"
+                        : power.description}
+                    </p>
+                    <div className="hero-actions">
+                      {awakening.grade !== "NONE" && (
+                        <button
+                          className="primary"
+                          onClick={() => openTrial(power)}
+                        >
+                          进入试炼场 <ArrowRight size={17} />
+                        </button>
+                      )}
+                      <button
+                        className="quiet"
+                        onClick={() => setShowResult(false)}
+                      >
+                        返回演出选择
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <h2>
-                  {awakening.grade === "NONE" ? "天赋尚未觉醒" : power.name}
-                </h2>
-                <p>
-                  {awakening.grade === "NONE"
-                    ? "完成三个不同日期的觉醒挑战后，可解锁此次感应的能力。"
-                    : power.description}
-                </p>
-                {awakening.grade !== "NONE" && (
-                  <button className="primary" onClick={() => openTrial(power)}>
-                    进入试炼场 <ArrowRight size={17} />
-                  </button>
-                )}
-                <button
-                  className="text-button"
-                  onClick={() => setShowResult(false)}
-                >
-                  返回演出选择
-                </button>
-              </div>
+              )}
             </div>
           )}
         </Frame>
@@ -861,6 +929,16 @@ function App() {
               className={"trial-stage " + (trialDone ? "trial-done" : "")}
               data-mode={trial.trial.mode}
             >
+              {trialDone && (
+                <Suspense fallback={null}>
+                  <AwakeningCinematic
+                    mode={trial.trial.mode}
+                    grade="C"
+                    color={trial.color}
+                    phase="result"
+                  />
+                </Suspense>
+              )}
               <div className="trial-target">
                 {trialDone ? (
                   <PowerGlyph ability={trial} />
@@ -916,7 +994,8 @@ function App() {
               <h2>{report.title}</h2>
               <small>
                 {reportDate(report.at)}
-                {report.equippedTitle && " · " + report.equippedTitle}
+                {report.equippedTitles.length > 0 &&
+                  " · " + report.equippedTitles.join("、")}
               </small>
             </div>
           </div>
@@ -926,6 +1005,7 @@ function App() {
               <Time label="行动天数" value={report.days} />
               <Time label="成长经验" value={"+" + report.exp} />
               <Time label="系统币" value={"+" + report.coins} />
+              <Time label="信号碎片" value={"+" + report.fragments} />
             </div>
             {report.entries.length > 0 && (
               <ul>
@@ -994,10 +1074,12 @@ function Glint() {
 function Task({
   task,
   done,
+  reward,
   onAction,
 }: {
   task: ReturnType<typeof availablePreviewTasks>[number];
   done: boolean;
+  reward: RewardBreakdown;
   onAction: () => void;
 }) {
   return (
@@ -1015,7 +1097,7 @@ function Task({
         <strong>{task.title}</strong>
         <span>{task.description}</span>
       </div>
-      <span className="reward">+{task.exp} EXP</span>
+      <RewardDetails reward={reward} />
     </article>
   );
 }

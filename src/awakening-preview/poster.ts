@@ -7,7 +7,8 @@ type Poster = {
   days: number;
   exp: number;
   coins: number;
-  equippedTitle?: string | null;
+  fragments: number;
+  equippedTitles: string[];
 };
 
 export function reportDate(date: string) {
@@ -59,7 +60,7 @@ export async function downloadPoster(report: Poster) {
   ctx.fillText(report.title, 68, 765, 724);
   ctx.font = '400 28px "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    [reportDate(report.at), report.equippedTitle].filter(Boolean).join(" · "),
+    [reportDate(report.at), ...report.equippedTitles].join(" · "),
     68,
     842,
     724,
@@ -71,6 +72,7 @@ export async function downloadPoster(report: Poster) {
       report.days + " 天",
       "+" + report.exp + " EXP",
       "+" + report.coins + " 系统币",
+      "+" + report.fragments + " 信号碎片",
     ].join("    "),
     68,
     975,

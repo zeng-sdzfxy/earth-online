@@ -7,9 +7,13 @@ import {
   PREVIEW_CLUE,
   PREVIEW_TASKS,
   PREVIEW_TITLE,
+  PREVIEW_TITLES,
   previewProgress,
   previewStats,
+  previewTaskReward,
+  previewTitles,
   reportChanged,
+  restorePreviewState,
   type PreviewState,
 } from "../src/awakening-preview/progress.ts";
 
@@ -151,4 +155,134 @@ test("earned title and awakening are captured at settlement and survive serializ
   });
   assert.equal(pending.reports.length, 1);
   assert.equal(pending.awakenings.pending.grade, "NONE");
+});
+
+test("earned titles occupy level-gated slots and alter only applicable rewards", () => {
+  const [night, logistics, clue, chapter, resonance] = PREVIEW_TITLES;
+  const equip = (state: PreviewState, id: string) =>
+    previewProgress(state, { type: "title", id, equipped: true });
+  let state = createPreviewState();
+  assert.equal(previewStats(state).level, 1);
+  assert.equal(previewStats(state).titleSlots, 1);
+  assert.equal(equip(state, chapter.id), state);
+  state = equip(state, night.id);
+  assert.equal(equip(state, logistics.id), state);
+  assert.equal(previewTaskReward(state, task).exp, task.exp + 3);
+  state = complete(state, task.id);
+  assert.equal(previewStats(state).titleSlots, 2);
+  state = equip(state, logistics.id);
+  assert.equal(previewTaskReward(state, otherTask).coins, otherTask.coins + 3);
+  assert.equal(
+    previewTaskReward(state, PREVIEW_CLUE).coins,
+    PREVIEW_CLUE.coins,
+  );
+  state = complete(state, otherTask.id);
+  assert.equal(previewStats(state).titleSlots, 3);
+  state = equip(state, clue.id);
+  state = previewProgress(state, { type: "clue", accepted: true });
+  const beforeClue = previewStats(state).fragments;
+  state = complete(state, PREVIEW_CLUE.id);
+  assert.equal(
+    previewStats(state).fragments,
+    beforeClue + PREVIEW_CLUE.fragments + 1,
+  );
+  state = previewProgress(state, {
+    type: "chapter",
+    id: first.id,
+    at: firstDay,
+  });
+  assert.equal(
+    previewTitles(state).find(({ id }) => id === chapter.id)?.unlocked,
+    true,
+  );
+  state = previewProgress(state, {
+    type: "awaken",
+    scenario: "healing",
+    powerId: "vital-reflow",
+    grade: "S",
+    at: firstDay,
+  });
+  state = complete(state, PREVIEW_TASKS[2].id);
+  assert.equal(previewStats(state).titleSlots, 5);
+  state = equip(equip(state, chapter.id), resonance.id);
+  assert.equal(state.equippedTitleIds.length, 5);
+  assert.equal(
+    previewProgress(state, { type: "title", id: "unknown", equipped: true }),
+    state,
+  );
+
+  state = previewProgress(state, {
+    type: "task",
+    id: PREVIEW_TASKS[2].id,
+    completed: false,
+    at: secondDay,
+  });
+  assert.equal(previewStats(state).titleSlots, 3);
+  assert.deepEqual(state.equippedTitleIds, [night.id, logistics.id, clue.id]);
+  assert.equal(
+    previewTitles(state).find(({ id }) => id === resonance.id)?.unlocked,
+    true,
+  );
+});
+
+test("first payout remains authoritative across title swaps, undo, reload and redo", () => {
+  const [night, logistics] = PREVIEW_TITLES;
+  let state = createPreviewState();
+  state = previewProgress(state, {
+    type: "title",
+    id: night.id,
+    equipped: true,
+  });
+  state = complete(state, task.id);
+  const paid = previewTaskReward(state, task);
+  assert.equal(paid.exp, task.exp + 3);
+  state = previewProgress(state, {
+    type: "task",
+    id: task.id,
+    completed: false,
+    at: secondDay,
+  });
+  assert.equal(previewStats(state).exp, 120);
+  state = previewProgress(state, {
+    type: "title",
+    id: night.id,
+    equipped: false,
+  });
+  state = previewProgress(state, {
+    type: "title",
+    id: logistics.id,
+    equipped: true,
+  });
+  const restored = restorePreviewState(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(previewTaskReward(restored, task), paid);
+  const redone = complete(restored, task.id, secondDay);
+  assert.equal(previewStats(redone).exp, 120 + paid.exp);
+  assert.equal(previewStats(redone).coins, 36 + paid.coins);
+  assert.equal(complete(redone, task.id), redone);
+});
+
+test("older stored runs keep earned payouts, titles and settled report facts", () => {
+  const initial = createPreviewState();
+  const old = complete(initial, task.id);
+  const settled = previewProgress(old, {
+    type: "chapter",
+    id: first.id,
+    at: firstDay,
+  });
+  const legacy = JSON.parse(JSON.stringify(settled));
+  delete legacy.equippedTitleIds;
+  delete legacy.payouts;
+  delete legacy.completions[task.id].fragments;
+  delete legacy.completions[task.id].bonuses;
+  delete legacy.reports[0].fragments;
+  delete legacy.reports[0].equippedTitles;
+  legacy.titleEquipped = true;
+  legacy.reports[0].equippedTitle = PREVIEW_TITLE.name;
+  const restored = restorePreviewState(legacy);
+  assert.deepEqual(restored.equippedTitleIds, [PREVIEW_TITLE.id]);
+  assert.equal(previewTaskReward(restored, task).exp, task.exp);
+  assert.equal(previewTaskReward(restored, task).fragments, 0);
+  assert.deepEqual(restored.reports[0].equippedTitles, [PREVIEW_TITLE.name]);
+  assert.equal(restored.reports[0].exp, task.exp);
+  assert.deepEqual(restorePreviewState(null), initial);
 });
