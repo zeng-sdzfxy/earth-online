@@ -1,0 +1,319 @@
+.preview-exchange {
+  --exchange-ink: #fff0d7;
+  --exchange-gold: #efbd7c;
+  --exchange-faint: #cfdeea;
+  --exchange-rule: #7d674d80;
+  gap: 14px;
+}
+
+.preview-exchange .exchange-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 15px;
+  min-height: clamp(195px, 26vw, 287px);
+  padding: clamp(21px, 4.8vw, 48px);
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #a38158;
+  background: #202a32;
+}
+
+.exchange-banner-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.exchange-banner::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background:
+    linear-gradient(90deg, #0c151df7, #102029bb 39%, #10202921 65%),
+    linear-gradient(0deg, #0e1720e5, transparent 76%);
+}
+
+.exchange-banner-copy .eyebrow {
+  color: #f9ce96;
+}
+
+.exchange-banner-copy h1 {
+  margin: 10px 0 5px;
+  color: var(--exchange-ink);
+  font-family: "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif;
+  font-size: clamp(39px, 6vw, 72px);
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-shadow: 0 3px 17px #07121ad9;
+}
+
+.exchange-banner-copy > p {
+  color: #d8e3e8;
+  font-size: 13px;
+  line-height: 1.52;
+}
+
+.exchange-balance {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: max-content;
+  padding: 8px 12px;
+  border: 1px solid #e1b579ad;
+  background: #17242ae8;
+  color: #ffe2b8;
+  box-shadow: 0 0 24px #94704e33;
+  font-size: 11px;
+}
+
+.exchange-balance strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--exchange-gold);
+  font:
+    700 25px / 1 ui-monospace,
+    Consolas,
+    monospace;
+}
+
+.exchange-balance small {
+  color: #e4d6c5;
+}
+
+.exchange-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--exchange-rule);
+}
+
+.exchange-categories button {
+  min-height: 40px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  color: #cbdadd;
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.exchange-categories button:hover {
+  background: #b48e5830;
+}
+
+.exchange-categories button[aria-pressed="true"] {
+  border-color: #be9561;
+  background: #82613c41;
+  color: #ffe5bf;
+}
+
+.exchange-catalog {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.exchange-item {
+  --item-accent: #efbd7c;
+  --item-tint: #5f492e;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--item-accent) 30%, #33414a);
+  background: #15222a;
+  color: var(--exchange-ink);
+}
+
+.exchange-item[data-accent="blue"] {
+  --item-accent: #a0daf0;
+  --item-tint: #245264;
+}
+
+.exchange-item[data-accent="violet"] {
+  --item-accent: #d2bbff;
+  --item-tint: #513d73;
+}
+
+.exchange-item[data-accent="jade"] {
+  --item-accent: #b8e5cf;
+  --item-tint: #325748;
+}
+
+.exchange-item-illustration {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(103px, 14vw, 151px);
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: 1px solid color-mix(in srgb, var(--item-accent) 28%, #33414a);
+  color: var(--item-accent);
+  background:
+    radial-gradient(
+      ellipse at 50% 66%,
+      color-mix(in srgb, var(--item-tint) 72%, transparent),
+      transparent 74%
+    ),
+    linear-gradient(156deg, #16252d, #0b151d);
+}
+
+.exchange-item-illustration::before {
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  content: "";
+  border: 1px solid #dceef513;
+  background: linear-gradient(151deg, #faffff0f, transparent 44%);
+}
+
+.exchange-item-dial {
+  position: absolute;
+  z-index: -1;
+  width: 85px;
+  height: 85px;
+  opacity: 0.45;
+  transform: rotate(-21deg);
+}
+
+.exchange-item-object {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 58px;
+  border-radius: 9px;
+  background: linear-gradient(151deg, #1a2631e8, #10222be8);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--item-accent) 38%, transparent),
+    0 9px 12px #061018b3;
+  filter: drop-shadow(
+    0 0 6px color-mix(in srgb, var(--item-accent) 35%, transparent)
+  );
+  transform: rotate(-9deg);
+}
+
+.exchange-item[data-accent="amber"] .exchange-item-object {
+  border-radius: 50%;
+  transform: rotate(14deg);
+}
+
+.exchange-item[data-accent="jade"] .exchange-item-object {
+  width: 70px;
+  height: 46px;
+  border-radius: 3px;
+}
+
+.exchange-item-copy {
+  padding: 11px 13px 8px;
+}
+
+.exchange-item-copy .exchange-kind {
+  color: var(--item-accent);
+  font-size: 11px;
+}
+
+.exchange-item-copy h2 {
+  margin: 3px 0 9px;
+  color: var(--exchange-ink);
+  font-size: clamp(15px, 2.2vw, 21px);
+  line-height: 1.27;
+  overflow-wrap: anywhere;
+}
+
+.exchange-cost {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--exchange-gold);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.exchange-item-copy details {
+  margin-top: 8px;
+  border-top: 1px solid #4b606b93;
+}
+
+.exchange-item-copy summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  min-height: 39px;
+  padding: 4px 0;
+  color: #d3e8ec;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.exchange-item-copy summary::-webkit-details-marker {
+  display: none;
+}
+
+.exchange-item-copy summary:hover {
+  color: #f2ffff;
+}
+
+.exchange-item-copy summary:focus-visible {
+  outline: 2px solid #a6eef2;
+  outline-offset: 2px;
+}
+
+.exchange-item-copy details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.exchange-item-copy details p {
+  padding: 0 0 5px;
+  color: var(--exchange-faint);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+@media (max-width: 760px) {
+  .exchange-catalog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exchange-item-illustration {
+    min-height: 103px;
+  }
+}
+
+@media (max-width: 440px) {
+  .preview-exchange .exchange-banner {
+    gap: 9px;
+    padding: 16px;
+  }
+
+  .exchange-banner-copy h1 {
+    font-size: clamp(31px, 9.4vw, 40px);
+  }
+
+  .exchange-banner-copy > p {
+    max-width: 18ch;
+  }
+
+  .exchange-banner-art {
+    object-position: 61% center;
+  }
+
+  .exchange-balance {
+    padding: 6px 8px;
+  }
+
+  .exchange-categories button,
+  .exchange-item-copy summary {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,449 @@
+.growth-reports {
+  --report-gold: #f0ce93;
+  --report-ice: #a8e3ec;
+  --report-line: #486174;
+  --report-text: #b6c9d5;
+}
+
+.growth-reports .growth-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(138px, 0.53fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 5px;
+  padding: clamp(12px, 2.6vw, 23px);
+  border: 1px solid #657f91;
+  border-left: 3px solid var(--report-gold);
+  background: linear-gradient(126deg, #233344, #142130 72%);
+}
+
+.growth-reports .growth-heading h1 {
+  margin: 0 0 6px;
+  color: #f4f5ee;
+  font-family: "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif;
+  font-size: clamp(33px, 5vw, 59px);
+  letter-spacing: 0.075em;
+  line-height: 1.06;
+}
+
+.growth-reports .growth-heading p {
+  color: #c8d7dd;
+  font-size: 13px;
+}
+
+.growth-vista {
+  min-height: 99px;
+  align-self: stretch;
+  border: 1px solid #b7c6c473;
+  background:
+    linear-gradient(90deg, #17283948, transparent 22% 84%, #1d283651),
+    url("./assets/chapter-dawn.webp") center 53% / cover no-repeat,
+    #213643;
+}
+
+.growth-ledger,
+.growth-archive {
+  min-width: 0;
+  padding: clamp(12px, 2.5vw, 24px);
+  border: 1px solid var(--report-line);
+  background: #142232;
+}
+
+.growth-ledger-head,
+.growth-archive-head,
+.growth-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.growth-ledger-head {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 15px;
+}
+
+.growth-date {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--report-gold);
+  font:
+    700 12px/1.3 Consolas,
+    monospace;
+}
+
+.growth-ledger-head h2,
+.growth-archive-head h2 {
+  margin: 4px 0 3px;
+  font-size: clamp(20px, 3vw, 28px);
+}
+
+.growth-reports .growth-ledger-head p,
+.growth-reports .growth-archive p {
+  color: var(--report-text);
+  font-size: 12px;
+}
+
+.growth-period {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 1px solid #638295;
+  background: #102130;
+}
+
+.growth-period button {
+  min-width: 42px;
+  min-height: 35px;
+  color: #cedee6;
+  font-size: 13px;
+}
+
+.growth-period button[aria-pressed="true"] {
+  background: var(--report-ice);
+  color: #122e39;
+  font-weight: 700;
+}
+
+.growth-period button[aria-pressed="false"]:hover {
+  background: #2b4354;
+}
+
+.growth-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0 0 14px;
+}
+
+.growth-metrics > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding: clamp(7px, 1.4vw, 12px);
+  border: 1px solid #4a6475;
+  background: linear-gradient(132deg, #243c4d, #172634 80%);
+}
+
+.growth-metrics dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #c7dbe3;
+  font-size: 12px;
+}
+
+.growth-metrics dt svg {
+  color: var(--report-ice);
+}
+
+.growth-metrics > div:last-child dt svg {
+  color: var(--report-gold);
+}
+
+.growth-metrics dd {
+  margin: 0;
+  color: #f3f7fa;
+  font:
+    700 clamp(23px, 3.5vw, 39px)/1.14 Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-metrics small {
+  margin-left: 4px;
+  color: var(--report-gold);
+  font:
+    700 10px/1 "Microsoft YaHei",
+    sans-serif;
+}
+
+.growth-chart {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: auto clamp(126px, 17vw, 175px) auto;
+  gap: 6px 7px;
+  padding: 7px 7px 3px 0;
+}
+
+.growth-chart-unit {
+  grid-column: 1 / -1;
+  color: var(--report-text);
+  font-size: 11px;
+}
+
+.growth-chart-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+
+.growth-chart-axis span,
+.growth-chart-labels span {
+  color: var(--report-text);
+  font:
+    11px/1 Consolas,
+    monospace;
+}
+
+.growth-chart-axis span:first-child {
+  transform: translateY(-42%);
+}
+
+.growth-chart-axis span:last-child {
+  transform: translateY(45%);
+}
+
+.growth-chart-body,
+.growth-chart-labels {
+  display: grid;
+  grid-template-columns: repeat(var(--growth-columns), minmax(0, 1fr));
+  text-align: center;
+}
+
+.growth-chart-body {
+  border-bottom: 1px solid #7795a6;
+  background:
+    linear-gradient(#5a758c69 1px, transparent 1px) top / 100% 25% repeat-y,
+    #11202d;
+}
+
+.growth-chart-labels {
+  grid-column: 2;
+}
+
+.growth-chart-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+
+.growth-chart-bar {
+  position: relative;
+  width: min(64%, 56px);
+  height: var(--growth-height);
+  border-top: 1px solid #b7edf6;
+  background: linear-gradient(180deg, #87d3df, #4b879c 90%);
+}
+
+.growth-chart-bar[data-peak="true"] {
+  border-color: #ffe8b0;
+  background: linear-gradient(180deg, #e9bd7a, #916e46 91%);
+}
+
+.growth-chart-bar span {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  color: #081e28;
+  font:
+    700 12px/1 Consolas,
+    monospace;
+  transform: translateX(-50%);
+}
+
+.growth-chart-bar[data-zero="true"] {
+  border-top: 1px dashed #a1b8bf;
+}
+
+.growth-chart-bar[data-zero="true"] span {
+  top: auto;
+  bottom: 3px;
+  color: #bccece;
+}
+
+.growth-data-table {
+  margin-top: 5px;
+}
+
+.growth-data-table summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  min-height: 34px;
+  color: #c1e9ef;
+  cursor: pointer;
+  font-size: 12px;
+  list-style: none;
+}
+
+.growth-data-table summary::-webkit-details-marker {
+  display: none;
+}
+
+.growth-data-table summary:focus-visible {
+  outline: 2px solid var(--report-ice);
+  outline-offset: 3px;
+}
+
+.growth-data-table[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.growth-data-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.growth-data-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.growth-data-table :where(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid #405d72;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-data-table thead {
+  background: #243b4d;
+  color: #d5eaf1;
+}
+
+.growth-archive-head > svg,
+.growth-empty > svg {
+  color: var(--report-gold);
+}
+
+.growth-empty {
+  margin-top: 9px;
+  min-height: 63px;
+  padding: 7px 11px;
+  border: 1px dashed #6a8592;
+  background: #111e2c;
+}
+
+.growth-empty strong {
+  font-size: 14px;
+}
+
+.growth-archive ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.growth-report-link {
+  --report-archive-mark: #abe1e8;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid #4d6b83;
+  background: linear-gradient(136deg, #22374c, #142131 80%);
+  text-align: left;
+}
+
+.growth-report-link:is([data-kind="chapter"], [data-kind="story"]) {
+  --report-archive-mark: #f3d39d;
+}
+
+.growth-report-link[data-kind="awakening"] {
+  --report-archive-mark: #dfc5fa;
+}
+
+.growth-report-link:hover {
+  border-color: var(--report-archive-mark);
+  background: #294254;
+}
+
+.growth-report-emblem {
+  display: grid;
+  width: 39px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #6d8a9d;
+  background: #162839;
+  color: var(--report-archive-mark);
+}
+
+.growth-report-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.growth-report-copy small {
+  color: var(--report-archive-mark);
+  font-size: 10px;
+}
+
+.growth-report-copy strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.growth-report-copy time {
+  color: var(--report-text);
+  font-size: 10px;
+}
+
+.growth-report-link > svg {
+  color: var(--report-text);
+}
+
+@media (max-width: 600px) {
+  .growth-reports .growth-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(65px, 0.34fr);
+    gap: 8px;
+  }
+
+  .growth-reports .growth-heading p {
+    font-size: 12px;
+  }
+
+  .growth-vista {
+    min-height: 73px;
+    background-position: 57% center;
+  }
+
+  .growth-ledger-head {
+    margin-bottom: 9px;
+  }
+
+  .growth-metrics {
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+
+  .growth-metrics dt {
+    gap: 3px;
+    font-size: 10px;
+  }
+
+  .growth-metrics dt svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .growth-chart {
+    grid-template-columns: 17px minmax(0, 1fr);
+    gap: 5px 4px;
+    padding-right: 1px;
+  }
+
+  .growth-chart-labels span {
+    font-size: 10px;
+  }
+
+  .growth-archive ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

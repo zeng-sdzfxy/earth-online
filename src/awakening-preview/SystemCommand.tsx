@@ -12,14 +12,15 @@ import { TitleBadge } from "./TitleBadge.tsx";
 import "./system-command.css";
 
 export type SystemDestination =
-  "chapters" | "tasks" | "archive" | "trial" | "visual" | "dialogue";
+  "chapters" | "tasks" | "archive" | "trial" | "visual" | "dialogue" | "tools";
 
 const destinations = [
   { id: "tasks", label: "行动任务", icon: Crosshair },
   { id: "dialogue", label: "系统通讯", icon: AudioLines },
   { id: "archive", label: "角色档案", icon: UserRound },
   { id: "trial", label: "异能试炼", icon: Sparkles },
-  { id: "visual", label: "画面直达", icon: Layers3 },
+  { id: "tools", label: "全部功能", icon: Layers3 },
+  { id: "visual", label: "画面直达", icon: Focus },
 ] as const;
 
 export default function SystemCommand({

@@ -1,0 +1,388 @@
+.preview-utility {
+  --utility-bg: #0c1821;
+  --utility-line: #355661;
+  --utility-accent: #93e8e6;
+  --utility-muted: #a4bcc6;
+  display: grid;
+  gap: clamp(12px, 2vw, 22px);
+  min-width: 0;
+  color: #eff7f7;
+}
+.utility-heading {
+  border-bottom: 1px solid var(--utility-line);
+  padding: 14px 0 22px;
+}
+.utility-kicker,
+.utility-subtitle {
+  color: var(--utility-muted);
+  font-size: 12px;
+}
+.utility-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--utility-accent);
+}
+.utility-heading h1 {
+  margin: 10px 0 6px;
+  font:
+    800 clamp(36px, 5.3vw, 76px) / 1.06 "Songti SC",
+    STSong,
+    SimSun,
+    serif;
+  letter-spacing: 0.05em;
+}
+.utility-panel,
+.utility-setting-scene {
+  min-width: 0;
+  border: 1px solid var(--utility-line);
+  background: var(--utility-bg);
+  box-shadow: 0 15px 30px #03080e35;
+}
+.utility-panel h2 {
+  font-size: 15px;
+  line-height: 1.25;
+}
+.utility-expense-grid,
+.utility-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(12px, 2vw, 22px);
+}
+.utility-budget,
+.utility-categories,
+.utility-preferences,
+.utility-local {
+  padding: clamp(14px, 2.7vw, 29px);
+}
+.utility-budget {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #1a535b8a, transparent 66%),
+    repeating-linear-gradient(90deg, #8ee7e40b 0 1px, transparent 1px 38px),
+    var(--utility-bg);
+}
+.utility-budget h2,
+.utility-budget-meter > div {
+  color: var(--utility-muted);
+}
+.utility-total {
+  font:
+    700 clamp(30px, 5vw, 65px) / 1.06 Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  color: #c4fdf7;
+  overflow-wrap: anywhere;
+}
+.utility-budget-meter > div {
+  display: flex;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.utility-budget-meter progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 9px;
+  accent-color: var(--utility-accent);
+  appearance: none;
+  border: 0;
+  color: var(--utility-accent);
+  background: #294650;
+}
+.utility-budget-meter progress::-webkit-progress-bar {
+  background: #294650;
+}
+.utility-budget-meter progress::-webkit-progress-value {
+  background: var(--utility-accent);
+}
+.utility-budget-meter progress::-moz-progress-bar {
+  background: var(--utility-accent);
+}
+.utility-category-bar {
+  display: flex;
+  gap: 4px;
+  height: 10px;
+  margin: 17px 0 7px;
+}
+.utility-category-bar > i {
+  flex-basis: 0;
+}
+.utility-category-filters > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 39px;
+  padding: 6px 9px;
+  text-align: left;
+  font-size: 12px;
+  border: 1px solid transparent;
+}
+.utility-category-filters > button:hover,
+.utility-category-filters > button[aria-pressed="true"] {
+  border-color: #426775;
+  background: #183541;
+}
+.utility-category-filters i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+}
+.utility-category-filters strong,
+.utility-expense-value {
+  font-family: Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.utility-ledger {
+  padding: 0 clamp(13px, 2.7vw, 29px);
+}
+.utility-ledger > header,
+.utility-ledger > header > div,
+.utility-local > header {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+}
+.utility-ledger > header {
+  justify-content: space-between;
+  min-height: 58px;
+  padding-block: 8px;
+}
+.utility-ledger > header svg,
+.utility-local > header svg {
+  color: var(--utility-accent);
+}
+.utility-ledger > header span,
+.utility-local > header span {
+  font-size: 11px;
+  color: var(--utility-muted);
+}
+.utility-ledger > header button {
+  padding: 4px 7px;
+  min-height: 34px;
+  border: 1px solid #426775;
+  font-size: 11px;
+  color: var(--utility-accent);
+}
+.utility-ledger > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.utility-ledger li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  min-height: 58px;
+  border-top: 1px solid #263c48;
+}
+.utility-expense-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #304c57;
+  background: #152833;
+}
+.utility-ledger li > div {
+  display: grid;
+  gap: 4px;
+}
+.utility-ledger li strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.utility-ledger li small {
+  color: var(--utility-muted);
+  font-size: 11px;
+}
+.utility-expense-value {
+  color: #eef6ee;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.utility-preferences h2 {
+  padding-bottom: 11px;
+  border-bottom: 1px solid #314c59;
+}
+.utility-preference {
+  min-inline-size: 0;
+  margin: 15px 0 0;
+  border: 0;
+  padding: 0;
+}
+.utility-preference legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  padding: 0 0 6px;
+}
+.utility-preference legend svg {
+  color: var(--utility-accent);
+}
+.utility-preference > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.utility-preference label {
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+}
+.utility-preference input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.utility-preference label span {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 5px 6px;
+  background: #132731;
+  border: 1px solid #314c59;
+  text-align: center;
+  color: var(--utility-muted);
+  font-size: 12px;
+}
+.utility-preference input:checked + span {
+  border-color: #70bebe;
+  background: #1c444c;
+  color: #d2ffff;
+}
+.utility-preference input:focus-visible + span,
+.utility-local summary:focus-visible {
+  outline: 2px solid var(--utility-accent);
+  outline-offset: 3px;
+}
+.utility-setting-note {
+  margin-top: 13px;
+  font-size: 11px;
+  color: var(--utility-muted);
+}
+.utility-setting-scene {
+  position: relative;
+  margin: 0;
+  min-height: 190px;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(0deg, #08131bef, transparent 69%),
+    url("./assets/rain-city.webp") center 58% / cover;
+}
+.utility-setting-scene[data-display="clear"] {
+  background:
+    repeating-linear-gradient(90deg, #8ee7e414 0 1px, transparent 1px 24px),
+    #0e2029;
+}
+.utility-setting-beacon {
+  position: absolute;
+  inset: 16% 21% 30%;
+  display: grid;
+  place-items: center;
+  z-index: -1;
+  background: #132f3a99;
+  border: 1px solid #8ad7de88;
+  color: #a4fbff;
+  box-shadow:
+    inset 0 0 40px #0096b36b,
+    0 0 24px #0096b34a;
+}
+.utility-setting-beacon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      180deg,
+      transparent 40%,
+      #9dffff6b 49%,
+      #9dffffbc 50%,
+      transparent 51%
+    )
+    center / 100% 24% no-repeat;
+}
+.utility-setting-scene[data-motion="full"] .utility-setting-beacon::after {
+  animation: utility-scan 3s ease-in-out infinite alternate;
+}
+@keyframes utility-scan {
+  from {
+    background-position: center top;
+  }
+  to {
+    background-position: center bottom;
+  }
+}
+.utility-setting-scene figcaption {
+  display: grid;
+  gap: 4px;
+  padding: clamp(12px, 2.5vw, 22px);
+  background: linear-gradient(90deg, #08191fe8, #08191fc2);
+}
+.utility-setting-scene figcaption strong {
+  font-size: 17px;
+}
+.utility-setting-scene figcaption span {
+  font-size: 11px;
+  color: var(--utility-muted);
+}
+.utility-local > header {
+  margin-bottom: 9px;
+}
+.utility-local > header > span {
+  margin-left: auto;
+}
+.utility-local details {
+  border-top: 1px solid #314c59;
+}
+.utility-local summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+  color: #e1f2f7;
+  font-size: 13px;
+}
+.utility-local summary::-webkit-details-marker {
+  display: none;
+}
+.utility-local summary > svg {
+  color: #94cbd3;
+}
+.utility-local details[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.utility-local details > p {
+  margin: 0 0 12px 28px;
+  color: var(--utility-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+@media (max-width: 720px) {
+  .utility-expense-grid,
+  .utility-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .utility-setting-scene[data-motion="full"] .utility-setting-beacon::after {
+    animation: none;
+  }
+}

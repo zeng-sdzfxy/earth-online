@@ -20,6 +20,7 @@ import {
   Fingerprint,
   Flame,
   Focus,
+  Layers3,
   LockKeyhole,
   Radio,
   Sparkles,
@@ -72,6 +73,11 @@ import SystemCommand, { type SystemDestination } from "./SystemCommand.tsx";
 import ChapterWall from "./ChapterWall.tsx";
 import CommissionDesk from "./CommissionDesk.tsx";
 import SystemCommunications from "./SystemCommunications.tsx";
+import {
+  ToolNavigation,
+  toolRoutes,
+  type ToolPage,
+} from "./ToolNavigation.tsx";
 import "./preview.css";
 import "./visual-pass.css";
 
@@ -79,6 +85,18 @@ const Atmosphere = lazy(() => import("./Atmosphere.tsx"));
 const AwakeningCinematic = lazy(() => import("./AwakeningCinematic.tsx"));
 const TrialVisual = lazy(() => import("./TrialVisual.tsx"));
 const ChapterClearVisual = lazy(() => import("./ChapterClearVisual.tsx"));
+const PreviewExchange = lazy(() => import("./PreviewExchange.tsx"));
+const PreviewReports = lazy(() => import("./PreviewReports.tsx"));
+const PreviewExpenses = lazy(() =>
+  import("./PreviewUtilities.tsx").then((module) => ({
+    default: module.PreviewExpenses,
+  })),
+);
+const PreviewSettings = lazy(() =>
+  import("./PreviewUtilities.tsx").then((module) => ({
+    default: module.PreviewSettings,
+  })),
+);
 const runKey = "earth-online-p012-preview-v1";
 const nav = [
   { key: "home", label: "系统", icon: Focus },
@@ -87,7 +105,7 @@ const nav = [
   { key: "dialogue", label: "对话", icon: AudioLines },
   { key: "archive", label: "档案", icon: UserRound },
 ] as const;
-type Page = (typeof nav)[number]["key"];
+type Page = (typeof nav)[number]["key"] | ToolPage;
 type Modal =
   "awaken" | "trial" | "report" | "clue" | "visual" | "system" | null;
 
@@ -153,7 +171,10 @@ function loadState(): PreviewState {
 }
 
 function currentPage(): Page {
-  return nav.find((item) => "#" + item.key === location.hash)?.key ?? "home";
+  return (
+    [...nav, ...toolRoutes].find((item) => "#" + item.key === location.hash)
+      ?.key ?? "home"
+  );
 }
 
 function Brand() {
@@ -452,6 +473,7 @@ function App() {
   const awakening = state.awakenings[scenario.id];
   const power = awakening && getTalentAbility(awakening.powerId);
   const stats = previewStats(state);
+  const toolPage = toolRoutes.find((route) => route.key === page)?.key;
   const equippedTitles = previewTitles(state).filter((title) => title.equipped);
   const chapter = activeChapter(state);
   const report =
@@ -475,7 +497,7 @@ function App() {
     if (destination === "trial") return openTrial(archivePower);
     if (destination === "visual") return setModal("visual");
     close();
-    go(destination);
+    go(destination === "tools" ? "rewards" : destination);
   }
 
   if (!signedIn)
@@ -578,6 +600,27 @@ function App() {
         </button>
       </aside>
       <main className="workspace page-arrival" key={page}>
+        {toolPage && (
+          <>
+            <ToolNavigation current={toolPage} onNavigate={go} />
+            <Suspense
+              fallback={
+                <p className="preview-tool-loading" role="status">
+                  正在载入页面…
+                </p>
+              }
+            >
+              {toolPage === "rewards" && (
+                <PreviewExchange coins={stats.coins} />
+              )}
+              {toolPage === "reports" && (
+                <PreviewReports reports={archive} onOpenReport={showReport} />
+              )}
+              {toolPage === "expenses" && <PreviewExpenses />}
+              {toolPage === "settings" && <PreviewSettings />}
+            </Suspense>
+          </>
+        )}
         {page === "home" && (
           <>
             <section
@@ -858,6 +901,14 @@ function App() {
                 }}
               >
                 <AudioLines size={21} /> 预览系统通讯 <ChevronRight size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  go("rewards");
+                }}
+              >
+                <Layers3 size={21} /> 预览全部功能 <ChevronRight size={16} />
               </button>
               <button onClick={() => openTrial(archivePower)}>
                 <Crosshair size={21} /> 预览试炼场 <ChevronRight size={16} />

@@ -190,6 +190,34 @@ def verify_work_pages(browser, width, height):
     page.close()
 
 
+def verify_tools_pages(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(URL)
+    page.get_by_role("button", name="接入演示系统").click()
+    page.get_by_role("button", name="呼出系统").click()
+    page.get_by_role("dialog", name="系统面板").get_by_role("button", name="全部功能").click()
+    tools = page.get_by_role("navigation", name="全部功能")
+    for view, heading, filename in [
+        ("商店", "奖励商店", "exchange"),
+        ("报告", "成长报告", "reports"),
+        ("记账", "记账", "expenses"),
+        ("设置", "系统设置", "settings"),
+    ]:
+        item = tools.get_by_role("link", name=view, exact=True)
+        item.click()
+        expect(item).to_have_attribute("aria-current", "page")
+        expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+        page.wait_for_load_state("networkidle")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), view
+        page.screenshot(path=CAPTURES / f"tools-{filename}-{width}.png", full_page=True)
+    page.reload()
+    expect(page.get_by_role("heading", name="系统设置", exact=True)).to_be_visible()
+    assert errors == [], errors
+    page.close()
+
+
 with sync_playwright() as playwright:
     CAPTURES.mkdir(parents=True, exist_ok=True)
     chromium = playwright.chromium.launch(headless=True)
@@ -203,5 +231,9 @@ with sync_playwright() as playwright:
     verify_work_pages(chromium, 1280, 800)
     verify_work_pages(chromium, 390, 844)
     verify_work_pages(chromium, 360, 800)
+    verify_tools_pages(chromium, 1440, 1000)
+    verify_tools_pages(chromium, 1280, 800)
+    verify_tools_pages(chromium, 390, 844)
+    verify_tools_pages(chromium, 360, 800)
     chromium.close()
     print("P012 desktop and mobile preview flows passed")
