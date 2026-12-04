@@ -1,5 +1,12 @@
 # API 契约与未来接口规划
 
+## P012 人生章节
+
+- `GET /api/life-chapters` 返回当前账号主线、章节状态、报告及最多 100 条可结算的已到账记录。
+- `POST /api/life-chapters` 接收 `{key,goal,actions}`，每项任务 2–160 字、合计 450 字，2–5 项。相同 UUID 和内容重试返回同一主线，内容冲突返回 409。
+- `POST /api/life-chapters/:id/settle` 接收 `{completionId}`。需要当前章及一条未使用的已到账记录，保存当时快照，原请求可幂等重试。
+- `/api/system/interview*` 兼容 v2 与既有历史。v3 接收 22 项版本化选择，补评可附经历。`GET /api/system/state` 额外返回 `initialAbilities`，供档案复用原始评估。
+
 ## P009 工作台与个人主页（2026-11-15）
 
 P009新增登录私有接口：GET/PATCH /api/profile（nickname,bio,revision）；GET/PUT/DELETE /api/profile/avatar。PUT JSON{revision,mime,data:base64}，原图最大8MB、路由JSON12MB且解析前认证；DELETE JSON{revision}。头像输出WebP并no-store；标准化至最长1024px、去元数据。过期revision返回409，不允许任意userId/时区/额外字段；旧JSON/跨站保护保留。正式已接入schema27，待人工验收。

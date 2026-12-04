@@ -46,6 +46,14 @@ export function createGoals(db: DatabaseSync, dependencies: GoalDependencies) {
   return {
     create,
     finish(userId: string, id: string) {
+      if (
+        db
+          .prepare(
+            "SELECT 1 FROM life_chapters WHERE user_id=? AND goal_id=? AND report_json IS NULL LIMIT 1",
+          )
+          .get(userId, id)
+      )
+        throw new DomainError("请先结算本主线的全部章节", 409);
       // Preserve the existing missing/foreign target 404 contract.
       if (
         !db

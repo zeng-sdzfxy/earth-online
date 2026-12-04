@@ -25,6 +25,7 @@ const reportLabels: Record<PreviewReport["kind"], string> = {
 type ChapterClearVisualProps = {
   report: PreviewReport;
   changed: boolean;
+  paidOnly?: boolean;
   busy: boolean;
   error: string;
   onNext: () => void;
@@ -35,6 +36,7 @@ type ChapterClearVisualProps = {
 export default function ChapterClearVisual({
   report,
   changed,
+  paidOnly,
   busy,
   error,
   onNext,
@@ -154,15 +156,17 @@ export default function ChapterClearVisual({
             ))}
           </dl>
           <dl className="chapter-clear-rewards">
-            {rewards.map(({ label, value, icon: Icon }) => (
-              <div key={label}>
-                <dt>
-                  <Icon size={15} aria-hidden="true" />
-                  {label}
-                </dt>
-                <dd>+{value}</dd>
-              </div>
-            ))}
+            {(paidOnly ? rewards.slice(0, 2) : rewards).map(
+              ({ label, value, icon: Icon }) => (
+                <div key={label}>
+                  <dt>
+                    <Icon size={15} aria-hidden="true" />
+                    {label}
+                  </dt>
+                  <dd>+{value}</dd>
+                </div>
+              ),
+            )}
           </dl>
         </div>
       </section>

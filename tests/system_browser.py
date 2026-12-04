@@ -22,7 +22,7 @@ with sync_playwright() as p:
         page.get_by_label('访问密码').fill('System-test-password-2026')
         page.get_by_role('button',name='进入指挥中心').click()
     page.goto(BASE+'/#system');page.wait_for_load_state('networkidle')
-    expect(page.get_by_role('heading',name='宿主，欢迎进入系统。')).to_be_visible(timeout=15000)
+    expect(page.get_by_role('heading',name='系统成长与对话',exact=True)).to_be_visible(timeout=15000)
     page.wait_for_load_state('networkidle')
     state=context.request.get(BASE+'/api/system/state').json()
     if not state['profile']['assessment']:
@@ -39,8 +39,7 @@ with sync_playwright() as p:
         page.get_by_role('button',name='保存并继续问答').click()
         for stage in [['learning','math','language'],['professional','execution','decision'],['fitness','social','emotional','finance','mindset']]:
             for key in stage:
-                for index in range(1,4): page.get_by_label(f'{key}_{index}',exact=True).select_option('2')
-                page.get_by_label(f'{key}_evidence',exact=True).fill('我最近完成了一次具体练习，先拆分步骤，再保存作品并核对结果，遇到困难后记录原因与改进。')
+                for kind in ('habit','scenario'): page.get_by_label(f'{key}_{kind}',exact=True).select_option('2')
             if stage[-1]!='mindset': page.get_by_role('button',name='保存并继续问答',exact=True).click()
             else: page.get_by_role('button',name='提交问答，开始系统分析',exact=True).click()
     expect(page.get_by_role('heading',name='进入天赋觉醒阶段')).to_be_visible(timeout=15000)

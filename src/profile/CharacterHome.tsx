@@ -1,8 +1,19 @@
 import { TaskRow } from "../ui/TaskRow.tsx";
+import { lazy, Suspense, useEffect, useState } from "react";
+import rainCity from "../awakening-preview/assets/rain-city.webp";
 import { ProfileAvatar, useProfile } from "./session.tsx";
 import type { Dashboard } from "../shared.ts";
 import type { SystemProfile } from "../system/contracts.ts";
 import { readableAssessmentReason } from "../system/assessment-copy.ts";
+import { api } from "../api.ts";
+import {
+  customArtKey,
+  type LifeChaptersState,
+} from "../system/life-chapter-contracts.ts";
+import { storyArtwork } from "../awakening-preview/chapter-art.ts";
+const HomeCinematic = lazy(
+  () => import("../awakening-preview/HomeCinematic.tsx"),
+);
 export default function CharacterHome({
   data,
   profile,
@@ -15,6 +26,24 @@ export default function CharacterHome({
   onTask: (id: string, done: boolean) => Promise<unknown>;
 }) {
   const { profile: personal } = useProfile();
+  const [story, setStory] = useState<LifeChaptersState | null>(null);
+  useEffect(() => {
+    let active = true;
+    void api<LifeChaptersState>("/life-chapters")
+      .then((value) => {
+        if (active) setStory(value);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [data.user.id]);
+  const line = story?.lines.find((item) =>
+    item.chapters.some((chapter) => chapter.status === "current"),
+  );
+  const current = line?.chapters.find(
+    (chapter) => chapter.status === "current",
+  );
   const honors = data.achievements.filter((a) => a.unlocked),
     goal = data.goals.find((g) => g.status === "active");
   const keys = [
@@ -31,6 +60,16 @@ export default function CharacterHome({
   return (
     <div className="character-home">
       <section className="character-banner">
+        <Suspense fallback={null}>
+          <HomeCinematic
+            art={
+              line && current
+                ? storyArtwork(customArtKey(line.title, current.task))
+                : rainCity
+            }
+            variant={current ? "dawn" : "city"}
+          />
+        </Suspense>
         <ProfileAvatar nickname={data.user.nickname} className="large" />
         <div className="character-identity">
           <span className="profile-kicker">天命 · 个人成长档案</span>
@@ -43,6 +82,12 @@ export default function CharacterHome({
             <span>{profile?.talent?.name ?? "尚未觉醒"}</span>
           </div>
           <a href="#profile">查看个人主页 →</a>
+          {current && (
+            <p className="current-life-chapter">
+              <strong>{current.title}</strong> · {current.task}{" "}
+              <a href="#goals">查看当前章节 →</a>
+            </p>
+          )}
         </div>
         <div className="character-level">
           <strong>LV.{data.stats.level}</strong>
@@ -88,13 +133,13 @@ export default function CharacterHome({
                     <div>
                       <p>
                         初始参考：
-                        {profile?.assessment?.attributes[a.key]?.score ??
+                        {profile?.initialAbilities?.[a.key]?.score ??
                           "未评估"}{" "}
                         · 练习：{a.practice} EXP
                       </p>
                       <p>
                         {readableAssessmentReason(
-                          profile?.assessment?.attributes[a.key]?.reason ??
+                          profile?.initialAbilities?.[a.key]?.reason ??
                             "暂无初始评估依据",
                         )}
                       </p>

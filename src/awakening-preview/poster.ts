@@ -20,7 +20,7 @@ export function reportDate(date: string) {
   }).format(new Date(date));
 }
 
-export async function downloadPoster(report: Poster) {
+export async function downloadPoster(report: Poster, paidOnly = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 860;
   canvas.height = 1120;
@@ -80,7 +80,7 @@ export async function downloadPoster(report: Poster) {
     { label: "系统币", value: `+${report.coins}`, x: 320, y: 992 },
     { label: "信号碎片", value: `+${report.fragments}`, x: 570, y: 992 },
   ];
-  for (const { label, value, x, y } of stats) {
+  for (const { label, value, x, y } of paidOnly ? stats.slice(0, 4) : stats) {
     ctx.fillStyle = "#c3d7dd";
     ctx.font = '400 20px "Microsoft YaHei", sans-serif';
     ctx.fillText(label, x, y);

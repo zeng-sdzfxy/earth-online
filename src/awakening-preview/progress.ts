@@ -1,4 +1,8 @@
 import type { TalentGrade } from "../system/talent.ts";
+import {
+  customArtKey,
+  customChapterTitles,
+} from "../system/life-chapter-contracts.ts";
 
 export type PreviewGrade = TalentGrade;
 export type PresetPreviewLineId = "default" | "fieldwork";
@@ -171,35 +175,6 @@ const LINES = {
     storyTitle: "山谷观测主线通关",
   },
 } as const;
-
-function customArtKey(goal: string, task: string, completed: string[] = []) {
-  return `custom:v1:${encodeURIComponent(JSON.stringify({ goal, task, completed }))}`;
-}
-
-function customChapterHeading(task: string) {
-  const match = /^(梳理|复盘|绘制|完成)\s*(.+)$/.exec(task);
-  if (!match) return task;
-  const [, verb, object] = match;
-  if (verb === "完成") return object;
-  if (verb === "绘制" && object.length > 1 && object.endsWith("图")) {
-    return `${object.slice(0, -1)}成图`;
-  }
-  return `${object}${verb}`;
-}
-
-export function customChapterTitles(actions: readonly string[]) {
-  const usedTitles = new Set<string>();
-  return actions.map((action, index) => {
-    const task = action.trim();
-    if (!task) return "";
-    const heading = customChapterHeading(task);
-    let title = heading;
-    let suffix = index + 1;
-    while (usedTitles.has(title)) title = `${heading} · 第 ${suffix++} 章`;
-    usedTitles.add(title);
-    return title;
-  });
-}
 
 function previewLine(state: Pick<PreviewState, "lineId" | "custom">) {
   if (state.lineId !== "custom") return LINES[state.lineId];

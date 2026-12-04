@@ -3,6 +3,7 @@ import { skillTreeInput } from "../skills/service.ts";
 import express from "express";
 import { z } from "zod";
 import { DomainError } from "../domain/error.ts";
+import { lifeLineInput } from "../goals/life-chapters.ts";
 import type { Store } from "../store.ts";
 import { attributes, goal, task, text } from "./contracts.ts";
 
@@ -13,6 +14,7 @@ export function registerGrowthRoutes(
     | "attributeDefinitions"
     | "attributeHistory"
     | "dashboard"
+    | "lifeChapters"
     | "finishGoal"
     | "completeTask"
     | "undoTask"
@@ -27,6 +29,32 @@ export function registerGrowthRoutes(
     | "exportData"
   >,
 ) {
+  app.get("/api/life-chapters", (_req, res) =>
+    res.json(store.lifeChapters.read(res.locals.userId)),
+  );
+  app.post("/api/life-chapters", (req, res) =>
+    res
+      .status(201)
+      .json(
+        store.lifeChapters.create(
+          res.locals.userId,
+          lifeLineInput.parse(req.body),
+        ),
+      ),
+  );
+  app.post("/api/life-chapters/:id/settle", (req, res) => {
+    const { completionId } = z
+      .object({ completionId: z.string().uuid() })
+      .strict()
+      .parse(req.body);
+    res.json(
+      store.lifeChapters.settle(
+        res.locals.userId,
+        z.string().uuid().parse(req.params.id),
+        completionId,
+      ),
+    );
+  });
   app.get("/api/dashboard", (_req, res) => {
     const result = store.dashboard(res.locals.userId);
     if (!result.features.rewards.unlocked) {

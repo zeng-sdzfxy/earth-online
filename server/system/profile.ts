@@ -1,5 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { Awakening, SystemProfile } from "../../src/system/contracts.ts";
+import type {
+  Awakening,
+  InitialAssessment,
+  SystemProfile,
+} from "../../src/system/contracts.ts";
 import {
   TALENT_RULES,
   talentGrade,
@@ -26,19 +30,18 @@ export function createProfileReader(
       )
       .get(userId) as
       { assessment_json: string; answers_json: string } | undefined;
+    const initial = row?.assessment_json
+      ? (JSON.parse(row.assessment_json) as InitialAssessment)
+      : null;
     const assessment = revision
       ? JSON.parse(revision.assessment_json)
-      : row?.assessment_json
-        ? JSON.parse(row.assessment_json)
-        : null;
+      : initial;
     if (assessment && proposal)
       assessment.route = JSON.parse(proposal.route_json);
     const draft = db
       .prepare("SELECT answers_json FROM interview_drafts WHERE user_id=?")
       .get(userId) as { answers_json: string } | undefined;
-    const initialTalent = row?.assessment_json
-      ? JSON.parse(row.assessment_json).talent
-      : null;
+    const initialTalent = initial?.talent;
     const original: Awakening | null = row?.talent_json
       ? JSON.parse(row.talent_json)
       : null;
@@ -75,6 +78,7 @@ export function createProfileReader(
             ? JSON.parse(row.answers_json)
             : null,
       assessment,
+      initialAbilities: initial?.attributes ?? null,
       talent,
       talentGrowth: challengeState(userId),
       routeStatus: row?.route_status ?? "pending",

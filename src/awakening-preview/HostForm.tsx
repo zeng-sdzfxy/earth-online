@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowRight, ArrowUp, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
-import { customChapterTitles } from "./progress.ts";
+import { customChapterTitles } from "../system/life-chapter-contracts.ts";
+import "./host-form.css";
 
 type DraftTask = { id: number; text: string };
 const minTasks = 2;
@@ -9,8 +10,14 @@ const maxTaskText = 450;
 
 export default function HostForm({
   onCreate,
+  existingHost,
 }: {
-  onCreate: (name: string, goal: string, actions: string[]) => void;
+  onCreate: (
+    name: string,
+    goal: string,
+    actions: string[],
+  ) => void | Promise<void>;
+  existingHost?: string;
 }) {
   const [tasks, setTasks] = useState<DraftTask[]>([
     { id: 1, text: "" },
@@ -18,6 +25,7 @@ export default function HostForm({
   ]);
   const nextId = useRef(minTasks + 1);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const actions = tasks.map(({ text }) => text.trim());
   const titles = customChapterTitles(actions);
 
@@ -32,10 +40,11 @@ export default function HostForm({
     <form
       className="modal-pad host-form"
       onChange={() => setError("")}
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
+        if (busy) return;
         const data = new FormData(event.currentTarget);
-        const name = String(data.get("name")).trim();
+        const name = existingHost ?? String(data.get("name")).trim();
         const goal = String(data.get("goal")).trim();
         if (!name || !goal || actions.some((task) => !task)) {
           setError("请填写宿主名称、主线目标和每一项任务。");
@@ -44,7 +53,16 @@ export default function HostForm({
         } else if (actions.join("\n").length > maxTaskText) {
           setError("任务内容太长，请缩短到合计 450 字以内。");
         } else {
-          onCreate(name, goal, actions);
+          setBusy(true);
+          try {
+            await onCreate(name, goal, actions);
+          } catch (error) {
+            setError(
+              error instanceof Error ? error.message : "无法创建主线，请重试。",
+            );
+          } finally {
+            setBusy(false);
+          }
         }
       }}
     >
@@ -52,11 +70,13 @@ export default function HostForm({
         <h2>创建宿主主线</h2>
         <p>写下目标和 2 至 5 项行动。每项行动对应一章。</p>
       </header>
-      <div className="host-fields">
-        <label>
-          宿主名称
-          <input name="name" required maxLength={24} />
-        </label>
+      <div className={existingHost ? "host-fields-single" : "host-fields"}>
+        {!existingHost && (
+          <label>
+            宿主名称
+            <input name="name" required maxLength={24} />
+          </label>
+        )}
         <label>
           主线目标
           <input name="goal" required maxLength={80} />
@@ -72,7 +92,8 @@ export default function HostForm({
                   第 {index + 1} 项任务
                   <input
                     required
-                    maxLength={maxTaskText}
+                    minLength={existingHost ? 2 : undefined}
+                    maxLength={existingHost ? 160 : maxTaskText}
                     value={task.text}
                     onChange={(event) => {
                       const text = event.currentTarget.value;
@@ -144,7 +165,7 @@ export default function HostForm({
         </section>
       </div>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" className="primary">
+      <button type="submit" className="primary" disabled={busy}>
         生成主线 <ArrowRight size={17} aria-hidden="true" />
       </button>
     </form>

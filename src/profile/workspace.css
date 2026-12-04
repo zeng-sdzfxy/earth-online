@@ -99,6 +99,27 @@ html[data-appearance="destiny"] .center-overview:not([hidden]) {
   flex-direction: column;
   gap: 24px;
 }
+.formal-codex summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.codex-family {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}
+.codex-family [aria-pressed="true"] {
+  border-color: #81c9d5;
+  color: #dcf9fa;
+}
+dialog.formal-trial {
+  width: min(1050px, calc(100% - 22px));
+  max-height: calc(100svh - 22px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+}
 .character-banner {
   position: relative;
   display: flex;

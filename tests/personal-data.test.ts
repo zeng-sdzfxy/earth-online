@@ -115,6 +115,7 @@ test("version-one export retains business history and excludes all authenticatio
     assert.equal(result.version, 1);
     assert.equal(result.exportedAt, f.clock().toISOString());
     assert.deepEqual(Object.keys(result.tables), [
+      "life_chapters",
       "user_profiles",
       "task_growth_versions",
       "expense_records",

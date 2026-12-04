@@ -1,4 +1,4 @@
-.modal.chapter-theatre {
+:is(.modal, .life-report).chapter-theatre {
   width: min(1120px, calc(100% - 40px));
   max-height: calc(100svh - 40px);
   border: 1px solid #826b50;
@@ -9,7 +9,7 @@
   scrollbar-color: #aa8a62 #111b20;
 }
 
-.modal.chapter-theatre::backdrop {
+:is(.modal, .life-report).chapter-theatre::backdrop {
   background: #04090ceb;
   backdrop-filter: blur(10px);
 }
@@ -358,7 +358,7 @@
 }
 
 @media (max-width: 760px) {
-  .modal.chapter-theatre {
+  :is(.modal, .life-report).chapter-theatre {
     width: min(520px, calc(100% - 20px));
     max-height: calc(100svh - 20px);
   }

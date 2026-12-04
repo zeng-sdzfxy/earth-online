@@ -1,0 +1,84 @@
+.life-chapters,
+.life-line,
+.life-chapter-step,
+.life-settle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.life-chapters > .panel-heading,
+.life-chapter-step,
+.life-settle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 15px;
+}
+
+.life-chapters > .panel-heading p,
+.life-chapter-step p,
+.current-life-chapter {
+  margin: 0.35rem 0 0;
+}
+
+.life-chapters .host-form {
+  padding: 15px;
+  margin: 14px 0;
+  border: 1px solid #4e707d;
+  background: #10242f;
+  color: #edfcff;
+}
+
+.life-line {
+  padding-top: 14px;
+  border-top: 1px solid #7196a255;
+}
+
+.life-line ol {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.life-line li {
+  border: 1px solid #7196a255;
+  background: #11242b4d;
+  padding: 10px 14px;
+  scroll-margin-top: 90px;
+}
+
+.life-line li[aria-current="step"] {
+  border-color: #74b3ba;
+}
+
+.life-settle {
+  justify-content: flex-start;
+  align-items: end;
+  margin: 10px 0 0;
+}
+
+.life-settle label {
+  min-width: min(230px, 100%);
+  flex: 1;
+}
+
+.life-settle select {
+  display: block;
+  width: 100%;
+}
+
+dialog.life-report {
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+}
+
+.life-report .chapter-clear-rewards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.life-report .chapter-clear-later {
+  background: transparent;
+}

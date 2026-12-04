@@ -29,6 +29,8 @@ import "./system.css";
 const Hologram = lazy(() => import("./Hologram.tsx"));
 import {
   CHOICE_QUESTIONS,
+  QUICK_CHOICE_QUESTIONS,
+  QUESTIONNAIRE_VERSION,
   WRITTEN_QUESTIONS,
   INTERVIEW_STAGES,
 } from "./questionnaire.ts";
@@ -66,7 +68,7 @@ export default function SystemConsole({
     [editingInterview, setEditingInterview] = useState(false),
     [challengeProof, setChallengeProof] = useState("");
   const [answers, setAnswers] = useState<InterviewAnswers>({
-    questionnaireVersion: 2,
+    questionnaireVersion: QUESTIONNAIRE_VERSION,
     choices: {},
     written: {},
     scales: {},
@@ -94,6 +96,8 @@ export default function SystemConsole({
         !result.profile.assessment
       ) {
         const saved = result.profile.answers;
+        const legacy = saved.questionnaireVersion === 2;
+        const choices = legacy ? CHOICE_QUESTIONS : QUICK_CHOICE_QUESTIONS;
         let next =
           saved.background.trim().length >= 2 &&
           saved.direction.trim().length >= 2
@@ -102,12 +106,13 @@ export default function SystemConsole({
         while (
           next > 0 &&
           next < 3 &&
-          CHOICE_QUESTIONS.filter((q) => q.stage === next).every(
-            (q) => saved.choices?.[q.id] !== undefined,
-          ) &&
-          WRITTEN_QUESTIONS.filter((q) => q.stage === next).every(
-            (q) => (saved.written?.[q.id]?.trim().length ?? 0) >= 20,
-          )
+          choices
+            .filter((q) => q.stage === next)
+            .every((q) => saved.choices?.[q.id] !== undefined) &&
+          (!legacy ||
+            WRITTEN_QUESTIONS.filter((q) => q.stage === next).every(
+              (q) => (saved.written?.[q.id]?.trim().length ?? 0) >= 20,
+            ))
         )
           next++;
         setStep(next);
@@ -116,7 +121,10 @@ export default function SystemConsole({
       if (result.profile.answers)
         setAnswers({
           ...result.profile.answers,
-          questionnaireVersion: 2,
+          questionnaireVersion:
+            result.profile.answers.questionnaireVersion === 2
+              ? 2
+              : QUESTIONNAIRE_VERSION,
           choices: result.profile.answers.choices ?? {},
           written: result.profile.answers.written ?? {},
         });
@@ -158,7 +166,7 @@ export default function SystemConsole({
           ? "/system/interview/reassess"
           : "/system/interview",
         answers,
-        "正在综合情境选择与经历生成能力画像",
+        "正在根据问答生成能力画像",
       )
     )
       setEditingInterview(false);
@@ -189,6 +197,10 @@ export default function SystemConsole({
     await call("/system/awaken", {}, "天赋觉醒中");
   };
   const profile = state?.profile;
+  const legacyInterview = answers.questionnaireVersion === 2;
+  const interviewChoices = legacyInterview
+    ? CHOICE_QUESTIONS
+    : QUICK_CHOICE_QUESTIONS;
   const a = editingInterview ? null : profile?.assessment;
   const grade = profile?.talent ? talentGrade(profile.talent) : null;
   const growth = profile?.talentGrowth;
@@ -399,7 +411,9 @@ export default function SystemConsole({
               <div className="interview-intro">
                 {step === 0
                   ? "系统需要了解你的方向、时间与现实情况。已有账号和记录会保留。"
-                  : "33 道情境选择＋11 道经历问答。请按真实经历作答；缺少经验可以如实说明。每阶段保存，可稍后继续。"}
+                  : legacyInterview
+                    ? "继续原版草稿：33 道选择题与 11 道经历问答。每阶段保存，可稍后继续。"
+                    : "共 22 道选择题。没有经验或不确定时可如实选择，每阶段保存。"}
               </div>
               <form onSubmit={submitInterview}>
                 {step === 0 ? (
@@ -501,69 +515,80 @@ export default function SystemConsole({
                     ).map((attr) => (
                       <fieldset className="question-domain" key={attr.key}>
                         <legend>{attr.name}</legend>
-                        {CHOICE_QUESTIONS.filter(
-                          (q) => q.attribute === attr.key,
-                        ).map((q, index) => (
-                          <label key={q.id}>
+                        {interviewChoices
+                          .filter((q) => q.attribute === attr.key)
+                          .map((q, index) => (
+                            <label key={q.id}>
+                              <span>
+                                {index + 1}. {q.prompt}
+                              </span>
+                              <select
+                                aria-label={q.id}
+                                required
+                                value={answers.choices?.[q.id] ?? ""}
+                                onChange={(e) =>
+                                  setAnswers({
+                                    ...answers,
+                                    choices: {
+                                      ...answers.choices,
+                                      [q.id]: Number(e.target.value),
+                                    },
+                                    scales: legacyInterview
+                                      ? {
+                                          ...answers.scales,
+                                          [attr.key]: Number(e.target.value),
+                                        }
+                                      : answers.scales,
+                                  })
+                                }
+                              >
+                                <option value="" disabled>
+                                  选择最接近实际情况的选项
+                                </option>
+                                {q.options.map((option, i) => (
+                                  <option key={i} value={i}>
+                                    {option}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          ))}
+                        {(legacyInterview || editingInterview) && (
+                          <label>
                             <span>
-                              {index + 1}. {q.prompt}
+                              {legacyInterview ? "经历问答" : "可选补充经历"} ·{" "}
+                              {attr.name}
                             </span>
-                            <select
-                              aria-label={q.id}
-                              required
-                              value={answers.choices?.[q.id] ?? ""}
+                            <small>
+                              {
+                                WRITTEN_QUESTIONS.find((q) => q.id === attr.key)
+                                  ?.prompt
+                              }
+                            </small>
+                            <textarea
+                              aria-label={`${attr.key}_evidence`}
+                              rows={4}
+                              required={legacyInterview}
+                              minLength={legacyInterview ? 20 : undefined}
+                              maxLength={1500}
+                              placeholder={
+                                legacyInterview
+                                  ? "写清背景、行动和结果，至少 20 字。"
+                                  : "可以补充具体行动或成果。"
+                              }
+                              value={answers.written?.[attr.key] ?? ""}
                               onChange={(e) =>
                                 setAnswers({
                                   ...answers,
-                                  choices: {
-                                    ...answers.choices,
-                                    [q.id]: Number(e.target.value),
-                                  },
-                                  scales: {
-                                    ...answers.scales,
-                                    [attr.key]: Number(e.target.value),
+                                  written: {
+                                    ...answers.written,
+                                    [attr.key]: e.target.value,
                                   },
                                 })
                               }
-                            >
-                              <option value="" disabled>
-                                选择最接近实际情况的选项
-                              </option>
-                              {q.options.map((option, i) => (
-                                <option key={i} value={i}>
-                                  {option}
-                                </option>
-                              ))}
-                            </select>
+                            />
                           </label>
-                        ))}
-                        <label>
-                          <span>经历问答 · {attr.name}</span>
-                          <small>
-                            {
-                              WRITTEN_QUESTIONS.find((q) => q.id === attr.key)
-                                ?.prompt
-                            }
-                          </small>
-                          <textarea
-                            aria-label={`${attr.key}_evidence`}
-                            rows={4}
-                            required
-                            minLength={20}
-                            maxLength={1500}
-                            placeholder="写清背景、你的行动、结果与不足。至少 20 字；没有经验也可以说明尝试和困难。"
-                            value={answers.written?.[attr.key] ?? ""}
-                            onChange={(e) =>
-                              setAnswers({
-                                ...answers,
-                                written: {
-                                  ...answers.written,
-                                  [attr.key]: e.target.value,
-                                },
-                              })
-                            }
-                          />
-                        </label>
+                        )}
                       </fieldset>
                     ))}
                   </div>

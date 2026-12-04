@@ -323,6 +323,28 @@ CREATE INDEX idx_expense_records_user_date ON expense_records(user_id,local_date
         `CREATE TABLE user_profiles(user_id TEXT PRIMARY KEY REFERENCES users(id),bio TEXT NOT NULL DEFAULT '',avatar TEXT,revision INTEGER NOT NULL CHECK(revision>0));`,
       ),
   },
+  {
+    version: 28,
+    name: "host life chapters and settlement snapshots",
+    up: (db) =>
+      db.exec(`
+CREATE TABLE life_chapters(
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  goal_id TEXT NOT NULL REFERENCES goals(id),
+  request_key TEXT NOT NULL,
+  position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 4),
+  task TEXT NOT NULL,
+  title TEXT NOT NULL,
+  completion_id TEXT UNIQUE REFERENCES completions(id),
+  completion_revision INTEGER,
+  report_json TEXT,
+  UNIQUE(user_id,request_key,position),
+  UNIQUE(goal_id,position)
+);
+CREATE INDEX idx_life_chapters_user ON life_chapters(user_id,goal_id);
+`),
+  },
 ];
 function validateRegistry(registry: readonly Migration[]) {
   if (

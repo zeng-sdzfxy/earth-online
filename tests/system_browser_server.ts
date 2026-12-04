@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import express from "express";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { createStore } from "../server/store.ts";
 import { createApp } from "../server/app.ts";
 import { ATTRIBUTES } from "../src/shared.ts";
@@ -42,33 +43,39 @@ const provider: AIProvider = {
             steps: ["掌握基础", "完成小练习", "交付项目"],
           },
         }
-      : instruction.includes("长期路线调整")
+      : instruction.includes("评估本人已完成行动")
         ? {
-            route: {
-              title: "调整后的项目路线",
-              description: "根据近期行动调整，等待宿主确认",
-              horizon: "两个月",
-              steps: ["巩固基础", "完成新项目"],
-            },
+            difficulty: "normal",
+            reason: "隔离测试奖励依据",
+            duplicateTaskId: null,
           }
-        : {
-            tasks: [
-              {
-                title: `学习基础概念 ${++sequence}`,
-                attribute: "professional",
-                difficulty: "normal",
-                minutes: 10,
-                rationale: "匹配已确认主线",
+        : instruction.includes("长期路线调整")
+          ? {
+              route: {
+                title: "调整后的项目路线",
+                description: "根据近期行动调整，等待宿主确认",
+                horizon: "两个月",
+                steps: ["巩固基础", "完成新项目"],
               },
-              {
-                title: `完成一个小练习 ${sequence}`,
-                attribute: "execution",
-                difficulty: "easy",
-                minutes: 10,
-                rationale: "培养稳定行动",
-              },
-            ],
-          },
+            }
+          : {
+              tasks: [
+                {
+                  title: `学习基础概念 ${++sequence}`,
+                  attribute: "professional",
+                  difficulty: "normal",
+                  minutes: 10,
+                  rationale: "匹配已确认主线",
+                },
+                {
+                  title: `完成一个小练习 ${sequence}`,
+                  attribute: "execution",
+                  difficulty: "easy",
+                  minutes: 10,
+                  rationale: "培养稳定行动",
+                },
+              ],
+            },
   chat: async () => "宿主，系统已收到你的情况。任务调整需要你的明确请求。",
 };
 const roll = Number(process.env.TEST_TALENT_ROLL ?? 99.5);
@@ -87,16 +94,23 @@ app.use(
   }),
 );
 const http = createServer(app);
-const { createServer: createVite } = await import("vite");
-const vite = await createVite({
-  // Each isolated server owns its prebundle cache, including parallel test runs.
-  cacheDir: `node_modules/.vite-system-${randomUUID()}`,
-  server: { middlewareMode: true, hmr: { server: http } },
-  appType: "spa",
-});
-app.use(vite.middlewares);
-http.listen(3101, "127.0.0.1", () =>
+const staticDirectory = process.env.SYSTEM_ACCEPTANCE_BUILD;
+if (staticDirectory) {
+  app.use(express.static(resolve(staticDirectory)));
+} else {
+  const { createServer: createVite } = await import("vite");
+  const vite = await createVite({
+    // Each isolated server owns its prebundle cache, including parallel test runs.
+    cacheDir: `node_modules/.vite-system-${randomUUID()}`,
+    server: { middlewareMode: true, hmr: { server: http } },
+    appType: "spa",
+  });
+  app.use(vite.middlewares);
+}
+const acceptancePort =
+  process.env.SYSTEM_ACCEPTANCE_PORT === "3188" ? 3188 : 3101;
+http.listen(acceptancePort, "127.0.0.1", () =>
   console.log(
-    "Isolated system acceptance: http://127.0.0.1:3101 (test transport, no real API Key)",
+    `Isolated system acceptance: http://127.0.0.1:${acceptancePort} (test transport, no real API Key)`,
   ),
 );

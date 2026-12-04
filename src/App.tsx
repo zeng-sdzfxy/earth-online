@@ -1,4 +1,5 @@
 import ProfilePage from "./profile/ProfilePage.tsx";
+import LifeChapters from "./system/LifeChapters.tsx";
 import { ProfileSession, ProfileAvatar } from "./profile/session.tsx";
 import { ProfileMenu } from "./profile/ProfileMenu.tsx";
 import "./profile/workspace.css";
@@ -119,6 +120,7 @@ export default function App() {
   } = useWorkspace();
   const [page, setPage] = useState<Page>(validPage(location.hash.slice(1)));
   const [profileEdit, setProfileEdit] = useState(0);
+  const [chapterAction, setChapterAction] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [taskView, setTaskView] = useState<"week" | "personal" | "action">(
     "week",
@@ -134,7 +136,8 @@ export default function App() {
     window.addEventListener("hashchange", handler);
     return () => window.removeEventListener("hashchange", handler);
   }, []);
-  function navigate(next: Page) {
+  function navigate(next: Page, actionDraft = "") {
+    setChapterAction(actionDraft);
     setPage(next);
     location.hash = next;
     setMobileOpen(false);
@@ -550,6 +553,7 @@ export default function App() {
                       data={data}
                       onChanged={refresh}
                       view={taskView === "action" ? "action" : "week"}
+                      initialTitle={chapterAction}
                     />
                   )}
                   <details
@@ -575,6 +579,16 @@ export default function App() {
                   )}
                 </div>
               </>
+            )}
+            {page === "goals" && (
+              <LifeChapters
+                host={data.user.nickname}
+                refresh={refresh}
+                onRegister={(task) => {
+                  setTaskView("action");
+                  navigate("tasks", task);
+                }}
+              />
             )}
             {(page === "dashboard" ||
               page === "system" ||

@@ -1,4 +1,4 @@
-export const QUESTIONNAIRE_VERSION = 2;
+export const QUESTIONNAIRE_VERSION = 3;
 export const INTERVIEW_STAGES = [
   "宿主背景",
   "认知与表达",
@@ -220,3 +220,92 @@ export const WRITTEN_QUESTIONS = domains.map(([id, name, stage, , prompt]) => ({
   stage,
   prompt,
 }));
+
+const quickScenarios = {
+  learning: SCENARIOS.learning_3,
+  math: SCENARIOS.math_1,
+  language: SCENARIOS.language_1,
+  professional: {
+    prompt: "你负责的一项成果没有达到验收标准。你会先怎么做？",
+    options: [
+      "先按同样的方法重做",
+      "对照标准定位偏差并验证一个修正",
+      "只修改成果的展示方式",
+      "等别人指出每处错误",
+      "我暂时不确定",
+    ],
+  },
+  execution: {
+    prompt: "当天计划被打断，只剩半小时。你会怎样处理最重要的任务？",
+    options: [
+      "放弃今天的安排",
+      "同时做剩下的几件事",
+      "确定半小时内能交付的一步并开始",
+      "用完时间重新写完整计划",
+      "我暂时不确定",
+    ],
+  },
+  decision: SCENARIOS.decision_2,
+  fitness: {
+    prompt: "今天日常活动后异常疲惫，原计划还有运动。你会怎么做？",
+    options: [
+      "按计划加量",
+      "先休息，按身体反馈调整活动",
+      "下次一次补足两次训练的量",
+      "照搬别人的训练量",
+      "我暂时不确定",
+    ],
+  },
+  social: {
+    prompt: "同组成员对分工有不同理解，已经影响进度。下一步怎么做？",
+    options: [
+      "直接把工作转给对方",
+      "各自完成自己理解的任务",
+      "核对双方的理解，再确认分工和交付时间",
+      "继续等待问题自行解决",
+      "我暂时不确定",
+    ],
+  },
+  emotional: {
+    prompt: "收到批评后你很激动，手头还有一条重要消息待回复。下一步怎么做？",
+    options: [
+      "立即回复表达不满",
+      "先暂停，等情绪稳定后整理事实再回复",
+      "只关注如何赢得争论",
+      "同时发消息给更多人评理",
+      "我暂时不确定",
+    ],
+  },
+  finance: SCENARIOS.finance_3,
+  mindset: {
+    prompt: "连续几次尝试都未达目标。时间有限，你会怎么调整？",
+    options: [
+      "把同一种方法重复更多次",
+      "只等外部情况改善",
+      "复盘可改变的一处因素并试一个小调整",
+      "同时更换所有做法，无法比较也继续",
+      "我暂时不确定",
+    ],
+  },
+};
+
+const frequencyOptions = ["从未", "很少", "有时", "通常", "没有机会或暂不确定"];
+
+export const QUICK_CHOICE_QUESTIONS = domains.flatMap(
+  ([attribute, name, stage, questions]) => {
+    const base = { attribute, name, stage };
+    const habit =
+      attribute === "math" || attribute === "language"
+        ? questions[1]
+        : questions[0];
+    return [
+      {
+        ...base,
+        id: `${attribute}_habit`,
+        prompt: `回想近期，以下情况出现时你通常做得怎样？${habit}`,
+        options: frequencyOptions,
+      },
+      { ...base, id: `${attribute}_scenario`, ...quickScenarios[attribute] },
+    ];
+  },
+);

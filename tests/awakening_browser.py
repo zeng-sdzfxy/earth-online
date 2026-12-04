@@ -31,24 +31,23 @@ with sync_playwright() as p:
  page.get_by_label("兴趣与愿意探索的领域").fill("编程、语言与数据")
  page.get_by_role("button",name="保存并继续问答",exact=True).click()
  page.wait_for_load_state("networkidle")
- page.get_by_label("math_1",exact=True).select_option("1")
- assert "比原价低 4%" in page.get_by_label("math_1",exact=True).inner_text()
+ page.get_by_label("math_scenario",exact=True).select_option("1")
+ assert "比原价低 4%" in page.get_by_label("math_scenario",exact=True).inner_text()
  page.screenshot(path=str(out/"mixed-questionnaire.png"),full_page=True)
  stage_keys=[["learning","math","language"],["professional","execution","decision"],["fitness","social","emotional","finance","mindset"]]
  for stage,keys in enumerate(stage_keys):
   for key in keys:
-   for i in range(1,4):page.get_by_label(f"{key}_{i}",exact=True).select_option("2")
-   page.get_by_label(f"{key}_evidence",exact=True).fill("我最近完成了一次具体练习，先拆分步骤，再保存作品并核对结果，遇到困难后记录原因与改进。")
+   for kind in ("habit","scenario"):page.get_by_label(f"{key}_{kind}",exact=True).select_option("2")
   if stage<2:
    page.get_by_role("button",name="保存并继续问答",exact=True).click()
-   expect(page.get_by_label(stage_keys[stage+1][0]+"_1",exact=True)).to_be_visible()
+   expect(page.get_by_label(stage_keys[stage+1][0]+"_habit",exact=True)).to_be_visible()
    if stage==0:
     page.reload();page.wait_for_load_state("networkidle")
-    expect(page.get_by_label("professional_1",exact=True)).to_be_visible()
+    expect(page.get_by_label("professional_habit",exact=True)).to_be_visible()
   else:page.get_by_role("button",name="提交问答，开始系统分析",exact=True).click()
  expect(page.get_by_role("heading",name="进入天赋觉醒阶段")).to_be_visible()
  saved=context.request.get(BASE+"/api/system/state").json()["profile"]
- assert len(saved["answers"]["choices"])==33 and len(saved["answers"]["written"])==11
+ assert len(saved["answers"]["choices"])==22 and not saved["answers"]["written"]
  page.screenshot(path=str(out/"natural-hologram.png"),full_page=True)
  page.route("**/api/system/awaken",lambda route:route.fulfill(status=503,content_type="application/json",body=json.dumps({"error":"隔离故障：请重试"})))
  page.get_by_role("button",name="开启天赋觉醒",exact=True).click()

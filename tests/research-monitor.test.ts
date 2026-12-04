@@ -350,7 +350,7 @@ test("v13 migration, settings and complete history survive restart and encrypted
   db.close();
   const old = createStore(path);
   try {
-    assert.equal(old.readiness().schemaVersion, 27);
+    assert.equal(old.readiness().schemaVersion, 28);
     assert.equal(old.getUser("old").nickname, "Old");
   } finally {
     old.close();

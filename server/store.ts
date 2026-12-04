@@ -31,6 +31,7 @@ import { inspectMigrationState, migrateDatabase } from "./db/migrations.ts";
 import { dateInZone } from "./domain/rules.ts";
 import { createFeedback } from "./feedback/service.ts";
 import { createGoals } from "./goals/service.ts";
+import { createLifeChapters } from "./goals/life-chapters.ts";
 import { createIdentity } from "./identity/service.ts";
 import { createLedger } from "./ledger/service.ts";
 import { createMemories } from "./memory/service.ts";
@@ -179,6 +180,13 @@ export function createStore(
     profile: system.profile,
     approve: system.approve,
   });
+  const lifeChapters = createLifeChapters(db, {
+    requireUser: getUser,
+    clock,
+    transaction,
+    createGoal: goals.create,
+    finishGoal: goals.finish,
+  });
   const issueQuests = createQuestPublisher(db, {
     clock,
     today,
@@ -325,6 +333,7 @@ export function createStore(
       return resetHost(db, userId);
     },
     createGoal: goals.create,
+    lifeChapters,
     finishGoal: goals.finish,
     createTask: tasks.createTask,
     archiveTask: tasks.archiveTask,

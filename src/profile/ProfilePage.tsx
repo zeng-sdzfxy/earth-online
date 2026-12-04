@@ -4,7 +4,8 @@ import { ProfileAvatar, useProfile } from "./session.tsx";
 import type { PersonalProfile } from "./contracts.ts";
 import type { Dashboard } from "../shared.ts";
 import { portraitFileError } from "../ui/portrait-file.ts";
-import type { SystemState } from "../system/contracts.ts";
+import type { SystemProfile, SystemState } from "../system/contracts.ts";
+import AbilityCodex from "../system/AbilityCodex.tsx";
 export default function ProfilePage({
   data,
   onChanged,
@@ -21,17 +22,18 @@ export default function ProfilePage({
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
   const initialized = useRef(false);
-  const [talent, setTalent] = useState<{
-    name: string;
-    description: string;
-  } | null>(null);
+  const [system, setSystem] = useState<SystemProfile | null>(null);
+  const [assessmentError, setAssessmentError] = useState(false);
+  const talent = system?.talent;
   useEffect(() => {
     let active = true;
     void api<SystemState>("/system/state")
       .then((s) => {
-        if (active) setTalent(s.profile.talent);
+        if (active) setSystem(s.profile);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setAssessmentError(true);
+      });
     return () => {
       active = false;
     };
@@ -293,21 +295,31 @@ export default function ProfilePage({
           </section>
           <section className="panel profile-overview">
             <div className="panel-heading">
-              <h2>成长档案</h2>
+              <h2>个人能力</h2>
               <a href="#growth">查看完整能力与历史 →</a>
             </div>
+            {assessmentError && (
+              <p role="alert">暂时无法读取初始评估，请刷新重试。</p>
+            )}
             <div className="profile-ability-list">
               {data.attributes
                 .filter((a) => a.key !== "language" && a.key !== "mindset")
                 .map((a) => (
                   <a href="#growth" key={a.key}>
                     <span>{a.name}</span>
-                    <strong>{a.score ?? "未评估"}</strong>
+                    <strong>
+                      <small>当前</small> {a.score ?? "—"}
+                    </strong>
+                    <small>
+                      初始{" "}
+                      {system?.initialAbilities?.[a.key]?.score ?? "待评估"}
+                    </small>
                     <small>练习 {a.practice} EXP</small>
                   </a>
                 ))}
             </div>
           </section>
+          <AbilityCodex />
           <section className="panel profile-overview">
             <div className="panel-heading">
               <h2>称号与成就</h2>

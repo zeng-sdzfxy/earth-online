@@ -235,7 +235,7 @@ test("v10 migration, restart, export and encrypted restore preserve old data, or
     for (const [name, rows] of Object.entries(original))
       assert.deepEqual(check.prepare(`SELECT * FROM ${name}`).all(), rows);
     check.close();
-    assert.equal(upgraded.readiness().schemaVersion, 27);
+    assert.equal(upgraded.readiness().schemaVersion, 28);
   } finally {
     upgraded.close();
   }

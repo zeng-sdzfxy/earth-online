@@ -18,7 +18,11 @@ test("v26 to v27 only appends personal profile and preserves all previous rows",
       .all()
       .map((x) => String(x.name));
     const before = names.map((n) => db.prepare(`SELECT * FROM ${n}`).all());
-    assert.deepEqual(runMigrations(db), { from: 26, to: 27, applied: [27] });
+    assert.deepEqual(runMigrations(db, migrations.slice(0, 27)), {
+      from: 26,
+      to: 27,
+      applied: [27],
+    });
     names.forEach((n, i) =>
       assert.deepEqual(
         n === "schema_versions"

@@ -5,6 +5,7 @@ import { SystemService, interviewSchema } from "../server/system/service.ts";
 import { ATTRIBUTES } from "../src/shared.ts";
 import {
   CHOICE_QUESTIONS,
+  QUICK_CHOICE_QUESTIONS,
   WRITTEN_QUESTIONS,
 } from "../src/system/questionnaire.ts";
 import { gradeFromRoll } from "../src/system/talent.ts";
@@ -104,6 +105,39 @@ test("v2 interview requires 33 scenario choices and eleven detailed answers; dra
     }).success,
     false,
   );
+});
+test("v3 starts with two choices per ability and accepts optional follow-up evidence", () => {
+  assert.equal(QUICK_CHOICE_QUESTIONS.length, 22);
+  const choices = Object.fromEntries(
+    QUICK_CHOICE_QUESTIONS.map((q) => [q.id, 4]),
+  );
+  for (const { key } of ATTRIBUTES)
+    assert.equal(
+      QUICK_CHOICE_QUESTIONS.filter((q) => q.attribute === key).length,
+      2,
+    );
+  const quick = {
+    ...answers,
+    questionnaireVersion: 3,
+    choices,
+    written: undefined,
+  };
+  assert.ok(interviewSchema.safeParse(quick).success);
+  assert.ok(
+    interviewSchema.safeParse({
+      ...quick,
+      written: { learning: "做了一次练习" },
+    }).success,
+  );
+  assert.ok(
+    !interviewSchema.safeParse({ ...quick, written: { unknown: "跨维度内容" } })
+      .success,
+  );
+  assert.ok(
+    !interviewSchema.safeParse({ ...quick, choices: answers.choices }).success,
+  );
+  delete choices[QUICK_CHOICE_QUESTIONS[0].id];
+  assert.ok(!interviewSchema.safeParse(quick).success);
 });
 test("grade probabilities have exact 50/25/14/7/3/1 weights and higher grades are rarer", () => {
   const counts: Record<string, number> = {};

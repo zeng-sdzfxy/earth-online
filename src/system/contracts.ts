@@ -77,6 +77,7 @@ export interface SystemProfile {
   routeProposalId: string;
   answers: InterviewAnswers | null;
   assessment: InitialAssessment | null;
+  initialAbilities?: InitialAssessment["attributes"] | null;
   talent: Awakening | null;
   routeStatus: string;
   goalId: string | null;

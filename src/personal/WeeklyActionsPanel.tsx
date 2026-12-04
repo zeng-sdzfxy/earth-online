@@ -58,9 +58,11 @@ export function WeeklyActionsPanel({
   data,
   onChanged,
   view = "all",
+  initialTitle = "",
 }: {
   data: Dashboard;
   view?: "all" | "week" | "action";
+  initialTitle?: string;
   onChanged: () => Promise<void>;
 }) {
   const [s, setS] = useState<State | null>(null),
@@ -69,7 +71,7 @@ export function WeeklyActionsPanel({
     [busy, setBusy] = useState(false),
     [minutes, setMinutes] = useState(120),
     [enabled, setEnabled] = useState(false),
-    [title, setTitle] = useState(""),
+    [title, setTitle] = useState(initialTitle),
     [day, setDay] = useState(data.today),
     [duration, setDuration] = useState(30),
     [result, setResult] = useState(""),

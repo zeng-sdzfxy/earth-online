@@ -1,4 +1,4 @@
-.modal.trial:has(.trial-visual) {
+:is(.modal, .formal-trial).trial:has(.trial-visual) {
   --trial-amber: #edbc76;
   width: min(calc(100% - 24px), 1060px);
   background: #08111b;

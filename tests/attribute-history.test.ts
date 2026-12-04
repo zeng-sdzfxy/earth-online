@@ -64,7 +64,7 @@ test("history retains zero, missing dimensions, legacy fractions and unknown sou
       0,
     );
     assert.deepEqual(f.store.exportData(f.user.id).tables, before);
-    assert.equal(f.store.readiness().schemaVersion, 27);
+    assert.equal(f.store.readiness().schemaVersion, 28);
   } finally {
     f.close();
   }
