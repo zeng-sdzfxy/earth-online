@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   activeChapter,
   availablePreviewTasks,
+  createCustomPreviewState,
   createPreviewState,
   PREVIEW_CHAPTERS,
   PREVIEW_CLUE,
@@ -380,4 +381,163 @@ test("fieldwork follows its own route, tasks, and exact saved report artwork", (
   );
   assert.equal(createPreviewState().chapterIndex, 0);
   assert.equal(activeChapter(createPreviewState())?.id, first.id);
+});
+
+test("custom line uses the supplied actions and freezes artwork inputs at settlement", () => {
+  const goal = "完成社区阅读分享";
+  const actions = ["整理三条核心观点", "做一次十分钟排练", "记录一条听众反馈"];
+  const initial = createCustomPreviewState(
+    ` ${goal} `,
+    actions.map((action) => ` ${action} `),
+  );
+  assert.equal(initial.lineId, "custom");
+  assert.deepEqual(initial.custom, { goal, actions });
+  assert.deepEqual(
+    previewChapters(initial).map(({ title }) => title),
+    actions,
+  );
+  const [first, second, third] = previewChapters(initial);
+
+  const [firstTask] = availablePreviewTasks(initial);
+  assert.equal(firstTask.title, actions[0]);
+  assert.equal(
+    previewProgress(initial, { type: "chapter", id: third.id, at: firstDay }),
+    initial,
+  );
+  const completed = complete(initial, firstTask.id);
+  const firstClear = previewProgress(completed, {
+    type: "chapter",
+    id: first.id,
+    at: firstDay,
+  });
+  const report = firstClear.reports[0];
+  assert.equal(report.nextTitle, second.title);
+  assert.equal(report.entries[0].title, actions[0]);
+  assert.ok(report.artKey?.startsWith("custom:v1:"));
+  assert.deepEqual(
+    JSON.parse(decodeURIComponent(report.artKey!.slice("custom:v1:".length))),
+    {
+      goal,
+      task: actions[0],
+      completed: [actions[0]],
+    },
+  );
+
+  const undone = previewProgress(firstClear, {
+    type: "task",
+    id: firstTask.id,
+    completed: false,
+    at: secondDay,
+  });
+  assert.equal(reportChanged(undone, report), true);
+  assert.equal(undone.reports[0].artKey, report.artKey);
+  const resumed = restorePreviewState(JSON.parse(JSON.stringify(undone)));
+  assert.equal(activeChapter(resumed)?.id, second.id);
+  assert.deepEqual(resumed, undone);
+  const secondTask = availablePreviewTasks(resumed).find(
+    (item) => item.chapterId === second.id,
+  )!;
+  const secondClear = previewProgress(complete(resumed, secondTask.id), {
+    type: "chapter",
+    id: second.id,
+    at: secondDay,
+  });
+  const thirdTask = availablePreviewTasks(secondClear).find(
+    (item) => item.chapterId === third.id,
+  )!;
+  const finished = previewProgress(complete(secondClear, thirdTask.id), {
+    type: "chapter",
+    id: third.id,
+    at: secondDay,
+  });
+  const story = finished.reports.find((item) => item.id === "story:custom")!;
+  assert.match(story.title, /完成社区阅读分享/);
+  assert.deepEqual(
+    JSON.parse(decodeURIComponent(story.artKey!.slice("custom:v1:".length))),
+    {
+      goal,
+      task: actions[2],
+      completed: actions.slice(1),
+    },
+  );
+  assert.deepEqual(
+    restorePreviewState(JSON.parse(JSON.stringify(finished))),
+    finished,
+  );
+});
+
+test("custom line bounds and rejects empty or duplicate user-authored actions", () => {
+  assert.throws(() => createCustomPreviewState(" ", ["一", "二"]), RangeError);
+  assert.throws(() => createCustomPreviewState("目标", ["一"]), RangeError);
+  assert.throws(
+    () => createCustomPreviewState("目标", ["一", " "]),
+    RangeError,
+  );
+  assert.throws(
+    () => createCustomPreviewState("目标", ["一", " 一 "]),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      createCustomPreviewState("目标", ["一", "二", "三", "四", "五", "六"]),
+    RangeError,
+  );
+  const state = createCustomPreviewState("目标", [
+    "一",
+    "二",
+    "三",
+    "四",
+    "五",
+  ]);
+  assert.equal(previewChapters(state).length, 5);
+  assert.equal(
+    restorePreviewState({
+      ...state,
+      custom: { goal: "目标", actions: [null, "一"] },
+    }).lineId,
+    "default",
+  );
+});
+
+test("custom titles preserve context, distinguish collisions and retain original tasks", () => {
+  const actions = [
+    "梳理文献",
+    "绘制数据图",
+    "完成耐力跑",
+    "复盘配速",
+    "文献梳理",
+  ];
+  const state = createCustomPreviewState("研究和训练", actions);
+  const chapters = previewChapters(state);
+  assert.deepEqual(
+    chapters.map(({ title }) => title),
+    ["文献梳理", "数据成图", "耐力跑", "配速复盘", "文献梳理 · 第 5 章"],
+  );
+  const first = availablePreviewTasks(state)[0];
+  assert.equal(first.title, actions[0]);
+  const cleared = previewProgress(complete(state, first.id), {
+    type: "chapter",
+    id: chapters[0].id,
+    at: firstDay,
+  });
+  const report = cleared.reports[0];
+  assert.equal(report.title, "文献梳理");
+  assert.equal(report.nextTitle, "数据成图");
+  assert.equal(
+    JSON.parse(decodeURIComponent(report.artKey!.slice("custom:v1:".length)))
+      .task,
+    "梳理文献",
+  );
+  assert.equal(
+    JSON.parse(
+      decodeURIComponent(chapters[1].artKey.slice("custom:v1:".length)),
+    ).task,
+    "绘制数据图",
+  );
+  assert.equal(
+    availablePreviewTasks(cleared).find(
+      ({ chapterId }) => chapterId === chapters[1].id,
+    )?.title,
+    "绘制数据图",
+  );
 });

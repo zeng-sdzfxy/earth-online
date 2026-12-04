@@ -39,6 +39,7 @@ import {
   activeChapter,
   availablePreviewTasks,
   createPreviewState,
+  createCustomPreviewState,
   previewChapters,
   previewClue,
   previewProgress,
@@ -111,7 +112,18 @@ const nav = [
 ] as const;
 type Page = (typeof nav)[number]["key"] | ToolPage;
 type Modal =
-  "awaken" | "trial" | "report" | "clue" | "visual" | "system" | null;
+  | "awaken"
+  | "trial"
+  | "report"
+  | "clue"
+  | "visual"
+  | "system"
+  | "create-host"
+  | null;
+
+type DemoHost = { id: string; name: string; goal: string; actions: string[] };
+const hostKey = runKey + "-hosts";
+const hostStorage = (id: string) => runKey + "-" + id;
 
 const exampleReport: PreviewReport = {
   id: "visual-only",
@@ -163,17 +175,23 @@ const gradeColor: Record<TalentGrade, string> = {
   S: "#ffe3a4",
 };
 
-function loadState(key: string, line: PreviewLineId): PreviewState {
+function loadState(
+  key: string,
+  line: PreviewLineId,
+  host?: DemoHost,
+): PreviewState {
   try {
     const saved = localStorage.getItem(key);
     if (saved) {
       const restored = restorePreviewState(JSON.parse(saved));
       if (restored.lineId === line) return restored;
     }
-    return createPreviewState(line);
   } catch {
-    return createPreviewState(line);
+    /* Recover from an unreadable preview snapshot. */
   }
+  return host
+    ? createCustomPreviewState(host.goal, host.actions)
+    : createPreviewState(line === "fieldwork" ? "fieldwork" : "default");
 }
 
 function currentPage(): Page {
@@ -272,16 +290,22 @@ function Time({ label, value }: { label: string; value: ReactNode }) {
 
 function App({
   line,
+  host,
+  hosts,
   onLineChange,
+  onCreateHost,
 }: {
   line: PreviewLineId;
-  onLineChange: (line: PreviewLineId) => void;
+  host?: DemoHost;
+  hosts: DemoHost[];
+  onLineChange: (line: string) => void;
+  onCreateHost: (name: string, goal: string, actions: string[]) => void;
 }) {
-  const saveKey = line === "default" ? runKey : runKey + "-" + line;
+  const saveKey = line === "default" ? runKey : hostStorage(host?.id ?? line);
   const [signedIn, setSignedIn] = useState(
     () => sessionStorage.getItem(runKey) === "1",
   );
-  const [state, setState] = useState(() => loadState(saveKey, line));
+  const [state, setState] = useState(() => loadState(saveKey, line, host));
   const [page, setPage] = useState(currentPage);
   const [chapterShowcase, setChapterShowcase] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
@@ -676,22 +700,30 @@ function App({
                     : "人生主线 / 已通关"}
                 </div>
                 <h1>{chapter?.title ?? "主线已通关"}</h1>
-                <label className="hero-line-selector">
-                  演示主线{" "}
-                  <select
-                    value={line}
-                    onChange={(event) =>
-                      onLineChange(
-                        event.target.value === "fieldwork"
-                          ? "fieldwork"
-                          : "default",
-                      )
-                    }
+                <div className="hero-host-controls">
+                  <label className="hero-line-selector">
+                    演示主线{" "}
+                    <select
+                      value={host?.id ?? line}
+                      onChange={(event) => onLineChange(event.target.value)}
+                    >
+                      <option value="default">城市巡查</option>
+                      <option value="fieldwork">山野调查</option>
+                      {hosts.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name} · {item.goal}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className="text-button"
+                    onClick={() => setModal("create-host")}
                   >
-                    <option value="default">城市巡查</option>
-                    <option value="fieldwork">山野调查</option>
-                  </select>
-                </label>
+                    创建宿主主线 <ArrowRight size={15} />
+                  </button>
+                </div>
+                {host && <p className="host-goal">主线目标 · {host.goal}</p>}
                 <p>
                   {chapter
                     ? chapter.description
@@ -758,7 +790,9 @@ function App({
                 style={
                   {
                     "--dossier-art":
-                      "url(" + reportArtwork(archive[0] ?? visualReport) + ")",
+                      'url("' +
+                      reportArtwork(archive[0] ?? visualReport) +
+                      '")',
                   } as CSSProperties
                 }
               >
@@ -910,6 +944,11 @@ function App({
         )}
       </main>
       {receipt && <RewardReceipt key={receipt.id} receipt={receipt} />}
+      {modal === "create-host" && (
+        <Frame label="创建宿主主线" onClose={close}>
+          <HostForm onCreate={onCreateHost} />
+        </Frame>
+      )}
       {modal === "system" && (
         <Frame
           label="系统面板"
@@ -1253,18 +1292,114 @@ function Task({
   );
 }
 
-function PreviewShell() {
-  const [line, setLine] = useState<PreviewLineId>(() =>
-    localStorage.getItem(lineKey) === "fieldwork" ? "fieldwork" : "default",
+function HostForm({
+  onCreate,
+}: {
+  onCreate: (name: string, goal: string, actions: string[]) => void;
+}) {
+  const [error, setError] = useState("");
+  return (
+    <form
+      className="modal-pad host-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        try {
+          onCreate(
+            String(data.get("name")).trim(),
+            String(data.get("goal")).trim(),
+            String(data.get("actions"))
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean),
+          );
+        } catch {
+          setError(
+            "请填写宿主名称、主线目标，以及 2 至 5 条不重复的章节任务。每行一条。",
+          );
+        }
+      }}
+    >
+      <h2>创建宿主主线</h2>
+      <p>按顺序填写任务。每项任务会生成一章。完成后，海报按本章内容绘制。</p>
+      <label>
+        宿主名称
+        <input name="name" required maxLength={24} />
+      </label>
+      <label>
+        主线目标
+        <input
+          name="goal"
+          required
+          maxLength={80}
+          placeholder="例如，完成毕业论文"
+        />
+      </label>
+      <label>
+        章节任务
+        <textarea
+          name="actions"
+          required
+          rows={5}
+          maxLength={450}
+          placeholder={"梳理论文文献\n画出实验数据图\n完成论文答辩"}
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" className="primary">
+        生成主线 <ArrowRight size={17} />
+      </button>
+    </form>
   );
+}
+
+function PreviewShell() {
+  const [hosts, setHosts] = useState<DemoHost[]>(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(hostKey) ?? "[]");
+      return Array.isArray(stored)
+        ? stored.filter(
+            (item) =>
+              typeof item?.id === "string" &&
+              typeof item.name === "string" &&
+              typeof item.goal === "string" &&
+              Array.isArray(item.actions),
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [selected, setSelected] = useState(
+    () => localStorage.getItem(lineKey) ?? "default",
+  );
+  const host = hosts.find((item) => item.id === selected);
+  const line = host
+    ? "custom"
+    : selected === "fieldwork"
+      ? "fieldwork"
+      : "default";
+  function select(next: string) {
+    localStorage.setItem(lineKey, next);
+    location.hash = "home";
+    setSelected(next);
+  }
   return (
     <App
-      key={line}
+      key={host?.id ?? line}
       line={line}
-      onLineChange={(next) => {
-        localStorage.setItem(lineKey, next);
-        location.hash = "home";
-        setLine(next);
+      host={host}
+      hosts={hosts}
+      onLineChange={select}
+      onCreateHost={(name, goal, actions) => {
+        if (!name) throw new RangeError("Missing host name");
+        const created = createCustomPreviewState(goal, actions);
+        const item = { id: crypto.randomUUID(), name, goal, actions };
+        const next = [...hosts, item];
+        localStorage.setItem(hostStorage(item.id), JSON.stringify(created));
+        localStorage.setItem(hostKey, JSON.stringify(next));
+        setHosts(next);
+        select(item.id);
       }}
     />
   );

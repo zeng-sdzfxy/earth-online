@@ -323,3 +323,35 @@
   border: 1px solid #59969f;
   padding: 4px 6px;
 }
+.hero-host-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 12px;
+  max-width: 100%;
+}
+.hero-host-controls .hero-line-selector select {
+  max-width: min(220px, 50vw);
+}
+.host-form {
+  display: grid;
+  gap: 11px;
+}
+.host-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: #d6eef4;
+}
+.host-form input,
+.host-form textarea {
+  width: 100%;
+  padding: 10px;
+  background: #0c1921;
+  border: 1px solid #4e707d;
+  color: #effcfe;
+  font: inherit;
+}
+.host-form .primary {
+  justify-self: start;
+}

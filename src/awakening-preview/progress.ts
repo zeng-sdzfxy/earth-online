@@ -1,13 +1,20 @@
 import type { TalentGrade } from "../system/talent.ts";
 
 export type PreviewGrade = TalentGrade;
-export type PreviewLineId = "default" | "fieldwork";
+export type PresetPreviewLineId = "default" | "fieldwork";
+export type PreviewLineId = PresetPreviewLineId | "custom";
+
+interface CustomPreviewLine {
+  goal: string;
+  actions: readonly string[];
+}
 
 export interface PreviewChapter {
   id: string;
   title: string;
   description: string;
   artKey: string;
+  sourceTask?: string;
 }
 
 export const PREVIEW_CHAPTERS = [
@@ -165,6 +172,66 @@ const LINES = {
   },
 } as const;
 
+function customArtKey(goal: string, task: string, completed: string[] = []) {
+  return `custom:v1:${encodeURIComponent(JSON.stringify({ goal, task, completed }))}`;
+}
+
+function customChapterHeading(task: string) {
+  const match = /^(梳理|复盘|绘制|完成)\s*(.+)$/.exec(task);
+  if (!match) return task;
+  const [, verb, object] = match;
+  if (verb === "完成") return object;
+  if (verb === "绘制" && object.length > 1 && object.endsWith("图")) {
+    return `${object.slice(0, -1)}成图`;
+  }
+  return `${object}${verb}`;
+}
+
+function previewLine(state: Pick<PreviewState, "lineId" | "custom">) {
+  if (state.lineId !== "custom") return LINES[state.lineId];
+  if (!state.custom) return LINES.default;
+  const { goal, actions } = state.custom;
+  const usedTitles = new Set<string>();
+  const chapters = actions.map((sourceTask, index) => {
+    const heading = customChapterHeading(sourceTask);
+    let title = heading;
+    let suffix = index + 1;
+    while (usedTitles.has(title)) title = `${heading} · 第 ${suffix++} 章`;
+    usedTitles.add(title);
+    return {
+      id: `custom-${index + 1}`,
+      title,
+      description: `主线目标：${goal}`,
+      artKey: customArtKey(goal, sourceTask),
+      sourceTask,
+    };
+  });
+  const tasks: PreviewTask[] = chapters.map((chapter, index) => ({
+    id: `custom-task-${index + 1}`,
+    chapterId: chapter.id,
+    title: chapter.sourceTask,
+    description: chapter.description,
+    minutes: 15,
+    exp: 30,
+    coins: 10,
+    fragments: 0,
+    weekly: false,
+  }));
+  return {
+    chapters,
+    tasks,
+    clue: {
+      ...PREVIEW_CLUE,
+      id: "custom-reflection",
+      chapterId: chapters[0].id,
+      title: "记录一条幕后线索",
+      description: "为你的主线写下一条值得复用的经验。",
+    },
+    reportKey: "custom",
+    storyTitle: `${goal} · 主线通关`,
+  };
+}
+
 interface PreviewTitle {
   id: string;
   name: string;
@@ -283,6 +350,7 @@ export interface PreviewReport {
 
 export interface PreviewState {
   lineId: PreviewLineId;
+  custom?: CustomPreviewLine;
   completions: Record<string, PreviewCompletion>;
   payouts: Record<string, PreviewPayout>;
   reports: PreviewReport[];
@@ -307,7 +375,7 @@ export type PreviewAction =
     };
 
 export function createPreviewState(
-  lineId: PreviewLineId = "default",
+  lineId: PresetPreviewLineId = "default",
 ): PreviewState {
   return {
     lineId,
@@ -322,6 +390,38 @@ export function createPreviewState(
   };
 }
 
+function normalizeCustomLine(
+  goal: unknown,
+  actions: unknown,
+): CustomPreviewLine | null {
+  if (
+    typeof goal !== "string" ||
+    !goal.trim() ||
+    !Array.isArray(actions) ||
+    actions.length < 2 ||
+    actions.length > 5
+  )
+    return null;
+  const trimmed = Array.from(actions, (action: unknown) =>
+    typeof action === "string" ? action.trim() : "",
+  );
+  if (
+    trimmed.some((action) => !action) ||
+    new Set(trimmed).size !== trimmed.length
+  )
+    return null;
+  return { goal: goal.trim(), actions: trimmed };
+}
+
+export function createCustomPreviewState(
+  goal: string,
+  actions: readonly string[],
+): PreviewState {
+  const custom = normalizeCustomLine(goal, actions);
+  if (!custom) throw new RangeError("请填写主线目标和 2 至 5 条不同的任务");
+  return { ...createPreviewState(), lineId: "custom", custom };
+}
+
 type SavedCompletion = Omit<PreviewCompletion, "fragments" | "bonuses"> &
   Partial<Pick<PreviewPayout, "fragments" | "bonuses">>;
 type SavedReport = Omit<
@@ -333,9 +433,15 @@ type SavedReport = Omit<
   };
 type SavedPreview = Omit<
   PreviewState,
-  "lineId" | "completions" | "reports" | "payouts" | "equippedTitleIds"
+  | "lineId"
+  | "custom"
+  | "completions"
+  | "reports"
+  | "payouts"
+  | "equippedTitleIds"
 > & {
   lineId?: unknown;
+  custom?: { goal?: unknown; actions?: unknown };
   completions: Record<string, SavedCompletion>;
   reports: SavedReport[];
   payouts?: Record<string, PreviewPayout>;
@@ -356,8 +462,15 @@ function payoutOf({
 export function restorePreviewState(saved: unknown): PreviewState {
   if (!saved || typeof saved !== "object") return createPreviewState();
   const old = saved as SavedPreview;
-  const lineId = old.lineId === "fieldwork" ? "fieldwork" : "default";
-  const line = LINES[lineId];
+  const custom =
+    old.lineId === "custom"
+      ? normalizeCustomLine(old.custom?.goal, old.custom?.actions)
+      : null;
+  if (old.lineId === "custom" && !custom) return createPreviewState();
+  const initial: PreviewState = custom
+    ? { ...createPreviewState(), lineId: "custom", custom }
+    : createPreviewState(old.lineId === "fieldwork" ? "fieldwork" : "default");
+  const line = previewLine(initial);
   if (
     !Number.isInteger(old.chapterIndex) ||
     old.chapterIndex < 0 ||
@@ -371,7 +484,7 @@ export function restorePreviewState(saved: unknown): PreviewState {
     !Array.isArray(old.reports) ||
     !["pending", "accepted", "rejected"].includes(old.clue)
   )
-    return createPreviewState(lineId);
+    return initial;
   const payouts = { ...old.payouts };
   const completions = Object.fromEntries(
     Object.entries(old.completions).map(([id, value]) => {
@@ -380,14 +493,15 @@ export function restorePreviewState(saved: unknown): PreviewState {
     }),
   );
   const reports = old.reports.map((report) => {
+    const chapter =
+      report.kind === "chapter"
+        ? line.chapters.find((chapter) => report.id === `chapter:${chapter.id}`)
+        : report.kind === "story"
+          ? line.chapters.at(-1)
+          : undefined;
     const artKey =
       report.artKey ??
-      (report.kind === "chapter"
-        ? line.chapters.find((chapter) => report.id === `chapter:${chapter.id}`)
-            ?.artKey
-        : report.kind === "story"
-          ? line.chapters.at(-1)?.artKey
-          : undefined);
+      (chapter && chapterReportArt(initial, chapter, report.entries));
     const entries = report.entries.map((value) => {
       const payout = payoutOf(value);
       payouts[value.taskId] ??= payout;
@@ -409,7 +523,7 @@ export function restorePreviewState(saved: unknown): PreviewState {
       ? [PREVIEW_TITLE.id]
       : [];
   const restored: PreviewState = {
-    lineId,
+    ...initial,
     completions,
     payouts,
     reports,
@@ -435,18 +549,18 @@ export function activeChapter(state: PreviewState) {
 export function previewChapters(
   state: PreviewState,
 ): readonly PreviewChapter[] {
-  return LINES[state.lineId].chapters;
+  return previewLine(state).chapters;
 }
 
 export function previewClue(state: PreviewState): PreviewTask {
-  return LINES[state.lineId].clue;
+  return previewLine(state).clue;
 }
 
 export function availablePreviewTasks(
   state: PreviewState,
 ): readonly PreviewTask[] {
   const current = previewChapters(state).slice(0, state.chapterIndex + 1);
-  const tasks = LINES[state.lineId].tasks.filter((task) =>
+  const tasks = previewLine(state).tasks.filter((task) =>
     current.some(({ id }) => id === task.chapterId),
   );
   return state.clue === "accepted" ? [...tasks, previewClue(state)] : tasks;
@@ -542,6 +656,20 @@ export function reportChanged(state: PreviewState, report: PreviewReport) {
   return report.entries.some(
     (entry) => state.completions[entry.taskId]?.eventId !== entry.eventId,
   );
+}
+
+function chapterReportArt(
+  state: PreviewState,
+  chapter: PreviewChapter,
+  entries: readonly { title: string }[],
+) {
+  return state.custom && chapter.sourceTask
+    ? customArtKey(
+        state.custom.goal,
+        chapter.sourceTask,
+        entries.map(({ title }) => title),
+      )
+    : chapter.artKey;
 }
 
 function saveReport(
@@ -651,7 +779,7 @@ export function previewProgress(
         eventId,
         payouts: { ...state.payouts, [task.id]: payout },
       };
-      const line = LINES[state.lineId];
+      const line = previewLine(state);
       const week = line.tasks.filter((item) => item.weekly);
       if (
         !task.weekly ||
@@ -676,7 +804,10 @@ export function previewProgress(
       const next = { ...state, chapterIndex: state.chapterIndex + 1 };
       const following = activeChapter(next);
       const entries = Object.values(state.completions);
-      const line = LINES[state.lineId];
+      const chapterEntries = entries.filter(
+        (entry) => entry.chapterId === chapter.id,
+      );
+      const line = previewLine(state);
       const settled = saveReport(
         next,
         {
@@ -685,9 +816,9 @@ export function previewProgress(
           title: chapter.title,
           at: action.at,
           nextTitle: following?.title ?? null,
-          artKey: chapter.artKey,
+          artKey: chapterReportArt(state, chapter, chapterEntries),
         },
-        entries.filter((entry) => entry.chapterId === chapter.id),
+        chapterEntries,
       );
       return following
         ? settled
@@ -699,7 +830,7 @@ export function previewProgress(
               title: line.storyTitle,
               at: action.at,
               nextTitle: null,
-              artKey: chapter.artKey,
+              artKey: chapterReportArt(state, chapter, entries),
             },
             entries,
           );
