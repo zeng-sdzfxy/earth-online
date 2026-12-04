@@ -77,6 +77,7 @@ import ChapterWall from "./ChapterWall.tsx";
 import CommissionDesk from "./CommissionDesk.tsx";
 import SystemCommunications from "./SystemCommunications.tsx";
 import HostForm from "./HostForm.tsx";
+import HostProfile from "./HostProfile.tsx";
 import {
   ToolNavigation,
   toolRoutes,
@@ -511,6 +512,8 @@ function App({
   const awakening = state.awakenings[scenario.id];
   const power = awakening && getTalentAbility(awakening.powerId);
   const stats = previewStats(state);
+  const hostName =
+    host?.name ?? (line === "fieldwork" ? "山野调查" : "城市巡查");
   const toolPage = toolRoutes.find((route) => route.key === page)?.key;
   const equippedTitles = previewTitles(state).filter((title) => title.equipped);
   const chapter = activeChapter(state);
@@ -730,6 +733,9 @@ function App({
                   >
                     创建宿主主线 <ArrowRight size={15} />
                   </button>
+                  <button className="text-button" onClick={() => go("archive")}>
+                    <UserRound size={16} aria-hidden="true" /> 个人档案
+                  </button>
                 </div>
                 {host && <p className="host-goal">主线目标 · {host.goal}</p>}
                 {(!host || !chapter) && (
@@ -878,27 +884,33 @@ function App({
               }
             >
               <div className="eyebrow">
-                <UserRound size={17} /> 宿主档案
+                <UserRound size={17} aria-hidden="true" /> 宿主个人档案
               </div>
-              <h1>角色档案</h1>
+              <h1>{hostName}</h1>
+              {host && <p className="archive-goal">{host.goal}</p>}
               <div
                 className="archive-signature"
-                key={archivePower.id}
-                style={{ "--accent": archivePower.color } as CSSProperties}
+                style={
+                  {
+                    "--accent": revealed ? archivePower.color : "#7ab2be",
+                  } as CSSProperties
+                }
               >
-                <PowerGlyph ability={archivePower} />
+                {revealed && <PowerGlyph ability={archivePower} />}
                 <div>
                   <small>
-                    {revealed ? "最近觉醒" : "示例异能"} ·{" "}
-                    {revealed?.grade ?? "S"}
+                    {revealed ? `最近觉醒 · ${revealed.grade}` : "觉醒状态"}
                   </small>
-                  <strong>{archivePower.name}</strong>
+                  <strong>{revealed ? archivePower.name : "待觉醒"}</strong>
                 </div>
                 <button
                   className="text-button"
-                  onClick={() => openTrial(archivePower)}
+                  onClick={
+                    revealed ? () => openTrial(archivePower) : openAwakening
+                  }
                 >
-                  查看试炼 <ChevronRight size={16} />
+                  {revealed ? "查看试炼" : "开启异能觉醒"}{" "}
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
               </div>
               <div className="archive-profile">
@@ -913,6 +925,10 @@ function App({
                 </span>
               </div>
             </header>
+            <HostProfile
+              storageKey={saveKey + "-initial-attributes"}
+              stats={stats}
+            />
             <TitleRack
               state={state}
               onToggle={(id, equipped) => act({ type: "title", id, equipped })}
@@ -1053,7 +1069,7 @@ function App({
                   go("archive");
                 }}
               >
-                <UserRound size={21} /> 预览角色档案 <ChevronRight size={16} />
+                <UserRound size={21} /> 预览个人档案 <ChevronRight size={16} />
               </button>
             </div>
           </div>

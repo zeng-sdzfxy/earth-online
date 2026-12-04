@@ -17,7 +17,7 @@ export type SystemDestination =
 const destinations = [
   { id: "tasks", label: "行动任务", icon: Crosshair },
   { id: "dialogue", label: "系统通讯", icon: AudioLines },
-  { id: "archive", label: "角色档案", icon: UserRound },
+  { id: "archive", label: "个人档案", icon: UserRound },
   { id: "trial", label: "异能试炼", icon: Sparkles },
   { id: "tools", label: "全部功能", icon: Layers3 },
   { id: "visual", label: "画面直达", icon: Focus },
