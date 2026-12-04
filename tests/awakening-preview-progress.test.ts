@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   activeChapter,
+  availablePreviewTasks,
   createPreviewState,
   PREVIEW_CHAPTERS,
   PREVIEW_CLUE,
   PREVIEW_TASKS,
   PREVIEW_TITLE,
   PREVIEW_TITLES,
+  previewChapters,
+  previewClue,
   previewProgress,
   previewStats,
   previewTaskReward,
@@ -271,18 +274,110 @@ test("older stored runs keep earned payouts, titles and settled report facts", (
   });
   const legacy = JSON.parse(JSON.stringify(settled));
   delete legacy.equippedTitleIds;
+  delete legacy.lineId;
   delete legacy.payouts;
   delete legacy.completions[task.id].fragments;
   delete legacy.completions[task.id].bonuses;
   delete legacy.reports[0].fragments;
   delete legacy.reports[0].equippedTitles;
+  delete legacy.reports[0].artKey;
   legacy.titleEquipped = true;
   legacy.reports[0].equippedTitle = PREVIEW_TITLE.name;
   const restored = restorePreviewState(legacy);
   assert.deepEqual(restored.equippedTitleIds, [PREVIEW_TITLE.id]);
+  assert.equal(restored.lineId, "default");
   assert.equal(previewTaskReward(restored, task).exp, task.exp);
   assert.equal(previewTaskReward(restored, task).fragments, 0);
   assert.deepEqual(restored.reports[0].equippedTitles, [PREVIEW_TITLE.name]);
   assert.equal(restored.reports[0].exp, task.exp);
+  assert.equal(restored.reports[0].artKey, "chapter-dawn");
   assert.deepEqual(restorePreviewState(null), initial);
+});
+
+test("fieldwork follows its own route, tasks, and exact saved report artwork", () => {
+  const initial = createPreviewState("fieldwork");
+  const [station, valley] = previewChapters(initial);
+  assert.deepEqual([station.title, valley.title], ["启程观测站", "山谷回声"]);
+  assert.equal(activeChapter(initial)?.id, station.id);
+  assert.equal(complete(initial, task.id), initial);
+  assert.equal(
+    previewProgress(initial, { type: "chapter", id: first.id, at: firstDay }),
+    initial,
+  );
+  assert.equal(
+    previewProgress(initial, { type: "chapter", id: valley.id, at: firstDay }),
+    initial,
+  );
+
+  const fieldWeekly = availablePreviewTasks(initial).filter(
+    (item) => item.weekly,
+  );
+  assert.equal(fieldWeekly.length, 2);
+  assert.ok(fieldWeekly.every((item) => item.chapterId === station.id));
+  let state = fieldWeekly.reduce(
+    (run, item) => complete(run, item.id),
+    initial,
+  );
+  assert.equal(state.reports[0].id, "week:fieldwork");
+  assert.deepEqual(
+    state.reports[0].entries.map((entry) => entry.taskId),
+    fieldWeekly.map((item) => item.id),
+  );
+  state = previewProgress(state, { type: "clue", accepted: true });
+  const clue = previewClue(state);
+  assert.notEqual(clue.id, PREVIEW_CLUE.id);
+  assert.equal(clue.chapterId, station.id);
+  state = previewProgress(state, {
+    type: "title",
+    id: "signal-hunter",
+    equipped: true,
+  });
+  assert.equal(previewTaskReward(state, clue).fragments, clue.fragments + 1);
+  assert.equal(complete(state, PREVIEW_CLUE.id), state);
+  state = complete(state, clue.id);
+
+  state = previewProgress(state, {
+    type: "chapter",
+    id: station.id,
+    at: firstDay,
+  });
+  assert.equal(activeChapter(state)?.id, valley.id);
+  const firstReport = state.reports.find(
+    (report) => report.id === `chapter:${station.id}`,
+  )!;
+  assert.equal(firstReport.artKey, "field-station");
+  assert.equal(firstReport.nextTitle, "山谷回声");
+  assert.equal(firstReport.entries.length, 3);
+  state = previewProgress(state, {
+    type: "title",
+    id: "chapter-walker",
+    equipped: true,
+  });
+  const valleyTask = availablePreviewTasks(state).find(
+    (item) => item.chapterId === valley.id,
+  )!;
+  assert.equal(previewTaskReward(state, valleyTask).exp, valleyTask.exp + 5);
+  state = complete(state, valleyTask.id, secondDay);
+  state = previewProgress(state, {
+    type: "chapter",
+    id: valley.id,
+    at: secondDay,
+  });
+  assert.equal(activeChapter(state), undefined);
+  assert.equal(
+    state.reports.find((report) => report.id === `chapter:${valley.id}`)
+      ?.artKey,
+    "valley-echo",
+  );
+  assert.equal(
+    state.reports.find((report) => report.id === "story:fieldwork")?.entries
+      .length,
+    4,
+  );
+  assert.deepEqual(
+    restorePreviewState(JSON.parse(JSON.stringify(state))),
+    state,
+  );
+  assert.equal(createPreviewState().chapterIndex, 0);
+  assert.equal(activeChapter(createPreviewState())?.id, first.id);
 });

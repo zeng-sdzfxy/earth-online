@@ -5,26 +5,23 @@ import {
   ChevronRight,
   LockKeyhole,
 } from "lucide-react";
-import chapterDawn from "./assets/chapter-dawn.webp";
-import firstSignal from "./assets/first-signal.webp";
-import rainCity from "./assets/rain-city.webp";
+import { reportArtwork, storyArtwork } from "./chapter-art.ts";
 import {
-  PREVIEW_CHAPTERS,
+  previewChapters,
   type PreviewReport,
   type PreviewState,
 } from "./progress.ts";
 import "./chapter-wall.css";
 
-const covers = [rainCity, firstSignal];
 const statusLabels = {
   current: "进行中",
   cleared: "已通关",
   locked: "待解锁",
 } as const;
 const sampleStates = [
-  { state: "cleared", image: chapterDawn },
-  { state: "current", image: rainCity },
-  { state: "locked", image: firstSignal },
+  { state: "cleared", artKey: "chapter-dawn" },
+  { state: "current", artKey: "rain-city" },
+  { state: "locked", artKey: "first-signal" },
 ] as const;
 
 function chapterStatus(index: number, current: number) {
@@ -45,6 +42,7 @@ export default function ChapterWall({
   onReadReport,
   showcase,
 }: ChapterWallProps) {
+  const chapters = previewChapters(state);
   const storyReports = state.reports.filter(
     (report) => report.kind === "story",
   );
@@ -62,11 +60,11 @@ export default function ChapterWall({
           <span>
             已通关{" "}
             <strong>
-              {state.chapterIndex} / {PREVIEW_CHAPTERS.length}
+              {state.chapterIndex} / {chapters.length}
             </strong>
           </span>
           <div className="chapter-wall-progress-segments" aria-hidden="true">
-            {PREVIEW_CHAPTERS.map(({ id }, index) => (
+            {chapters.map(({ id }, index) => (
               <i
                 key={id}
                 data-state={chapterStatus(index, state.chapterIndex)}
@@ -77,11 +75,13 @@ export default function ChapterWall({
       </header>
 
       <div className="chapter-cover-stack">
-        {PREVIEW_CHAPTERS.map((chapter, index) => {
+        {chapters.map((chapter, index) => {
           const status = chapterStatus(index, state.chapterIndex);
           const report = state.reports.find(
             (saved) => saved.id === `chapter:${chapter.id}`,
           );
+          const coverKey =
+            chapter.id === "after-the-rain" ? "rain-city" : chapter.artKey;
           return (
             <article
               className="chapter-cover-card"
@@ -91,11 +91,7 @@ export default function ChapterWall({
             >
               <img
                 className="chapter-cover-image"
-                src={
-                  status === "cleared" && index === 0
-                    ? chapterDawn
-                    : covers[index]
-                }
+                src={report ? reportArtwork(report) : storyArtwork(coverKey)}
                 alt=""
               />
               <div className="chapter-cover-body">
@@ -159,13 +155,13 @@ export default function ChapterWall({
       <details className="chapter-wall-showcase" open={showcase || undefined}>
         <summary>查看三种封面状态</summary>
         <div className="chapter-wall-showcase-grid">
-          {sampleStates.map(({ state: status, image }) => (
+          {sampleStates.map(({ state: status, artKey }) => (
             <figure
               key={status}
               className="chapter-wall-sample"
               data-state={status}
             >
-              <img src={image} alt="" loading="lazy" />
+              <img src={storyArtwork(artKey)} alt="" loading="lazy" />
               <figcaption>{statusLabels[status]}</figcaption>
             </figure>
           ))}

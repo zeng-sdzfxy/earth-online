@@ -4,7 +4,7 @@ import relayArt from "./assets/commission-relay.webp";
 import { RewardDetails, RewardPills } from "./PreviewRewards.tsx";
 import {
   availablePreviewTasks,
-  PREVIEW_CLUE,
+  previewClue,
   previewTaskReward,
   type PreviewState,
   type PreviewTask,
@@ -35,12 +35,8 @@ interface CommissionDeskProps {
   initialTab?: DeskTab;
 }
 
-function isSideTask(task: PreviewTask) {
-  return task.id === PREVIEW_CLUE.id;
-}
-
-function sourceLabel(task: PreviewTask) {
-  if (isSideTask(task)) return "幕后支线";
+function sourceLabel(task: PreviewTask, clueId: string) {
+  if (task.id === clueId) return "幕后支线";
   return task.weekly ? "本周委托" : "主线委托";
 }
 
@@ -53,10 +49,11 @@ export default function CommissionDesk({
 }: CommissionDeskProps) {
   const [tab, setTab] = useState(initialTab);
   const tasks = availablePreviewTasks(state);
+  const clueId = previewClue(state).id;
   const grouped = {
     all: tasks,
     weekly: tasks.filter((task) => task.weekly),
-    side: tasks.filter(isSideTask),
+    side: tasks.filter((task) => task.id === clueId),
     completed: tasks.filter((task) => Boolean(state.completions[task.id])),
   };
   const visible = grouped[tab];
@@ -111,7 +108,7 @@ export default function CommissionDesk({
               <span className="commission-priority-status">
                 <Crosshair size={14} aria-hidden="true" /> 优先委托
               </span>
-              <span>{sourceLabel(priority)}</span>
+              <span>{sourceLabel(priority, clueId)}</span>
               <span>
                 <Clock3 size={13} aria-hidden="true" /> {priority.minutes} 分钟
               </span>
@@ -164,7 +161,7 @@ export default function CommissionDesk({
                 </button>
                 <div className="commission-row-copy">
                   <span>
-                    {sourceLabel(task)} · {task.minutes} 分钟
+                    {sourceLabel(task, clueId)} · {task.minutes} 分钟
                     {done ? " · 已完成" : ""}
                   </span>
                   <h3>{task.title}</h3>

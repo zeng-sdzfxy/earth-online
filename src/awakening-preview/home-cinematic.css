@@ -1,0 +1,190 @@
+.home-cinematic {
+  --home-drift-x: 0px;
+  --home-drift-y: 0px;
+  --home-color: #6bcdeb;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: #122631;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.home-cinematic[data-variant="signal"] {
+  --home-color: #9ae5b5;
+}
+
+.home-cinematic[data-variant="dawn"] {
+  --home-color: #ecb36d;
+}
+
+.home-cinematic > * {
+  position: absolute;
+  inset: 0;
+}
+
+.home-parallax {
+  inset: -4%;
+  transform: translate3d(var(--home-drift-x), var(--home-drift-y), 0);
+}
+
+.home-camera {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
+  transform-origin: 70% 46%;
+  animation: home-camera-drift 17s ease-in-out infinite alternate;
+}
+
+.home-cinematic[data-variant="signal"] .home-camera {
+  object-position: center 43%;
+}
+
+.home-cinematic[data-variant="dawn"] .home-camera {
+  object-position: center 55%;
+}
+
+.home-airglow {
+  inset: -15%;
+  background:
+    radial-gradient(
+      ellipse at 71% 46%,
+      color-mix(in srgb, var(--home-color) 28%, transparent),
+      transparent 61%
+    ),
+    radial-gradient(ellipse at 93% 88%, #6a8db04a, transparent 47%);
+  mix-blend-mode: screen;
+  transform-origin: 75% 38%;
+  animation: home-breathe 6.5s ease-in-out infinite alternate;
+}
+
+.home-signal-sweep {
+  inset: -44% -13%;
+  background: linear-gradient(
+    113deg,
+    transparent 37%,
+    color-mix(in srgb, var(--home-color) 14%, transparent) 47%,
+    color-mix(in srgb, var(--home-color) 36%, transparent) 50%,
+    transparent 55%
+  );
+  mix-blend-mode: screen;
+  transform-origin: center;
+  animation: home-scan 8.2s linear infinite;
+}
+
+.home-cinematic-trails {
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+
+.home-cinematic-shade {
+  background:
+    linear-gradient(
+      91deg,
+      #07111bf7 0%,
+      #08141ec9 28%,
+      #08151a4d 54%,
+      transparent 76%
+    ),
+    linear-gradient(
+      0deg,
+      #06121cf0 0%,
+      #08141b58 31%,
+      transparent 65%,
+      #070e175e 100%
+    );
+}
+
+.home-cinematic[data-motion="paused"]
+  :is(.home-camera, .home-airglow, .home-signal-sweep) {
+  animation-play-state: paused;
+}
+
+.home-cinematic[data-motion="reduced"]
+  :is(.home-camera, .home-airglow, .home-signal-sweep) {
+  animation: none;
+}
+
+.home-cinematic[data-motion="reduced"]
+  :is(.home-signal-sweep, .home-cinematic-trails) {
+  display: none;
+}
+
+@keyframes home-camera-drift {
+  0% {
+    transform: scale(1.025) translate3d(0, 0, 0);
+  }
+  45% {
+    transform: scale(1.13) translate3d(-2.35%, 0.8%, 0);
+  }
+  100% {
+    transform: scale(1.2) translate3d(1.1%, -0.95%, 0);
+  }
+}
+
+@keyframes home-breathe {
+  from {
+    opacity: 0.37;
+    transform: translate3d(-3%, 3%, 0) scale(0.91);
+  }
+  to {
+    opacity: 0.83;
+    transform: translate3d(3.5%, -1.5%, 0) scale(1.12);
+  }
+}
+
+@keyframes home-scan {
+  0% {
+    opacity: 0;
+    transform: translate3d(-75%, 0, 0);
+  }
+  12% {
+    opacity: 0.67;
+  }
+  41% {
+    opacity: 0.5;
+  }
+  70% {
+    opacity: 0;
+    transform: translate3d(83%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(83%, 0, 0);
+  }
+}
+
+@media (max-width: 650px) {
+  .home-camera {
+    object-position: 64% center;
+  }
+
+  .home-cinematic[data-variant="signal"] .home-camera {
+    object-position: 58% 43%;
+  }
+
+  .home-cinematic[data-variant="dawn"] .home-camera {
+    object-position: 59% 53%;
+  }
+
+  .home-cinematic-shade {
+    background:
+      linear-gradient(
+        0deg,
+        #05111c 0%,
+        #091620ef 31%,
+        #0917229e 51%,
+        #10162511 80%
+      ),
+      linear-gradient(90deg, #04121a54, transparent 65%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-cinematic :is(.home-camera, .home-airglow, .home-signal-sweep) {
+    animation: none !important;
+  }
+}

@@ -1,4 +1,5 @@
 from pathlib import Path
+from hashlib import sha256
 import os
 import re
 
@@ -218,6 +219,37 @@ def verify_tools_pages(browser, width, height):
     page.close()
 
 
+def verify_distinct_storylines(browser):
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+    page.goto(URL)
+    page.get_by_role("button", name="接入演示系统").click()
+    expect(page.locator('[data-motion="running"]').first).to_be_visible()
+    saved = []
+    for line in ["default", "fieldwork"]:
+        page.get_by_label("演示主线").select_option(line)
+        page.wait_for_load_state("networkidle")
+        page.screenshot(path=CAPTURES / f"story-home-{line}.png")
+        page.get_by_role("button", name="查看章节", exact=True).click()
+        for index in range(2):
+            page.get_by_role("button", name="完成当前章").click()
+            art = page.locator(".report-image")
+            expect(art).to_be_visible()
+            title = page.get_by_role("dialog").get_by_role("heading", level=2).first.inner_text()
+            artwork = art.get_attribute("src")
+            page.wait_for_function("document.querySelector('.report-image')?.naturalWidth > 0")
+            page.screenshot(path=CAPTURES / f"story-report-{line}-{index + 1}.png", animations="disabled")
+            with page.expect_download() as result:
+                page.get_by_role("button", name="下载通关海报").click()
+            saved.append((title, artwork, sha256(Path(result.value.path()).read_bytes()).digest()))
+            page.get_by_role("button", name="进入下一章" if index == 0 else "稍后继续", exact=True).click()
+        page.get_by_role("button", name="系统", exact=True).click()
+    assert all(len({row[index] for row in saved}) == 4 for index in range(3)), saved
+    page.get_by_label("演示主线").select_option("default")
+    page.reload()
+    expect(page.get_by_role("heading", name="主线已通关")).to_be_visible()
+    page.close()
+
+
 with sync_playwright() as playwright:
     CAPTURES.mkdir(parents=True, exist_ok=True)
     chromium = playwright.chromium.launch(headless=True)
@@ -235,5 +267,6 @@ with sync_playwright() as playwright:
     verify_tools_pages(chromium, 1280, 800)
     verify_tools_pages(chromium, 390, 844)
     verify_tools_pages(chromium, 360, 800)
+    verify_distinct_storylines(chromium)
     chromium.close()
     print("P012 desktop and mobile preview flows passed")

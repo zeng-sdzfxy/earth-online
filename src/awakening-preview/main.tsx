@@ -39,8 +39,8 @@ import {
   activeChapter,
   availablePreviewTasks,
   createPreviewState,
-  PREVIEW_CHAPTERS,
-  PREVIEW_CLUE,
+  previewChapters,
+  previewClue,
   previewProgress,
   previewStats,
   previewTaskReward,
@@ -50,10 +50,12 @@ import {
   type PreviewAction,
   type PreviewReport,
   type PreviewState,
+  type PreviewLineId,
   type PreviewTask,
 } from "./progress.ts";
 import { downloadPoster, reportDate } from "./poster.ts";
-import reportArt from "./assets/chapter-dawn.webp";
+import rainArt from "./assets/rain-city.webp";
+import { reportArtwork, storyArtwork } from "./chapter-art.ts";
 import archiveArt from "./assets/archive-core.webp";
 import crimsonArt from "./assets/crimson-rift.webp";
 import {
@@ -82,6 +84,7 @@ import "./preview.css";
 import "./visual-pass.css";
 
 const Atmosphere = lazy(() => import("./Atmosphere.tsx"));
+const HomeCinematic = lazy(() => import("./HomeCinematic.tsx"));
 const AwakeningCinematic = lazy(() => import("./AwakeningCinematic.tsx"));
 const TrialVisual = lazy(() => import("./TrialVisual.tsx"));
 const ChapterClearVisual = lazy(() => import("./ChapterClearVisual.tsx"));
@@ -98,6 +101,7 @@ const PreviewSettings = lazy(() =>
   })),
 );
 const runKey = "earth-online-p012-preview-v1";
+const lineKey = runKey + "-line";
 const nav = [
   { key: "home", label: "系统", icon: Focus },
   { key: "tasks", label: "任务", icon: Crosshair },
@@ -109,7 +113,7 @@ type Page = (typeof nav)[number]["key"] | ToolPage;
 type Modal =
   "awaken" | "trial" | "report" | "clue" | "visual" | "system" | null;
 
-const visualReport: PreviewReport = {
+const exampleReport: PreviewReport = {
   id: "visual-only",
   kind: "chapter",
   title: "雨夜初临",
@@ -159,14 +163,16 @@ const gradeColor: Record<TalentGrade, string> = {
   S: "#ffe3a4",
 };
 
-function loadState(): PreviewState {
+function loadState(key: string, line: PreviewLineId): PreviewState {
   try {
-    const saved = localStorage.getItem(runKey);
-    return saved
-      ? restorePreviewState(JSON.parse(saved))
-      : createPreviewState();
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const restored = restorePreviewState(JSON.parse(saved));
+      if (restored.lineId === line) return restored;
+    }
+    return createPreviewState(line);
   } catch {
-    return createPreviewState();
+    return createPreviewState(line);
   }
 }
 
@@ -264,11 +270,18 @@ function Time({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function App() {
+function App({
+  line,
+  onLineChange,
+}: {
+  line: PreviewLineId;
+  onLineChange: (line: PreviewLineId) => void;
+}) {
+  const saveKey = line === "default" ? runKey : runKey + "-" + line;
   const [signedIn, setSignedIn] = useState(
     () => sessionStorage.getItem(runKey) === "1",
   );
-  const [state, setState] = useState(loadState);
+  const [state, setState] = useState(() => loadState(saveKey, line));
   const [page, setPage] = useState(currentPage);
   const [chapterShowcase, setChapterShowcase] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
@@ -296,8 +309,8 @@ function App() {
   const audio = useRef<AwakeningAudio | null>(null);
 
   useEffect(() => {
-    localStorage.setItem(runKey, JSON.stringify(state));
-  }, [state]);
+    localStorage.setItem(saveKey, JSON.stringify(state));
+  }, [saveKey, state]);
   useEffect(() => {
     if (modal === null && restoreSystemFocus.current) {
       restoreSystemFocus.current = false;
@@ -476,6 +489,19 @@ function App() {
   const toolPage = toolRoutes.find((route) => route.key === page)?.key;
   const equippedTitles = previewTitles(state).filter((title) => title.equipped);
   const chapter = activeChapter(state);
+  const chapters = previewChapters(state);
+  const opening = chapters[0];
+  const clue = previewClue(state);
+  const visualReport: PreviewReport = {
+    ...exampleReport,
+    title: opening.title,
+    artKey: opening.artKey,
+    nextTitle: chapters[1]?.title ?? null,
+    entries: line === "default" ? exampleReport.entries : [],
+  };
+  const sceneChapter = chapter ?? chapters.at(-1);
+  const cityOpening = line === "default" && state.chapterIndex === 0;
+  const homeArt = cityOpening ? rainArt : storyArtwork(sceneChapter?.artKey);
   const report =
     reportId === visualReport.id
       ? visualReport
@@ -627,7 +653,19 @@ function App() {
               className="hero chapter-hero"
               data-chapter={state.chapterIndex}
             >
-              <Scene />
+              <Suspense fallback={<Scene />}>
+                <HomeCinematic
+                  key={homeArt}
+                  art={homeArt}
+                  variant={
+                    cityOpening
+                      ? "city"
+                      : state.chapterIndex === 0
+                        ? "dawn"
+                        : "signal"
+                  }
+                />
+              </Suspense>
               <div className="hero-content">
                 <div className="eyebrow">
                   <BookOpen size={15} />{" "}
@@ -638,6 +676,22 @@ function App() {
                     : "人生主线 / 已通关"}
                 </div>
                 <h1>{chapter?.title ?? "主线已通关"}</h1>
+                <label className="hero-line-selector">
+                  演示主线{" "}
+                  <select
+                    value={line}
+                    onChange={(event) =>
+                      onLineChange(
+                        event.target.value === "fieldwork"
+                          ? "fieldwork"
+                          : "default",
+                      )
+                    }
+                  >
+                    <option value="default">城市巡查</option>
+                    <option value="fieldwork">山野调查</option>
+                  </select>
+                </label>
                 <p>
                   {chapter
                     ? chapter.description
@@ -702,7 +756,10 @@ function App() {
               <section
                 className="panel chapter-card dossier-card"
                 style={
-                  { "--dossier-art": "url(" + reportArt + ")" } as CSSProperties
+                  {
+                    "--dossier-art":
+                      "url(" + reportArtwork(archive[0] ?? visualReport) + ")",
+                  } as CSSProperties
                 }
               >
                 <div className="section-head">
@@ -713,7 +770,7 @@ function App() {
                     {state.reports.length} 份记录
                   </span>
                 </div>
-                <h3>{archive[0]?.title ?? "雨夜之后"}</h3>
+                <h3>{archive[0]?.title ?? "章节结算预览"}</h3>
                 <button
                   className="text-button"
                   onClick={() => showReport(archive[0] ?? visualReport)}
@@ -942,11 +999,10 @@ function App() {
             <div className="eyebrow">
               <Radio size={18} /> 幕后支线
             </div>
-            <h2>{PREVIEW_CLUE.title}</h2>
-            <p>{PREVIEW_CLUE.description}</p>
+            <h2>{clue.title}</h2>
+            <p>{clue.description}</p>
             <p className="reward">
-              {PREVIEW_CLUE.minutes} 分钟 · +{PREVIEW_CLUE.exp} EXP · +
-              {PREVIEW_CLUE.coins} 系统币
+              {clue.minutes} 分钟 · +{clue.exp} EXP · +{clue.coins} 系统币
             </p>
             <div className="hero-actions">
               <button
@@ -1197,4 +1253,21 @@ function Task({
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+function PreviewShell() {
+  const [line, setLine] = useState<PreviewLineId>(() =>
+    localStorage.getItem(lineKey) === "fieldwork" ? "fieldwork" : "default",
+  );
+  return (
+    <App
+      key={line}
+      line={line}
+      onLineChange={(next) => {
+        localStorage.setItem(lineKey, next);
+        location.hash = "home";
+        setLine(next);
+      }}
+    />
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<PreviewShell />);

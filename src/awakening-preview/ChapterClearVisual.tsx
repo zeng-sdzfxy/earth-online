@@ -10,7 +10,7 @@ import {
   TriangleAlert,
   Zap,
 } from "lucide-react";
-import reportArt from "./assets/chapter-dawn.webp";
+import { reportIllustration } from "./chapter-art.ts";
 import { reportDate } from "./poster.ts";
 import type { PreviewReport } from "./progress.ts";
 import "./chapter-clear-visual.css";
@@ -41,6 +41,7 @@ export default function ChapterClearVisual({
   onDownload,
   onClose,
 }: ChapterClearVisualProps) {
+  const art = reportIllustration(report);
   const stats = [
     { label: "完成行动", value: report.actions, icon: ListChecks },
     { label: "行动天数", value: report.days, icon: CalendarDays },
@@ -54,11 +55,7 @@ export default function ChapterClearVisual({
   return (
     <div className="chapter-clear">
       <header className="chapter-clear-art">
-        <img
-          src={reportArt}
-          className="report-image"
-          alt="雨后曙光照进城市瞭望台"
-        />
+        <img src={art.src} className="report-image" alt={art.alt} />
         <span className="chapter-clear-matte" aria-hidden="true" />
         <div className="chapter-clear-heading">
           <p className="chapter-clear-stamp">

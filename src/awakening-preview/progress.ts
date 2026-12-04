@@ -1,17 +1,42 @@
 import type { TalentGrade } from "../system/talent.ts";
 
 export type PreviewGrade = TalentGrade;
+export type PreviewLineId = "default" | "fieldwork";
+
+export interface PreviewChapter {
+  id: string;
+  title: string;
+  description: string;
+  artKey: string;
+}
 
 export const PREVIEW_CHAPTERS = [
   {
     id: "after-the-rain",
     title: "雨夜初临",
     description: "穿过雨幕，拿下一个可交付版本。",
+    artKey: "chapter-dawn",
   },
   {
     id: "first-signal",
     title: "第一道讯号",
     description: "把第一次交付留下的经验，变成下一次的起点。",
+    artKey: "first-signal",
+  },
+] as const;
+
+const FIELDWORK_CHAPTERS = [
+  {
+    id: "field-station",
+    title: "启程观测站",
+    description: "抵达城外观测站，建立一份可以复核的环境记录。",
+    artKey: "field-station",
+  },
+  {
+    id: "valley-echo",
+    title: "山谷回声",
+    description: "沿着雨后山谷的回声，复核观测站发现的异常。",
+    artKey: "valley-echo",
   },
 ] as const;
 
@@ -74,6 +99,71 @@ export const PREVIEW_CLUE: PreviewTask = {
   fragments: 1,
   weekly: false,
 };
+
+const FIELDWORK_TASKS: readonly PreviewTask[] = [
+  {
+    id: "calibrate-receiver",
+    chapterId: FIELDWORK_CHAPTERS[0].id,
+    title: "校准观测站接收器",
+    description: "用三段基准讯号检查接收器，把校准结果写进观测表。",
+    minutes: 25,
+    exp: 30,
+    coins: 10,
+    fragments: 0,
+    weekly: true,
+  },
+  {
+    id: "plot-streamline",
+    chapterId: FIELDWORK_CHAPTERS[0].id,
+    title: "画出河道观测图",
+    description: "标出两个容易复查的地标，记录沿途的水位特征。",
+    minutes: 10,
+    exp: 20,
+    coins: 5,
+    fragments: 0,
+    weekly: true,
+  },
+  {
+    id: "compare-valley-echo",
+    chapterId: FIELDWORK_CHAPTERS[1].id,
+    title: "完成回声对照记录",
+    description: "比较两个采样点的观测结果，记下需要下次复核的异常。",
+    minutes: 20,
+    exp: 35,
+    coins: 12,
+    fragments: 1,
+    weekly: false,
+  },
+];
+
+const FIELDWORK_CLUE: PreviewTask = {
+  id: "trace-unlogged-echo",
+  chapterId: FIELDWORK_CHAPTERS[0].id,
+  title: "复查一段未标注回声",
+  description: "从观测样本里找出回声出现的位置，标记到地图上。",
+  minutes: 5,
+  exp: 15,
+  coins: 4,
+  fragments: 1,
+  weekly: false,
+};
+
+const LINES = {
+  default: {
+    chapters: PREVIEW_CHAPTERS,
+    tasks: PREVIEW_TASKS,
+    clue: PREVIEW_CLUE,
+    reportKey: "opening",
+    storyTitle: "雨夜主线通关",
+  },
+  fieldwork: {
+    chapters: FIELDWORK_CHAPTERS,
+    tasks: FIELDWORK_TASKS,
+    clue: FIELDWORK_CLUE,
+    reportKey: "fieldwork",
+    storyTitle: "山谷观测主线通关",
+  },
+} as const;
 
 interface PreviewTitle {
   id: string;
@@ -186,11 +276,13 @@ export interface PreviewReport {
   equippedTitle: string | null;
   equippedTitles: string[];
   nextTitle: string | null;
+  artKey?: string;
   powerId?: string;
   grade?: PreviewGrade;
 }
 
 export interface PreviewState {
+  lineId: PreviewLineId;
   completions: Record<string, PreviewCompletion>;
   payouts: Record<string, PreviewPayout>;
   reports: PreviewReport[];
@@ -214,8 +306,11 @@ export type PreviewAction =
       at: string;
     };
 
-export function createPreviewState(): PreviewState {
+export function createPreviewState(
+  lineId: PreviewLineId = "default",
+): PreviewState {
   return {
+    lineId,
     completions: {},
     payouts: {},
     reports: [],
@@ -238,8 +333,9 @@ type SavedReport = Omit<
   };
 type SavedPreview = Omit<
   PreviewState,
-  "completions" | "reports" | "payouts" | "equippedTitleIds"
+  "lineId" | "completions" | "reports" | "payouts" | "equippedTitleIds"
 > & {
+  lineId?: unknown;
   completions: Record<string, SavedCompletion>;
   reports: SavedReport[];
   payouts?: Record<string, PreviewPayout>;
@@ -260,10 +356,12 @@ function payoutOf({
 export function restorePreviewState(saved: unknown): PreviewState {
   if (!saved || typeof saved !== "object") return createPreviewState();
   const old = saved as SavedPreview;
+  const lineId = old.lineId === "fieldwork" ? "fieldwork" : "default";
+  const line = LINES[lineId];
   if (
     !Number.isInteger(old.chapterIndex) ||
     old.chapterIndex < 0 ||
-    old.chapterIndex > PREVIEW_CHAPTERS.length ||
+    old.chapterIndex > line.chapters.length ||
     !Number.isInteger(old.eventId) ||
     old.eventId < 0 ||
     !old.completions ||
@@ -273,7 +371,7 @@ export function restorePreviewState(saved: unknown): PreviewState {
     !Array.isArray(old.reports) ||
     !["pending", "accepted", "rejected"].includes(old.clue)
   )
-    return createPreviewState();
+    return createPreviewState(lineId);
   const payouts = { ...old.payouts };
   const completions = Object.fromEntries(
     Object.entries(old.completions).map(([id, value]) => {
@@ -282,6 +380,14 @@ export function restorePreviewState(saved: unknown): PreviewState {
     }),
   );
   const reports = old.reports.map((report) => {
+    const artKey =
+      report.artKey ??
+      (report.kind === "chapter"
+        ? line.chapters.find((chapter) => report.id === `chapter:${chapter.id}`)
+            ?.artKey
+        : report.kind === "story"
+          ? line.chapters.at(-1)?.artKey
+          : undefined);
     const entries = report.entries.map((value) => {
       const payout = payoutOf(value);
       payouts[value.taskId] ??= payout;
@@ -289,6 +395,7 @@ export function restorePreviewState(saved: unknown): PreviewState {
     });
     return {
       ...report,
+      ...(artKey === undefined ? {} : { artKey }),
       entries,
       fragments: report.fragments ?? 0,
       equippedTitles:
@@ -302,6 +409,7 @@ export function restorePreviewState(saved: unknown): PreviewState {
       ? [PREVIEW_TITLE.id]
       : [];
   const restored: PreviewState = {
+    lineId,
     completions,
     payouts,
     reports,
@@ -321,17 +429,27 @@ export function restorePreviewState(saved: unknown): PreviewState {
 }
 
 export function activeChapter(state: PreviewState) {
-  return PREVIEW_CHAPTERS.at(state.chapterIndex);
+  return previewChapters(state).at(state.chapterIndex);
+}
+
+export function previewChapters(
+  state: PreviewState,
+): readonly PreviewChapter[] {
+  return LINES[state.lineId].chapters;
+}
+
+export function previewClue(state: PreviewState): PreviewTask {
+  return LINES[state.lineId].clue;
 }
 
 export function availablePreviewTasks(
   state: PreviewState,
 ): readonly PreviewTask[] {
-  const current = PREVIEW_CHAPTERS.slice(0, state.chapterIndex + 1);
-  const tasks = PREVIEW_TASKS.filter((task) =>
+  const current = previewChapters(state).slice(0, state.chapterIndex + 1);
+  const tasks = LINES[state.lineId].tasks.filter((task) =>
     current.some(({ id }) => id === task.chapterId),
   );
-  return state.clue === "accepted" ? [...tasks, PREVIEW_CLUE] : tasks;
+  return state.clue === "accepted" ? [...tasks, previewClue(state)] : tasks;
 }
 
 function summarize(entries: PreviewCompletion[]) {
@@ -394,9 +512,11 @@ export function previewTaskReward(
         title.equipped &&
         (title.scope === "all" ||
           (title.scope === "weekly" && task.weekly) ||
-          (title.scope === "clue" && task.id === PREVIEW_CLUE.id) ||
+          (title.scope === "clue" && task.id === previewClue(state).id) ||
           (title.scope === "later-chapter" &&
-            task.chapterId !== PREVIEW_CHAPTERS[0].id)),
+            previewChapters(state)
+              .slice(1)
+              .some(({ id }) => id === task.chapterId))),
     )
     .map(({ id, name, reward }) => ({
       titleId: id,
@@ -427,7 +547,7 @@ export function reportChanged(state: PreviewState, report: PreviewReport) {
 function saveReport(
   state: PreviewState,
   event: Pick<PreviewReport, "id" | "kind" | "title" | "at" | "nextTitle"> &
-    Pick<PreviewReport, "powerId" | "grade">,
+    Pick<PreviewReport, "artKey" | "powerId" | "grade">,
   entries: PreviewCompletion[],
 ): PreviewState {
   if (state.reports.some((report) => report.id === event.id)) return state;
@@ -531,7 +651,8 @@ export function previewProgress(
         eventId,
         payouts: { ...state.payouts, [task.id]: payout },
       };
-      const week = PREVIEW_TASKS.filter((item) => item.weekly);
+      const line = LINES[state.lineId];
+      const week = line.tasks.filter((item) => item.weekly);
       if (
         !task.weekly ||
         !week.every((item) => Object.hasOwn(completions, item.id))
@@ -540,7 +661,7 @@ export function previewProgress(
       return saveReport(
         next,
         {
-          id: "week:opening",
+          id: `week:${line.reportKey}`,
           kind: "week",
           title: "本周任务结算",
           at: action.at,
@@ -555,6 +676,7 @@ export function previewProgress(
       const next = { ...state, chapterIndex: state.chapterIndex + 1 };
       const following = activeChapter(next);
       const entries = Object.values(state.completions);
+      const line = LINES[state.lineId];
       const settled = saveReport(
         next,
         {
@@ -563,6 +685,7 @@ export function previewProgress(
           title: chapter.title,
           at: action.at,
           nextTitle: following?.title ?? null,
+          artKey: chapter.artKey,
         },
         entries.filter((entry) => entry.chapterId === chapter.id),
       );
@@ -571,11 +694,12 @@ export function previewProgress(
         : saveReport(
             settled,
             {
-              id: "story:opening",
+              id: `story:${line.reportKey}`,
               kind: "story",
-              title: "雨夜主线通关",
+              title: line.storyTitle,
               at: action.at,
               nextTitle: null,
+              artKey: chapter.artKey,
             },
             entries,
           );
