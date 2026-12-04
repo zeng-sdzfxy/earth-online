@@ -1,92 +1,129 @@
-import { Coins, Gift, Plus } from "lucide-react";
+import { Coins, Disc3, Gift, Plus, Store } from "lucide-react";
+import { useState } from "react";
+import vault from "../awakening-preview/assets/exchange-vault.webp";
+import "../awakening-preview/preview-exchange.css";
 
 import type { PageProps } from "./contracts.ts";
 export function RewardsPage({
   data,
   stats,
-  user,
   busy,
-  sectionTitle,
   dateTime,
   mutate,
-  openAssessment,
   setModal,
-  period,
-  setPeriod,
-  navigate,
-  logout,
 }: PageProps) {
+  const [filter, setFilter] = useState<"全部" | "可兑换" | "兑换记录">("全部");
+  const rewards =
+    filter === "可兑换"
+      ? data.rewards.filter((item) => item.cost <= stats.coins)
+      : data.rewards;
   return (
-    <>
-      {sectionTitle(
-        "奖励商店",
-        "用行动积累系统币，为自己兑换一点生活的甜。实物与活动由你自行兑现。",
-        <button className="primary" onClick={() => setModal("reward")}>
-          <Plus size={17} /> 添加奖励
-        </button>,
-      )}
-      <div className="wallet-banner">
-        <Coins size={28} />
-        <div>
-          <span>当前可用系统币</span>
+    <section className="preview-exchange formal-exchange">
+      <header className="exchange-banner">
+        <img src={vault} alt="" className="exchange-banner-art" />
+        <div className="exchange-banner-copy">
+          <div className="eyebrow">
+            <Store size={15} /> 个人兑换
+          </div>
+          <h1>奖励商店</h1>
+          <p>用系统币兑换给自己准备的奖励。</p>
+        </div>
+        <div className="exchange-balance">
+          <span>可用余额</span>
           <strong>
-            {stats.coins}
-            <small> COINS</small>
+            <Coins size={18} /> {stats.coins}
           </strong>
+          <small>系统币</small>
         </div>
-      </div>
-      <div className="reward-grid">
-        {data.rewards.map((reward, i) => (
-          <article className="panel reward-card" key={reward.id}>
-            <div className={`reward-art art-${i % 3}`}>
-              <Gift size={42} />
-            </div>
-            <h3>{reward.title}</h3>
-            <div>
-              <span className="price">
-                <Coins size={16} />
-                {reward.cost}
-              </span>
-              <button
-                className="secondary"
-                disabled={busy || stats.coins < reward.cost}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `使用 ${reward.cost} 系统币兑换「${reward.title}」？兑换后会记录消费。`,
-                    )
-                  )
-                    void mutate(
-                      `/rewards/${reward.id}/redeem`,
-                      { requestKey: crypto.randomUUID() },
-                      "兑换成功，记得兑现给自己的奖励！",
-                    );
-                }}
-              >
-                {stats.coins >= reward.cost ? "兑换奖励" : "继续积累"}
-              </button>
-            </div>
-          </article>
+      </header>
+      <div className="exchange-categories" role="group" aria-label="奖励分类">
+        {(["全部", "可兑换", "兑换记录"] as const).map((label) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={filter === label}
+            onClick={() => setFilter(label)}
+          >
+            {label}
+          </button>
         ))}
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => setModal("reward")}
+        >
+          <Plus size={16} /> 添加奖励
+        </button>
       </div>
-      <section className="panel history-panel">
-        <div className="panel-heading">
-          <h2>兑换记录</h2>
-          <span className="muted">{data.redemptions.length} 次</span>
+      {filter !== "兑换记录" && (
+        <div className="exchange-catalog">
+          {rewards.map((reward, index) => (
+            <article
+              className="exchange-item"
+              data-accent={["amber", "blue", "violet", "jade"][index % 4]}
+              key={reward.id}
+            >
+              <div className="exchange-item-illustration" aria-hidden="true">
+                <Disc3 className="exchange-item-dial" strokeWidth={0.45} />
+                <span className="exchange-item-object">
+                  <Gift size={39} strokeWidth={1.45} />
+                </span>
+              </div>
+              <div className="exchange-item-copy">
+                <h2>{reward.title}</h2>
+                <span className="exchange-cost">
+                  <Coins size={15} /> {reward.cost} 系统币
+                </span>
+                <button
+                  className="secondary"
+                  disabled={busy || stats.coins < reward.cost}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `使用 ${reward.cost} 系统币兑换「${reward.title}」？兑换后会记录消费。`,
+                      )
+                    )
+                      void mutate(
+                        `/rewards/${reward.id}/redeem`,
+                        { requestKey: crypto.randomUUID() },
+                        "兑换成功，记得兑现给自己的奖励！",
+                      );
+                  }}
+                >
+                  {stats.coins >= reward.cost ? "兑换奖励" : "继续积累"}
+                </button>
+              </div>
+            </article>
+          ))}
+          {!rewards.length && (
+            <p>
+              {filter === "可兑换"
+                ? "当前余额还不足以兑换奖励。"
+                : "还没有添加奖励。"}
+            </p>
+          )}
         </div>
-        {data.redemptions.length ? (
-          data.redemptions.map((r) => (
-            <div className="history-row" key={r.id}>
-              <Gift size={18} />
-              <strong>{r.title}</strong>
-              <span>{dateTime(r.created_at)}</span>
-              <b>−{r.cost}</b>
-            </div>
-          ))
-        ) : (
-          <p className="muted centered padding">你的第一次奖励，正在路上。</p>
-        )}
-      </section>
-    </>
+      )}
+      {filter === "兑换记录" && (
+        <section className="panel history-panel">
+          <div className="panel-heading">
+            <h2>兑换记录</h2>
+            <span className="muted">{data.redemptions.length} 次</span>
+          </div>
+          {data.redemptions.length ? (
+            data.redemptions.map((r) => (
+              <div className="history-row" key={r.id}>
+                <Gift size={18} />
+                <strong>{r.title}</strong>
+                <span>{dateTime(r.created_at)}</span>
+                <b>−{r.cost}</b>
+              </div>
+            ))
+          ) : (
+            <p className="muted centered padding">你的第一次奖励，正在路上。</p>
+          )}
+        </section>
+      )}
+    </section>
   );
 }

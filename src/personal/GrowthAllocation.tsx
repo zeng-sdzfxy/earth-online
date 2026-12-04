@@ -234,7 +234,6 @@ export function TaskGrowthEditor({
               .join("、")}
           </p>
           <p>{basis.reason}</p>
-          {basis.model?.model && <p>模型：{basis.model.model}</p>}
         </details>
       )}
       <GrowthAllocation

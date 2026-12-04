@@ -4,6 +4,7 @@ import { ProfileSession, ProfileAvatar } from "./profile/session.tsx";
 import { ProfileMenu } from "./profile/ProfileMenu.tsx";
 import "./profile/workspace.css";
 import { WeeklyActionsPanel } from "./personal/WeeklyActionsPanel.tsx";
+import FormalCommissionDesk from "./personal/FormalCommissionDesk.tsx";
 import { PersonalSchedulePanel } from "./personal/PersonalSchedulePanel.tsx";
 import { RandomEventsPage } from "./random-events/RandomEventsPage.tsx";
 import { HiddenTasksPage } from "./hidden-tasks/HiddenTasksPage.tsx";
@@ -93,15 +94,17 @@ type Page =
   (typeof NAV)[number]["key"] | "system" | "feedback" | "settings" | "profile";
 type ModalKind = "reward" | "assessment" | null;
 const validPage = (hash: string): Page =>
-  [
-    ...NAV.map((n) => n.key),
-    "system",
-    "feedback",
-    "settings",
-    "profile",
-  ].includes(hash)
-    ? (hash as Page)
-    : "dashboard";
+  hash === "dialogue"
+    ? "system"
+    : [
+          ...NAV.map((n) => n.key),
+          "system",
+          "feedback",
+          "settings",
+          "profile",
+        ].includes(hash)
+      ? (hash as Page)
+      : "dashboard";
 
 export default function App() {
   const {
@@ -514,70 +517,81 @@ export default function App() {
             )}
             {page === "tasks" && (
               <>
-                {sectionTitle(
-                  "任务系统",
-                  "先选一件想做的事。完成后，再来领取奖励。",
-                )}
-                <div
-                  className="task-view-tabs"
-                  role="tablist"
-                  aria-label="任务分类"
-                >
-                  {(
-                    [
-                      ["week", "本周任务"],
-                      ["personal", "个人安排"],
-                      ["action", "登记行动"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      role="tab"
-                      id={`tab-${key}`}
-                      aria-controls={`task-${key}`}
-                      aria-selected={taskView === key}
-                      onClick={() => setTaskView(key)}
+                <FormalCommissionDesk
+                  tasks={data.tasks}
+                  active={taskView === "week"}
+                  busy={busy}
+                  onToggle={(task) =>
+                    mutate(
+                      `/tasks/${task.id}/${task.completed ? "undo" : "complete"}`,
+                      {},
+                      task.completed ? "已撤销完成" : "任务已完成",
+                    )
+                  }
+                  controls={
+                    <div
+                      className="task-view-tabs"
+                      role="tablist"
+                      aria-label="任务分类"
                     >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div
-                  hidden={taskView === "personal"}
-                  id={taskView === "action" ? "task-action" : "task-week"}
-                  role="tabpanel"
-                  aria-labelledby={`tab-${taskView === "action" ? "action" : "week"}`}
+                      {(
+                        [
+                          ["week", "委托台"],
+                          ["personal", "个人安排"],
+                          ["action", "登记行动"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          role="tab"
+                          id={`tab-${key}`}
+                          aria-controls={`task-${key}`}
+                          aria-selected={taskView === key}
+                          onClick={() => setTaskView(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  }
                 >
-                  {data.features["weekly-actions"] && (
-                    <WeeklyActionsPanel
-                      data={data}
-                      onChanged={refresh}
-                      view={taskView === "action" ? "action" : "week"}
-                      initialTitle={chapterAction}
-                    />
-                  )}
-                  <details
-                    className="legacy-task-section"
-                    hidden={taskView !== "week"}
+                  <div
+                    hidden={taskView === "personal"}
+                    id={taskView === "action" ? "task-action" : "task-week"}
+                    role="tabpanel"
+                    aria-labelledby={`tab-${taskView === "action" ? "action" : "week"}`}
                   >
-                    <summary>旧日任务与系统发布记录</summary>
-                    <SystemConsole
-                      data={data}
-                      mode="tasks"
-                      onRefresh={refresh}
-                    />
-                  </details>
-                </div>
-                <div
-                  hidden={taskView !== "personal"}
-                  id="task-personal"
-                  role="tabpanel"
-                  aria-labelledby="tab-personal"
-                >
-                  {data.features["personal-schedules"] && (
-                    <PersonalSchedulePanel data={data} onChanged={refresh} />
-                  )}
-                </div>
+                    {data.features["weekly-actions"] && (
+                      <WeeklyActionsPanel
+                        data={data}
+                        onChanged={refresh}
+                        view={taskView === "action" ? "action" : "week"}
+                        initialTitle={chapterAction}
+                      />
+                    )}
+                    <details
+                      className="legacy-task-section"
+                      hidden={taskView !== "week"}
+                    >
+                      <summary>旧日任务与系统发布记录</summary>
+                      <SystemConsole
+                        data={data}
+                        mode="tasks"
+                        onRefresh={refresh}
+                      />
+                    </details>
+                  </div>
+                  <div
+                    hidden={taskView !== "personal"}
+                    id="task-personal"
+                    role="tabpanel"
+                    aria-labelledby="tab-personal"
+                  >
+                    {data.features["personal-schedules"] && (
+                      <PersonalSchedulePanel data={data} onChanged={refresh} />
+                    )}
+                  </div>
+                </FormalCommissionDesk>
               </>
             )}
             {page === "goals" && (

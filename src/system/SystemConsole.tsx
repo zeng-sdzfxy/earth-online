@@ -66,6 +66,7 @@ export default function SystemConsole({
   const [step, setStep] = useState(0),
     [revealing, setRevealing] = useState(false),
     [editingInterview, setEditingInterview] = useState(false),
+    [growthOpen, setGrowthOpen] = useState(false),
     [challengeProof, setChallengeProof] = useState("");
   const [answers, setAnswers] = useState<InterviewAnswers>({
     questionnaireVersion: QUESTIONNAIRE_VERSION,
@@ -280,115 +281,10 @@ export default function SystemConsole({
           onClose={closeAwakening}
         />
       )}
-      {embedded && (
-        <div className="center-toolbar">
-          <div>
-            <h2>系统成长与对话</h2>
-            <p>初始调查、天赋觉醒和成长对话，都在这里。</p>
-          </div>
-          {profile?.assessment && (
-            <button
-              className="secondary"
-              onClick={() => {
-                setEditingInterview(true);
-                setStep(0);
-              }}
-            >
-              补充能力评估
-            </button>
-          )}
-        </div>
-      )}
-      {!embedded && (
-        <>
-          <div className="system-heading">
-            <div>
-              <div className="eyebrow">
-                <span className="live-dot" /> LIFE EVOLUTION / 宿主连接
-              </div>
-              <h1>
-                {mode === "tasks"
-                  ? "系统任务"
-                  : mode === "goals"
-                    ? "命运主线"
-                    : mode === "settings"
-                      ? "系统陪伴"
-                      : "宿主，欢迎进入系统。"}
-              </h1>
-              <p>任务由系统发布。每一次行动，都是下一次觉醒的积累。</p>
-            </div>
-            {profile?.assessment && (
-              <button
-                className="subtle-button"
-                onClick={() => {
-                  setEditingInterview(true);
-                  setStep(0);
-                }}
-              >
-                补充能力评估
-              </button>
-            )}
-            <span className="system-presence">
-              <span className="live-dot" />
-              {state?.ai.configured ? "系统与你同在" : "系统正在恢复连接"}
-            </span>
-          </div>
-        </>
-      )}
-      {profile &&
-        mode !== "settings" &&
-        (!profile.talent || profile.routeStatus !== "approved") && (
-          <section
-            className="system-notice"
-            aria-live="polite"
-            aria-label="系统阶段引导"
-          >
-            <Sparkles size={22} aria-hidden="true" />
-            <div>
-              <h2>
-                {!a
-                  ? "进入宿主初始化能力评估阶段"
-                  : !profile.talent
-                    ? "进入天赋觉醒阶段"
-                    : "进入人生主线确认阶段"}
-              </h2>
-              <p>
-                {!a
-                  ? "宿主，身份已确认。接下来请完成初始化问答，系统将根据你的回答生成 11 项初始能力数值与说明。评估完成后，将进入天赋觉醒阶段。"
-                  : !profile.talent
-                    ? "宿主，能力评估已完成。请先查看初始数值与解释，再点击「开启天赋觉醒」。觉醒后，系统会提出人生主线，由你确认。"
-                    : "宿主，天赋已觉醒。请查看系统提出的主线；只有你确认后，系统才会据此发布今日任务。"}
-              </p>
-            </div>
-          </section>
-        )}
-      {error && (
-        <div className="system-error" role="alert">
-          {error}
-          <button className="text-button" onClick={() => void load()}>
-            刷新状态
-          </button>
-        </div>
-      )}
-      {notice && (
-        <div className="system-notice" role="status">
-          {notice}
-        </div>
-      )}
-      {busy && (
-        <div className="system-working" role="status">
-          <LoaderCircle className="spin" size={18} />
-          {busy}… 请等待结果，不会重复结算。
-        </div>
-      )}
-      {!state && !error && (
-        <div className="padding muted">
-          <LoaderCircle className="spin" size={18} /> 正在读取宿主档案…
-        </div>
-      )}
       {mode === "system" && state && (
         <SystemDialogue
           messages={state.messages}
+          online={state.ai.configured}
           disabled={!!busy}
           onRefresh={async () => {
             await load();
@@ -396,642 +292,774 @@ export default function SystemConsole({
           }}
         />
       )}
-      {state &&
-        (!a ? (
-          <div className="initialization-grid">
-            <section className="panel interview-panel">
-              <div className="panel-heading">
+      {embedded && profile?.talent && (
+        <button
+          className="secondary"
+          aria-expanded={growthOpen}
+          aria-controls="formal-growth"
+          onClick={() => setGrowthOpen(!growthOpen)}
+        >
+          {growthOpen ? "收起系统成长" : "系统成长与觉醒"}
+        </button>
+      )}
+      <div
+        id={embedded ? "formal-growth" : undefined}
+        hidden={
+          embedded && !!profile?.talent && !growthOpen && !editingInterview
+        }
+      >
+        {embedded && profile?.assessment && (
+          <button
+            className="secondary"
+            onClick={() => {
+              setEditingInterview(true);
+              setStep(0);
+            }}
+          >
+            补充能力评估
+          </button>
+        )}
+        {!embedded && (
+          <>
+            <div className="system-heading">
+              <div>
+                <div className="eyebrow">
+                  <span className="live-dot" /> LIFE EVOLUTION / 宿主连接
+                </div>
+                <h1>
+                  {mode === "tasks"
+                    ? "系统任务"
+                    : mode === "goals"
+                      ? "命运主线"
+                      : mode === "settings"
+                        ? "系统陪伴"
+                        : "宿主，欢迎进入系统。"}
+                </h1>
+                <p>任务由系统发布。每一次行动，都是下一次觉醒的积累。</p>
+              </div>
+              {profile?.assessment && (
+                <button
+                  className="subtle-button"
+                  onClick={() => {
+                    setEditingInterview(true);
+                    setStep(0);
+                  }}
+                >
+                  补充能力评估
+                </button>
+              )}
+              <span className="system-presence">
+                <span className="live-dot" />
+                {state?.ai.configured ? "系统与你同在" : "系统正在恢复连接"}
+              </span>
+            </div>
+          </>
+        )}
+        {profile &&
+          mode !== "settings" &&
+          (!profile.talent || profile.routeStatus !== "approved") && (
+            <section
+              className="system-notice"
+              aria-live="polite"
+              aria-label="系统阶段引导"
+            >
+              <Sparkles size={22} aria-hidden="true" />
+              <div>
                 <h2>
-                  <MessageSquare size={18} /> 宿主初始化问答
+                  {!a
+                    ? "进入宿主初始化能力评估阶段"
+                    : !profile.talent
+                      ? "进入天赋觉醒阶段"
+                      : "进入人生主线确认阶段"}
                 </h2>
-                <span className="tag">
-                  {step + 1} / 4 · {INTERVIEW_STAGES[step]}
-                </span>
+                <p>
+                  {!a
+                    ? "宿主，身份已确认。接下来请完成初始化问答，系统将根据你的回答生成 11 项初始能力数值与说明。评估完成后，将进入天赋觉醒阶段。"
+                    : !profile.talent
+                      ? "宿主，能力评估已完成。请先查看初始数值与解释，再点击「开启天赋觉醒」。觉醒后，系统会提出人生主线，由你确认。"
+                      : "宿主，天赋已觉醒。请查看系统提出的主线；只有你确认后，系统才会据此发布今日任务。"}
+                </p>
               </div>
-              <div className="interview-intro">
-                {step === 0
-                  ? "系统需要了解你的方向、时间与现实情况。已有账号和记录会保留。"
-                  : legacyInterview
-                    ? "继续原版草稿：33 道选择题与 11 道经历问答。每阶段保存，可稍后继续。"
-                    : "共 22 道选择题。没有经验或不确定时可如实选择，每阶段保存。"}
-              </div>
-              <form onSubmit={submitInterview}>
-                {step === 0 ? (
-                  <>
-                    <label>
-                      你当前的背景
-                      <input
-                        required
-                        minLength={2}
-                        maxLength={1000}
-                        value={answers.background}
-                        onChange={(e) =>
-                          setAnswers({ ...answers, background: e.target.value })
-                        }
-                        placeholder="例如：在校学生，正在学习编程"
-                      />
-                    </label>
-                    <label>
-                      你希望靠近的方向
-                      <input
-                        required
-                        minLength={2}
-                        maxLength={300}
-                        value={answers.direction}
-                        onChange={(e) =>
-                          setAnswers({ ...answers, direction: e.target.value })
-                        }
-                        placeholder="例如：独立完成一个 AI 项目"
-                      />
-                    </label>
-                    <label>
-                      兴趣与愿意探索的领域
-                      <input
-                        maxLength={500}
-                        value={answers.interests}
-                        onChange={(e) =>
-                          setAnswers({ ...answers, interests: e.target.value })
-                        }
-                        placeholder="例如：人工智能、英语、运动"
-                      />
-                    </label>
-                    <div className="form-columns">
+            </section>
+          )}
+        {error && (
+          <div className="system-error" role="alert">
+            {error}
+            <button className="text-button" onClick={() => void load()}>
+              刷新状态
+            </button>
+          </div>
+        )}
+        {notice && (
+          <div className="system-notice" role="status">
+            {notice}
+          </div>
+        )}
+        {busy && (
+          <div className="system-working" role="status">
+            <LoaderCircle className="spin" size={18} />
+            {busy}… 请等待结果，不会重复结算。
+          </div>
+        )}
+        {!state && !error && (
+          <div className="padding muted">
+            <LoaderCircle className="spin" size={18} /> 正在读取宿主档案…
+          </div>
+        )}
+        {state &&
+          (!a ? (
+            <div className="initialization-grid">
+              <section className="panel interview-panel">
+                <div className="panel-heading">
+                  <h2>
+                    <MessageSquare size={18} /> 宿主初始化问答
+                  </h2>
+                  <span className="tag">
+                    {step + 1} / 4 · {INTERVIEW_STAGES[step]}
+                  </span>
+                </div>
+                <div className="interview-intro">
+                  {step === 0
+                    ? "系统需要了解你的方向、时间与现实情况。已有账号和记录会保留。"
+                    : legacyInterview
+                      ? "继续原版草稿：33 道选择题与 11 道经历问答。每阶段保存，可稍后继续。"
+                      : "共 22 道选择题。没有经验或不确定时可如实选择，每阶段保存。"}
+                </div>
+                <form onSubmit={submitInterview}>
+                  {step === 0 ? (
+                    <>
                       <label>
-                        每日可投入时间（分钟）
+                        你当前的背景
                         <input
-                          type="number"
                           required
-                          min={10}
-                          max={360}
-                          value={answers.availableMinutes}
+                          minLength={2}
+                          maxLength={1000}
+                          value={answers.background}
                           onChange={(e) =>
                             setAnswers({
                               ...answers,
-                              availableMinutes: Number(e.target.value),
+                              background: e.target.value,
                             })
                           }
+                          placeholder="例如：在校学生，正在学习编程"
                         />
                       </label>
                       <label>
-                        最近平均睡眠（小时）
+                        你希望靠近的方向
                         <input
-                          type="number"
                           required
-                          min={0}
-                          max={12}
-                          step={0.5}
-                          value={answers.sleepHours}
+                          minLength={2}
+                          maxLength={300}
+                          value={answers.direction}
                           onChange={(e) =>
                             setAnswers({
                               ...answers,
-                              sleepHours: Number(e.target.value),
+                              direction: e.target.value,
                             })
                           }
+                          placeholder="例如：独立完成一个 AI 项目"
                         />
                       </label>
-                    </div>
-                    <label>
-                      现实限制与需要避开的事情
-                      <textarea
-                        rows={3}
-                        maxLength={1000}
-                        value={answers.constraints}
-                        onChange={(e) =>
-                          setAnswers({
-                            ...answers,
-                            constraints: e.target.value,
-                          })
-                        }
-                        placeholder="例如：晚上有课、膝盖不适、近期考试；可留空"
-                      />
-                    </label>
-                  </>
-                ) : (
-                  <div className="mixed-question-list">
-                    {ATTRIBUTES.filter(
-                      (attr) =>
-                        WRITTEN_QUESTIONS.find((q) => q.id === attr.key)
-                          ?.stage === step,
-                    ).map((attr) => (
-                      <fieldset className="question-domain" key={attr.key}>
-                        <legend>{attr.name}</legend>
-                        {interviewChoices
-                          .filter((q) => q.attribute === attr.key)
-                          .map((q, index) => (
-                            <label key={q.id}>
+                      <label>
+                        兴趣与愿意探索的领域
+                        <input
+                          maxLength={500}
+                          value={answers.interests}
+                          onChange={(e) =>
+                            setAnswers({
+                              ...answers,
+                              interests: e.target.value,
+                            })
+                          }
+                          placeholder="例如：人工智能、英语、运动"
+                        />
+                      </label>
+                      <div className="form-columns">
+                        <label>
+                          每日可投入时间（分钟）
+                          <input
+                            type="number"
+                            required
+                            min={10}
+                            max={360}
+                            value={answers.availableMinutes}
+                            onChange={(e) =>
+                              setAnswers({
+                                ...answers,
+                                availableMinutes: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                        <label>
+                          最近平均睡眠（小时）
+                          <input
+                            type="number"
+                            required
+                            min={0}
+                            max={12}
+                            step={0.5}
+                            value={answers.sleepHours}
+                            onChange={(e) =>
+                              setAnswers({
+                                ...answers,
+                                sleepHours: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                      <label>
+                        现实限制与需要避开的事情
+                        <textarea
+                          rows={3}
+                          maxLength={1000}
+                          value={answers.constraints}
+                          onChange={(e) =>
+                            setAnswers({
+                              ...answers,
+                              constraints: e.target.value,
+                            })
+                          }
+                          placeholder="例如：晚上有课、膝盖不适、近期考试；可留空"
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <div className="mixed-question-list">
+                      {ATTRIBUTES.filter(
+                        (attr) =>
+                          WRITTEN_QUESTIONS.find((q) => q.id === attr.key)
+                            ?.stage === step,
+                      ).map((attr) => (
+                        <fieldset className="question-domain" key={attr.key}>
+                          <legend>{attr.name}</legend>
+                          {interviewChoices
+                            .filter((q) => q.attribute === attr.key)
+                            .map((q, index) => (
+                              <label key={q.id}>
+                                <span>
+                                  {index + 1}. {q.prompt}
+                                </span>
+                                <select
+                                  aria-label={q.id}
+                                  required
+                                  value={answers.choices?.[q.id] ?? ""}
+                                  onChange={(e) =>
+                                    setAnswers({
+                                      ...answers,
+                                      choices: {
+                                        ...answers.choices,
+                                        [q.id]: Number(e.target.value),
+                                      },
+                                      scales: legacyInterview
+                                        ? {
+                                            ...answers.scales,
+                                            [attr.key]: Number(e.target.value),
+                                          }
+                                        : answers.scales,
+                                    })
+                                  }
+                                >
+                                  <option value="" disabled>
+                                    选择最接近实际情况的选项
+                                  </option>
+                                  {q.options.map((option, i) => (
+                                    <option key={i} value={i}>
+                                      {option}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            ))}
+                          {(legacyInterview || editingInterview) && (
+                            <label>
                               <span>
-                                {index + 1}. {q.prompt}
+                                {legacyInterview ? "经历问答" : "可选补充经历"}{" "}
+                                · {attr.name}
                               </span>
-                              <select
-                                aria-label={q.id}
-                                required
-                                value={answers.choices?.[q.id] ?? ""}
+                              <small>
+                                {
+                                  WRITTEN_QUESTIONS.find(
+                                    (q) => q.id === attr.key,
+                                  )?.prompt
+                                }
+                              </small>
+                              <textarea
+                                aria-label={`${attr.key}_evidence`}
+                                rows={4}
+                                required={legacyInterview}
+                                minLength={legacyInterview ? 20 : undefined}
+                                maxLength={1500}
+                                placeholder={
+                                  legacyInterview
+                                    ? "写清背景、行动和结果，至少 20 字。"
+                                    : "可以补充具体行动或成果。"
+                                }
+                                value={answers.written?.[attr.key] ?? ""}
                                 onChange={(e) =>
                                   setAnswers({
                                     ...answers,
-                                    choices: {
-                                      ...answers.choices,
-                                      [q.id]: Number(e.target.value),
+                                    written: {
+                                      ...answers.written,
+                                      [attr.key]: e.target.value,
                                     },
-                                    scales: legacyInterview
-                                      ? {
-                                          ...answers.scales,
-                                          [attr.key]: Number(e.target.value),
-                                        }
-                                      : answers.scales,
                                   })
                                 }
-                              >
-                                <option value="" disabled>
-                                  选择最接近实际情况的选项
-                                </option>
-                                {q.options.map((option, i) => (
-                                  <option key={i} value={i}>
-                                    {option}
-                                  </option>
-                                ))}
-                              </select>
+                              />
                             </label>
-                          ))}
-                        {(legacyInterview || editingInterview) && (
-                          <label>
-                            <span>
-                              {legacyInterview ? "经历问答" : "可选补充经历"} ·{" "}
-                              {attr.name}
-                            </span>
-                            <small>
-                              {
-                                WRITTEN_QUESTIONS.find((q) => q.id === attr.key)
-                                  ?.prompt
-                              }
-                            </small>
-                            <textarea
-                              aria-label={`${attr.key}_evidence`}
-                              rows={4}
-                              required={legacyInterview}
-                              minLength={legacyInterview ? 20 : undefined}
-                              maxLength={1500}
-                              placeholder={
-                                legacyInterview
-                                  ? "写清背景、行动和结果，至少 20 字。"
-                                  : "可以补充具体行动或成果。"
-                              }
-                              value={answers.written?.[attr.key] ?? ""}
-                              onChange={(e) =>
-                                setAnswers({
-                                  ...answers,
-                                  written: {
-                                    ...answers.written,
-                                    [attr.key]: e.target.value,
-                                  },
-                                })
-                              }
-                            />
-                          </label>
-                        )}
-                      </fieldset>
-                    ))}
-                  </div>
-                )}
-                <div className="interview-actions">
-                  <button
-                    type="button"
-                    className="text-button"
-                    disabled={!!busy}
-                    onClick={async () => {
-                      if (
-                        await call(
-                          "/system/interview/draft",
-                          answers,
-                          "保存问卷草稿",
-                        )
-                      )
-                        setNotice("问卷草稿已保存，下次登录可以继续。");
-                    }}
-                  >
-                    保存草稿
-                  </button>
-                  {editingInterview && (
+                          )}
+                        </fieldset>
+                      ))}
+                    </div>
+                  )}
+                  <div className="interview-actions">
                     <button
                       type="button"
                       className="text-button"
-                      onClick={() => setEditingInterview(false)}
-                    >
-                      返回现有评估
-                    </button>
-                  )}
-                  {step > 0 && (
-                    <button
-                      type="button"
-                      className="secondary"
                       disabled={!!busy}
-                      onClick={() => setStep(step - 1)}
+                      onClick={async () => {
+                        if (
+                          await call(
+                            "/system/interview/draft",
+                            answers,
+                            "保存问卷草稿",
+                          )
+                        )
+                          setNotice("问卷草稿已保存，下次登录可以继续。");
+                      }}
                     >
-                      上一步
+                      保存草稿
                     </button>
+                    {editingInterview && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => setEditingInterview(false)}
+                      >
+                        返回现有评估
+                      </button>
+                    )}
+                    {step > 0 && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={!!busy}
+                        onClick={() => setStep(step - 1)}
+                      >
+                        上一步
+                      </button>
+                    )}
+                    <button className="primary" disabled={!!busy}>
+                      <Sparkles size={16} />
+                      {step < 3 ? "保存并继续问答" : "提交问答，开始系统分析"}
+                    </button>
+                  </div>
+                  {step > 0 && !state.ai.configured && (
+                    <p className="form-hint">
+                      宿主，系统正在恢复连接。你可以先保存问卷，稍后继续分析。
+                    </p>
                   )}
-                  <button className="primary" disabled={!!busy}>
-                    <Sparkles size={16} />
-                    {step < 3 ? "保存并继续问答" : "提交问答，开始系统分析"}
-                  </button>
-                </div>
-                {step > 0 && !state.ai.configured && (
-                  <p className="form-hint">
-                    宿主，系统正在恢复连接。你可以先保存问卷，稍后继续分析。
-                  </p>
-                )}
-              </form>
-            </section>
-            {!embedded && (
-              <section className="panel host-preview">
-                <div className="panel-heading">
-                  <h2>个人成长档案</h2>
-                  <span className="tag">等待初始评估</span>
-                </div>
-                <Suspense
-                  fallback={<div className="human-loading">加载个人档案…</div>}
-                >
-                  <Hologram />
-                </Suspense>
-                <p>完成问答后，系统将生成 11 项基础数值与优势线索。</p>
-                <div className="baseline-caption">
-                  <strong>50–60</strong>
-                  <span>普通起点 · 游戏参考区间</span>
-                </div>
+                </form>
               </section>
-            )}
-          </div>
-        ) : (
-          <>
-            {mode === "system" && (
-              <>
-                <details
-                  className="talent-disclosure"
-                  open={profile?.talent ? undefined : true}
-                >
-                  <summary>
-                    {profile?.talent
-                      ? `觉醒档案 · ${profile.talent.name}`
-                      : "天赋觉醒"}
-                  </summary>
-                  <section
-                    className="panel talent-panel"
-                    style={
-                      {
-                        "--talent-color": grade
-                          ? TALENT_RULES[grade].color
-                          : "#94dff3",
-                      } as React.CSSProperties
+              {!embedded && (
+                <section className="panel host-preview">
+                  <div className="panel-heading">
+                    <h2>个人成长档案</h2>
+                    <span className="tag">等待初始评估</span>
+                  </div>
+                  <Suspense
+                    fallback={
+                      <div className="human-loading">加载个人档案…</div>
                     }
                   >
-                    <div className="talent-orb">
-                      <span>
-                        {grade ? (grade === "NONE" ? "—" : grade) : "?"}
-                      </span>
-                    </div>
-                    <div className="talent-content">
-                      <div className="eyebrow">TALENT / 你的成长潜能</div>
-                      <h2>{profile?.talent?.name ?? "你的天赋，等待觉醒。"}</h2>
-                      <p>
-                        {profile?.talent?.description ??
-                          "能力画像已经生成。进入觉醒舱，揭晓属于你的成长潜能。首次有 50% 概率尚未觉醒，后续可以通过行动解锁。"}
-                      </p>
-                      {profile?.talent && grade && (
-                        <>
-                          <div className="talent-metrics">
-                            <span>{TALENT_RULES[grade].label}</span>
-                            <span>
-                              关联：
-                              {
+                    <Hologram />
+                  </Suspense>
+                  <p>完成问答后，系统将生成 11 项基础数值与优势线索。</p>
+                  <div className="baseline-caption">
+                    <strong>50–60</strong>
+                    <span>普通起点 · 游戏参考区间</span>
+                  </div>
+                </section>
+              )}
+            </div>
+          ) : (
+            <>
+              {mode === "system" && (
+                <>
+                  <details
+                    className="talent-disclosure"
+                    open={profile?.talent ? undefined : true}
+                  >
+                    <summary>
+                      {profile?.talent
+                        ? `觉醒档案 · ${profile.talent.name}`
+                        : "天赋觉醒"}
+                    </summary>
+                    <section
+                      className="panel talent-panel"
+                      style={
+                        {
+                          "--talent-color": grade
+                            ? TALENT_RULES[grade].color
+                            : "#94dff3",
+                        } as React.CSSProperties
+                      }
+                    >
+                      <div className="talent-orb">
+                        <span>
+                          {grade ? (grade === "NONE" ? "—" : grade) : "?"}
+                        </span>
+                      </div>
+                      <div className="talent-content">
+                        <div className="eyebrow">TALENT / 你的成长潜能</div>
+                        <h2>
+                          {profile?.talent?.name ?? "你的天赋，等待觉醒。"}
+                        </h2>
+                        <p>
+                          {profile?.talent?.description ??
+                            "能力画像已经生成。进入觉醒舱，揭晓属于你的成长潜能。首次有 50% 概率尚未觉醒，后续可以通过行动解锁。"}
+                        </p>
+                        {profile?.talent && grade && (
+                          <>
+                            <div className="talent-metrics">
+                              <span>{TALENT_RULES[grade].label}</span>
+                              <span>
+                                关联：
+                                {
+                                  ATTRIBUTES.find(
+                                    (attr) =>
+                                      attr.key === profile.talent?.attribute,
+                                  )?.name
+                                }
+                              </span>
+                              <span>
+                                {profile.talent.ruleVersion === 2
+                                  ? "首次抽取已保存"
+                                  : "保留的历史觉醒"}
+                              </span>
+                            </div>
+                            <p className="talent-effect">
+                              {talentEffect(
+                                grade,
                                 ATTRIBUTES.find(
                                   (attr) =>
                                     attr.key === profile.talent?.attribute,
-                                )?.name
-                              }
-                            </span>
-                            <span>
-                              {profile.talent.ruleVersion === 2
-                                ? "首次抽取已保存"
-                                : "保留的历史觉醒"}
-                            </span>
-                          </div>
-                          <p className="talent-effect">
-                            {talentEffect(
-                              grade,
-                              ATTRIBUTES.find(
-                                (attr) =>
-                                  attr.key === profile.talent?.attribute,
-                              )?.name ?? "关联",
-                            )}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                    <button
-                      className="primary"
-                      disabled={!!busy}
-                      onClick={() =>
-                        profile?.talent ? openAwakening() : void awakening()
-                      }
-                    >
-                      <WandSparkles size={16} />
-                      {profile?.talent ? "回看觉醒演出" : "开启天赋觉醒"}
-                    </button>
-                    <div className="talent-probabilities">
-                      {GRADE_ORDER.map((g) => (
-                        <span key={g}>
-                          {g === "NONE" ? "无天赋" : g}{" "}
-                          {TALENT_RULES[g].probability}%
-                        </span>
-                      ))}
-                    </div>
-                  </section>
-                </details>
-                {profile?.talent && grade !== "S" && (
-                  <section className="panel talent-challenge">
-                    <div className="panel-heading">
-                      <h2>
-                        <Zap size={18} />{" "}
-                        {grade === "NONE" ? "后天觉醒挑战" : "天赋晋升挑战"}
-                      </h2>
-                      <span className="tag">行动塑造潜能</span>
-                    </div>
-                    <div className="challenge-content">
-                      {!growth || growth.status === "completed" ? (
-                        <>
-                          <p>
-                            {growth?.status === "completed"
-                              ? `上一阶段已完成，当前 ${grade} 级。`
-                              : "首次没有觉醒也可以通过持续行动获得天赋。"}{" "}
-                            下一阶段需要 {grade ? TALENT_RULES[grade].steps : 3}{" "}
-                            个不同日期的行动记录。
-                          </p>
-                          <button
-                            className="primary"
-                            disabled={!!busy}
-                            onClick={() =>
-                              void call(
-                                "/system/talent/challenge",
-                                {},
-                                "开始天赋挑战",
-                              )
-                            }
-                          >
-                            开始{grade === "NONE" ? "觉醒" : "晋升"}挑战
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <div className="challenge-progress">
-                            <strong>
-                              {growth.fromRank === "NONE"
-                                ? "未觉醒"
-                                : growth.fromRank}{" "}
-                              → {growth.targetRank}
-                            </strong>
-                            <span>
-                              {growth.completedSteps} / {growth.requiredSteps}{" "}
-                              个行动日
-                            </span>
-                          </div>
-                          <progress
-                            max={growth.requiredSteps}
-                            value={growth.completedSteps}
-                          />
-                          <p>{growth.nextAction}</p>
-                          <small>
-                            按你的实际能力完成安全的小行动。每天最多记入一次；以自主记录为依据，不额外发放
-                            EXP，也不会改变能力分数。
-                          </small>
-                          <label>
-                            今日挑战行动记录
-                            <textarea
-                              rows={3}
-                              aria-label="今日挑战行动记录"
-                              minLength={20}
-                              maxLength={1500}
-                              value={challengeProof}
-                              onChange={(e) =>
-                                setChallengeProof(e.target.value)
-                              }
-                              placeholder="记录具体行动、保存的作品或过程、结果与反思（至少 20 字）"
-                            />
-                          </label>
-                          <button
-                            className="primary"
-                            disabled={
-                              !!busy ||
-                              growth.recordedToday ||
-                              challengeProof.trim().length < 20
-                            }
-                            onClick={async () => {
-                              if (
-                                await call(
-                                  "/system/talent/challenge/record",
-                                  {
-                                    challengeId: growth.id,
-                                    proof: challengeProof,
-                                  },
-                                  "记录挑战进度",
-                                )
-                              )
-                                setChallengeProof("");
-                            }}
-                          >
-                            {growth.recordedToday
-                              ? "今日已记录，明天继续"
-                              : "记录行动并推进挑战"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </section>
-                )}
-              </>
-            )}
-            {mode === "goals" && (
-              <section className="panel system-route">
-                <div className="panel-heading">
-                  <h2>
-                    <Target size={18} /> 系统提出的主线
-                  </h2>
-                  <span className="tag">
-                    {profile?.routeStatus === "approved"
-                      ? "宿主已确认"
-                      : "等待宿主确认"}
-                  </span>
-                </div>
-                <div className="route-content">
-                  <h2>{a.route.title}</h2>
-                  <p>{a.route.description}</p>
-                  <span className="route-horizon">
-                    建议周期：{a.route.horizon}
-                  </span>
-                  <ol>
-                    {a.route.steps.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ol>
-                  {profile?.routeStatus !== "approved" && (
-                    <div className="route-actions">
+                                )?.name ?? "关联",
+                              )}
+                            </p>
+                          </>
+                        )}
+                      </div>
                       <button
                         className="primary"
-                        disabled={!!busy || !profile?.talent}
-                        onClick={() =>
-                          void call(
-                            "/system/route/approve",
-                            { proposalId: profile?.routeProposalId },
-                            "确认人生主线",
-                          )
-                        }
-                      >
-                        <Check size={16} /> 我确认这条主线
-                      </button>
-                      <button
-                        className="secondary"
-                        onClick={() =>
-                          setNotice(
-                            "主线仍未确认，系统不会擅自生效。你可以稍后确认或在对话中说明顾虑。",
-                          )
-                        }
-                      >
-                        暂不确认
-                      </button>
-                    </div>
-                  )}
-                  {!profile?.talent && (
-                    <p className="form-hint">先完成天赋觉醒，再确认主线。</p>
-                  )}
-                  {profile?.talent && (
-                    <div className="route-actions">
-                      <button
-                        className="secondary"
                         disabled={!!busy}
+                        onClick={() =>
+                          profile?.talent ? openAwakening() : void awakening()
+                        }
+                      >
+                        <WandSparkles size={16} />
+                        {profile?.talent ? "回看觉醒演出" : "开启天赋觉醒"}
+                      </button>
+                      <div className="talent-probabilities">
+                        {GRADE_ORDER.map((g) => (
+                          <span key={g}>
+                            {g === "NONE" ? "无天赋" : g}{" "}
+                            {TALENT_RULES[g].probability}%
+                          </span>
+                        ))}
+                      </div>
+                    </section>
+                  </details>
+                  {profile?.talent && grade !== "S" && (
+                    <section className="panel talent-challenge">
+                      <div className="panel-heading">
+                        <h2>
+                          <Zap size={18} />{" "}
+                          {grade === "NONE" ? "后天觉醒挑战" : "天赋晋升挑战"}
+                        </h2>
+                        <span className="tag">行动塑造潜能</span>
+                      </div>
+                      <div className="challenge-content">
+                        {!growth || growth.status === "completed" ? (
+                          <>
+                            <p>
+                              {growth?.status === "completed"
+                                ? `上一阶段已完成，当前 ${grade} 级。`
+                                : "首次没有觉醒也可以通过持续行动获得天赋。"}{" "}
+                              下一阶段需要{" "}
+                              {grade ? TALENT_RULES[grade].steps : 3}{" "}
+                              个不同日期的行动记录。
+                            </p>
+                            <button
+                              className="primary"
+                              disabled={!!busy}
+                              onClick={() =>
+                                void call(
+                                  "/system/talent/challenge",
+                                  {},
+                                  "开始天赋挑战",
+                                )
+                              }
+                            >
+                              开始{grade === "NONE" ? "觉醒" : "晋升"}挑战
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <div className="challenge-progress">
+                              <strong>
+                                {growth.fromRank === "NONE"
+                                  ? "未觉醒"
+                                  : growth.fromRank}{" "}
+                                → {growth.targetRank}
+                              </strong>
+                              <span>
+                                {growth.completedSteps} / {growth.requiredSteps}{" "}
+                                个行动日
+                              </span>
+                            </div>
+                            <progress
+                              max={growth.requiredSteps}
+                              value={growth.completedSteps}
+                            />
+                            <p>{growth.nextAction}</p>
+                            <small>
+                              按你的实际能力完成安全的小行动。每天最多记入一次；以自主记录为依据，不额外发放
+                              EXP，也不会改变能力分数。
+                            </small>
+                            <label>
+                              今日挑战行动记录
+                              <textarea
+                                rows={3}
+                                aria-label="今日挑战行动记录"
+                                minLength={20}
+                                maxLength={1500}
+                                value={challengeProof}
+                                onChange={(e) =>
+                                  setChallengeProof(e.target.value)
+                                }
+                                placeholder="记录具体行动、保存的作品或过程、结果与反思（至少 20 字）"
+                              />
+                            </label>
+                            <button
+                              className="primary"
+                              disabled={
+                                !!busy ||
+                                growth.recordedToday ||
+                                challengeProof.trim().length < 20
+                              }
+                              onClick={async () => {
+                                if (
+                                  await call(
+                                    "/system/talent/challenge/record",
+                                    {
+                                      challengeId: growth.id,
+                                      proof: challengeProof,
+                                    },
+                                    "记录挑战进度",
+                                  )
+                                )
+                                  setChallengeProof("");
+                              }}
+                            >
+                              {growth.recordedToday
+                                ? "今日已记录，明天继续"
+                                : "记录行动并推进挑战"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
+              {mode === "goals" && (
+                <section className="panel system-route">
+                  <div className="panel-heading">
+                    <h2>
+                      <Target size={18} /> 系统提出的主线
+                    </h2>
+                    <span className="tag">
+                      {profile?.routeStatus === "approved"
+                        ? "宿主已确认"
+                        : "等待宿主确认"}
+                    </span>
+                  </div>
+                  <div className="route-content">
+                    <h2>{a.route.title}</h2>
+                    <p>{a.route.description}</p>
+                    <span className="route-horizon">
+                      建议周期：{a.route.horizon}
+                    </span>
+                    <ol>
+                      {a.route.steps.map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ol>
+                    {profile?.routeStatus !== "approved" && (
+                      <div className="route-actions">
+                        <button
+                          className="primary"
+                          disabled={!!busy || !profile?.talent}
+                          onClick={() =>
+                            void call(
+                              "/system/route/approve",
+                              { proposalId: profile?.routeProposalId },
+                              "确认人生主线",
+                            )
+                          }
+                        >
+                          <Check size={16} /> 我确认这条主线
+                        </button>
+                        <button
+                          className="secondary"
+                          onClick={() =>
+                            setNotice(
+                              "主线仍未确认，系统不会擅自生效。你可以稍后确认或在对话中说明顾虑。",
+                            )
+                          }
+                        >
+                          暂不确认
+                        </button>
+                      </div>
+                    )}
+                    {!profile?.talent && (
+                      <p className="form-hint">先完成天赋觉醒，再确认主线。</p>
+                    )}
+                    {profile?.talent && (
+                      <div className="route-actions">
+                        <button
+                          className="secondary"
+                          disabled={!!busy}
+                          onClick={() => {
+                            const reason = window.prompt(
+                              "告诉系统你希望调整什么，也可以要求根据近期表现复盘。",
+                              "根据近期表现复盘我的主线",
+                            );
+                            if (reason?.trim())
+                              void call(
+                                "/system/route/review",
+                                { reason },
+                                "系统复盘长期路线",
+                              );
+                          }}
+                        >
+                          请求系统复盘主线
+                        </button>
+                        {profile.routeStatus === "pending" &&
+                          profile.routeProposalId !== "initial" && (
+                            <button
+                              className="text-button"
+                              disabled={!!busy}
+                              onClick={() =>
+                                void call(
+                                  "/system/route/reject",
+                                  { proposalId: profile.routeProposalId },
+                                  "拒绝路线调整",
+                                )
+                              }
+                            >
+                              拒绝这次调整
+                            </button>
+                          )}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+              {mode === "tasks" && (
+                <section className="panel system-quest-panel">
+                  <div className="panel-heading">
+                    <h2>
+                      <Zap size={18} />{" "}
+                      {data.features["weekly-actions"]
+                        ? "旧日任务记录"
+                        : "今日系统任务"}
+                    </h2>
+                    <span className="tag">
+                      每日 08:00 / {data.user.timezone}
+                    </span>
+                  </div>
+                  {!data.features["weekly-actions"] && (
+                    <div className="quest-buttons">
+                      <button
+                        className="primary"
+                        disabled={!!busy || profile?.routeStatus !== "approved"}
+                        onClick={() =>
+                          void call("/system/quests", {}, "系统发布今日任务")
+                        }
+                      >
+                        <Sparkles size={16} />
+                        系统，发布今日任务
+                      </button>
+                      <button
+                        className="secondary"
+                        disabled={!!busy || profile?.routeStatus !== "approved"}
                         onClick={() => {
                           const reason = window.prompt(
-                            "告诉系统你希望调整什么，也可以要求根据近期表现复盘。",
-                            "根据近期表现复盘我的主线",
+                            "告诉系统你今天的变化，例如身体不舒服、时间减少或任务太难。",
                           );
                           if (reason?.trim())
                             void call(
-                              "/system/route/review",
+                              "/system/quests/adjust",
                               { reason },
-                              "系统复盘长期路线",
+                              "系统调整未完成任务",
                             );
                         }}
                       >
-                        请求系统复盘主线
+                        请求调整任务
                       </button>
-                      {profile.routeStatus === "pending" &&
-                        profile.routeProposalId !== "initial" && (
-                          <button
-                            className="text-button"
-                            disabled={!!busy}
-                            onClick={() =>
-                              void call(
-                                "/system/route/reject",
-                                { proposalId: profile.routeProposalId },
-                                "拒绝路线调整",
-                              )
-                            }
-                          >
-                            拒绝这次调整
-                          </button>
-                        )}
                     </div>
                   )}
-                </div>
-              </section>
-            )}
-            {mode === "tasks" && (
-              <section className="panel system-quest-panel">
-                <div className="panel-heading">
-                  <h2>
-                    <Zap size={18} />{" "}
-                    {data.features["weekly-actions"]
-                      ? "旧日任务记录"
-                      : "今日系统任务"}
-                  </h2>
-                  <span className="tag">每日 08:00 / {data.user.timezone}</span>
-                </div>
-                {!data.features["weekly-actions"] && (
-                  <div className="quest-buttons">
-                    <button
-                      className="primary"
-                      disabled={!!busy || profile?.routeStatus !== "approved"}
-                      onClick={() =>
-                        void call("/system/quests", {}, "系统发布今日任务")
-                      }
-                    >
-                      <Sparkles size={16} />
-                      系统，发布今日任务
-                    </button>
-                    <button
-                      className="secondary"
-                      disabled={!!busy || profile?.routeStatus !== "approved"}
-                      onClick={() => {
-                        const reason = window.prompt(
-                          "告诉系统你今天的变化，例如身体不舒服、时间减少或任务太难。",
-                        );
-                        if (reason?.trim())
-                          void call(
-                            "/system/quests/adjust",
-                            { reason },
-                            "系统调整未完成任务",
-                          );
-                      }}
-                    >
-                      请求调整任务
-                    </button>
-                  </div>
-                )}
-                {data.tasks.length ? (
-                  data.tasks.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      title={task.title}
-                      completed={task.completed}
-                      meta={
-                        task.origin === "personal" ? "本人安排" : "系统发布"
-                      }
-                      exp={task.exp}
-                      coins={task.coins}
-                      disabled={
-                        !!busy ||
-                        (!task.completed &&
-                          !!task.scheduled_date &&
-                          task.scheduled_date !== data.today &&
-                          task.origin !== "weekly")
-                      }
-                      onToggle={() => taskAction(task.id, task.completed)}
-                    />
-                  ))
-                ) : (
-                  <div className="system-quest-empty">
-                    {profile?.routeStatus === "approved"
-                      ? "系统会在每天 08:00 发布，也可以现在请求。"
-                      : "完成觉醒并确认主线后，系统开始为你发布行动。"}
-                    <small>未完成只不发奖励，不扣已有经验。</small>
-                  </div>
-                )}
-              </section>
-            )}
-          </>
-        ))}
-      <div className="system-unlock-strip">
-        {[
-          ["LV.1", "系统任务"],
-          ["LV.3", "成长档案"],
-          ["LV.5", "兑换商店"],
-          ["LV.10", "技能职业"],
-          ["LV.20", "高级决策"],
-        ].map(([level, label]) => (
-          <span key={level}>
-            <LockKeyhole size={13} />
-            <b>{level}</b>
-            {label}
-          </span>
-        ))}
+                  {data.tasks.length ? (
+                    data.tasks.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        title={task.title}
+                        completed={task.completed}
+                        meta={
+                          task.origin === "personal" ? "本人安排" : "系统发布"
+                        }
+                        exp={task.exp}
+                        coins={task.coins}
+                        disabled={
+                          !!busy ||
+                          (!task.completed &&
+                            !!task.scheduled_date &&
+                            task.scheduled_date !== data.today &&
+                            task.origin !== "weekly")
+                        }
+                        onToggle={() => taskAction(task.id, task.completed)}
+                      />
+                    ))
+                  ) : (
+                    <div className="system-quest-empty">
+                      {profile?.routeStatus === "approved"
+                        ? "系统会在每天 08:00 发布，也可以现在请求。"
+                        : "完成觉醒并确认主线后，系统开始为你发布行动。"}
+                      <small>未完成只不发奖励，不扣已有经验。</small>
+                    </div>
+                  )}
+                </section>
+              )}
+            </>
+          ))}
+        <div className="system-unlock-strip">
+          {[
+            ["LV.1", "系统任务"],
+            ["LV.3", "成长档案"],
+            ["LV.5", "兑换商店"],
+            ["LV.10", "技能职业"],
+            ["LV.20", "高级决策"],
+          ].map(([level, label]) => (
+            <span key={level}>
+              <LockKeyhole size={13} />
+              <b>{level}</b>
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

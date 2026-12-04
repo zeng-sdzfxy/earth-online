@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import HostForm from "../awakening-preview/HostForm.tsx";
 import { downloadPoster } from "../awakening-preview/poster.ts";
+import { reportArtwork } from "../awakening-preview/chapter-art.ts";
 import type { PreviewReport } from "../awakening-preview/progress.ts";
 import type {
   LifeChapterReport,
@@ -86,6 +87,21 @@ export default function LifeChapters({
     setActiveReport({ report, changed });
   }
   const report = activeReport && visualReport(activeReport.report);
+  const memories = (state?.lines ?? [])
+    .flatMap((line) =>
+      line.chapters.flatMap((chapter) =>
+        chapter.report
+          ? [
+              {
+                report: chapter.report,
+                changed: chapter.changed,
+                goal: line.title,
+              },
+            ]
+          : [],
+      ),
+    )
+    .sort((left, right) => right.report.at.localeCompare(left.report.at));
 
   return (
     <section
@@ -126,6 +142,27 @@ export default function LifeChapters({
         />
       )}
       {error && <p role="alert">{error}</p>}
+      {!!memories.length && (
+        <section className="life-memories" aria-labelledby="chapter-memories">
+          <h3 id="chapter-memories">章节回忆</h3>
+          <div className="life-memory-grid">
+            {memories.map(({ report, changed, goal }) => (
+              <button
+                type="button"
+                key={report.id}
+                className="life-memory"
+                onClick={() => showReport(report, changed)}
+              >
+                <img src={reportArtwork(report)} alt="" loading="lazy" />
+                <span>
+                  <small>{goal}</small>
+                  <strong>{report.title}</strong> 查看回忆
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {state && !state.lines.length && !openForm && (
         <p>创建主线后，任务会按顺序生成章节。</p>
       )}

@@ -1,0 +1,43 @@
+.formal-comms .comms-history {
+  max-height: min(72vh, 755px);
+  overflow: auto;
+}
+.formal-comms button.comms-thread {
+  background: transparent;
+  color: var(--comms-ink);
+}
+.formal-comms button.comms-thread:hover,
+.formal-comms button.comms-thread[aria-current="true"] {
+  background: #203b49;
+}
+.formal-comms .comms-open-chapters {
+  justify-content: center;
+  text-decoration: none;
+}
+.formal-comms .comms-mobile-new {
+  display: none;
+}
+.formal-comms .comms-empty {
+  color: var(--comms-muted);
+}
+.formal-comms .comms-settings {
+  margin: 10px 0;
+  padding: 10px 13px;
+  border: 1px solid var(--comms-line);
+  background: var(--comms-deep);
+}
+.formal-comms .comms-settings > summary {
+  cursor: pointer;
+}
+.formal-comms .comms-conversation-heading h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .formal-comms .comms-mobile-new {
+    display: inline-flex;
+  }
+  .formal-comms .comms-history > .comms-open-chapters:first-child,
+  .formal-comms .comms-conversation-heading > a {
+    display: none;
+  }
+}

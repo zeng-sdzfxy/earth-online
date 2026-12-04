@@ -5,6 +5,7 @@ import {
   Receipt,
   Sparkles,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { api } from "../api.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
@@ -19,6 +20,7 @@ import type {
   ExpenseRecord,
 } from "./contracts.ts";
 import "./expenses.css";
+import "../awakening-preview/preview-utilities.css";
 
 interface ExpensePageProps {
   timezone: string;
@@ -78,6 +80,9 @@ function freshDraft(timezone: string): Draft {
 
 export function ExpensePage({ timezone }: ExpensePageProps) {
   const [month, setMonth] = useState(() => localToday(timezone).slice(0, 7));
+  const [category, setCategory] = useState<
+    ExpenseCategoryKey | "unclassified" | null
+  >(null);
   const [data, setData] = useState<ExpenseMonth | null>(null);
   const [draft, setDraft] = useState<Draft>(() => freshDraft(timezone));
   const [editing, setEditing] = useState<ExpenseRecord | null>(null);
@@ -122,6 +127,8 @@ export function ExpensePage({ timezone }: ExpensePageProps) {
   const groupedEntries = useMemo(() => {
     const grouped = new Map<string, ExpenseRecord[]>();
     for (const item of data?.entries ?? []) {
+      if (category && (item.categoryKey ?? "unclassified") !== category)
+        continue;
       const day = grouped.get(item.localDate) ?? [];
       day.push(item);
       grouped.set(item.localDate, day);
@@ -131,7 +138,7 @@ export function ExpensePage({ timezone }: ExpensePageProps) {
       entries,
       totalFen: entries.reduce((sum, item) => sum + item.amountFen, 0),
     }));
-  }, [data]);
+  }, [data, category]);
 
   function edit(item: ExpenseRecord) {
     setEditing(item);
@@ -296,18 +303,27 @@ export function ExpensePage({ timezone }: ExpensePageProps) {
     year: "numeric",
     month: "long",
   }).format(new Date(`${month}-01T12:00:00.000Z`));
-  const categoryMaximum = Math.max(
-    1,
-    ...(data?.summary.byCategory.map((item) => item.amountFen) ?? []),
-  );
+  const breakdown = [
+    ...(data?.summary.byCategory ?? []),
+    ...((data?.summary.unclassifiedFen ?? 0) > 0
+      ? [
+          {
+            categoryKey: "unclassified" as const,
+            amountFen: data!.summary.unclassifiedFen,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="expense-page">
-      <header className="expense-heading">
+    <div className="expense-page preview-utility utility-expenses formal-expenses">
+      <header className="expense-heading utility-heading">
         <div>
-          <span className="expense-eyebrow">PERSONAL EXPENSES · CNY</span>
+          <span className="utility-kicker">
+            <Wallet size={15} /> 个人账本
+          </span>
           <h1>记账</h1>
-          <p>记下每一笔支出，类别会根据描述自动整理。</p>
+          <p className="utility-subtitle">{monthLabel}支出与明细</p>
         </div>
         <label className="expense-month-picker">
           <span>查看月份</span>
@@ -320,51 +336,68 @@ export function ExpensePage({ timezone }: ExpensePageProps) {
         </label>
       </header>
 
-      <section className="expense-receipt panel" aria-label="月度支出汇总">
-        <div className="expense-receipt-total">
+      <section className="utility-expense-grid" aria-label="月度支出汇总">
+        <div className="utility-budget utility-panel">
           <div className="expense-receipt-title">
             <Receipt size={18} aria-hidden="true" />
             <span>{monthLabel}支出</span>
           </div>
-          <strong>{formatMoney(data?.summary.totalFen ?? 0)}</strong>
+          <strong className="utility-total">
+            {formatMoney(data?.summary.totalFen ?? 0)}
+          </strong>
           <small>
             {data?.entries.length ?? 0} 笔支出
             {(data?.summary.unclassifiedCount ?? 0) > 0 &&
               ` · ${data?.summary.unclassifiedCount} 笔未分类`}
           </small>
         </div>
-        <div className="expense-category-summary">
-          <h2>分类汇总</h2>
-          {data?.summary.byCategory.length ? (
-            data.summary.byCategory.map((item) => (
-              <div className="expense-summary-row" key={item.categoryKey}>
-                <span
-                  className={`expense-dot expense-dot--${item.categoryKey}`}
-                />
-                <span className="expense-summary-label">
-                  {expenseCategoryLabel(item.categoryKey)}
-                </span>
-                <span className="expense-summary-bar" aria-hidden="true">
+        <div className="utility-panel utility-categories">
+          <h2>支出去向</h2>
+          {breakdown.length ? (
+            <>
+              <div className="utility-category-bar" aria-hidden="true">
+                {breakdown.map((item) => (
                   <i
-                    className={`expense-summary-fill expense-summary-fill--${item.categoryKey}`}
-                    style={{
-                      width: `${(item.amountFen / categoryMaximum) * 100}%`,
-                    }}
+                    key={item.categoryKey}
+                    className={`expense-dot--${item.categoryKey}`}
+                    style={{ flexGrow: item.amountFen }}
                   />
-                </span>
-                <strong>{formatMoney(item.amountFen)}</strong>
+                ))}
               </div>
-            ))
+              <div
+                className="utility-category-filters"
+                role="group"
+                aria-label="筛选支出类别"
+              >
+                {breakdown.map((item) => (
+                  <button
+                    type="button"
+                    key={item.categoryKey}
+                    aria-pressed={category === item.categoryKey}
+                    onClick={() =>
+                      setCategory(
+                        category === item.categoryKey ? null : item.categoryKey,
+                      )
+                    }
+                  >
+                    <i
+                      className={`expense-dot--${item.categoryKey}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {expenseCategoryLabel(
+                        item.categoryKey === "unclassified"
+                          ? null
+                          : item.categoryKey,
+                      )}
+                    </span>
+                    <strong>{formatMoney(item.amountFen)}</strong>
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
             <p className="expense-muted">本月还没有已分类支出。</p>
-          )}
-          {(data?.summary.unclassifiedFen ?? 0) > 0 && (
-            <div className="expense-summary-row expense-summary-row--uncategorized">
-              <span className="expense-dot expense-dot--unclassified" />
-              <span className="expense-summary-label">未分类</span>
-              <span />
-              <strong>{formatMoney(data!.summary.unclassifiedFen)}</strong>
-            </div>
           )}
         </div>
       </section>
@@ -473,11 +506,19 @@ export function ExpensePage({ timezone }: ExpensePageProps) {
           </button>
         </form>
 
-        <section className="expense-ledger" aria-label="消费流水">
+        <section className="expense-ledger utility-panel" aria-label="支出明细">
           <div className="expense-ledger-heading">
             <div>
-              <span className="expense-form-kicker">DAILY LEDGER</span>
-              <h2>消费流水</h2>
+              <h2>支出明细</h2>
+              {category && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => setCategory(null)}
+                >
+                  查看全部
+                </button>
+              )}
             </div>
             <div className="expense-month-arrows" aria-label="切换月份">
               <button

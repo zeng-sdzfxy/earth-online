@@ -1,0 +1,28 @@
+.auth-gateway.auth-motion {
+  isolation: isolate;
+  position: relative;
+}
+.auth-motion-surface {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  background: #0c1725 url("../awakening-preview/assets/rain-city.webp") center /
+    cover;
+}
+.auth-motion-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #080f21dd, #0a16275c 49%, #101426d9);
+}
+.auth-motion-surface .home-cinematic {
+  z-index: 0;
+}
+@media (max-width: 640px) {
+  .auth-motion-surface::after {
+    background: linear-gradient(0deg, #0e1525f2 36%, #0e15257a);
+  }
+}

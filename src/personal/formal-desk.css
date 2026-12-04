@@ -1,0 +1,55 @@
+.formal-desk {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.formal-desk .commission-header h1 {
+  margin: 0.12em 0 0;
+  font-size: clamp(35px, 5vw, 65px);
+}
+.formal-desk .commission-row-copy h3,
+.formal-desk .commission-priority h2,
+.formal-desk .commission-priority p {
+  overflow-wrap: anywhere;
+}
+.formal-desk-reward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  color: #ffdaab;
+}
+.formal-desk-reward span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.formal-desk-detail {
+  margin-top: 6px;
+}
+.formal-desk-detail summary {
+  cursor: pointer;
+  color: #bdd8e3;
+  font-size: 12px;
+}
+.formal-desk-panels [hidden] {
+  display: none !important;
+}
+.formal-desk-panels .action-extra > summary {
+  cursor: pointer;
+  margin: 8px 0;
+  color: inherit;
+}
+.formal-desk-panels .action-extra > summary small {
+  color: #b8c7db;
+  margin-inline-start: 6px;
+}
+@media (max-width: 540px) {
+  .formal-desk .commission-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .formal-desk .commission-row .formal-desk-reward {
+    grid-column: 2;
+  }
+}

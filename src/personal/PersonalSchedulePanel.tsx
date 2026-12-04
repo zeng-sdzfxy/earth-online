@@ -7,6 +7,32 @@ import type { PersonalScheduleState } from "../../server/tasks/personal.ts";
 import "./personal.css";
 type Config = PersonalScheduleState["series"][number]["latest"];
 const week = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+const difficultyLabels: Record<string, string> = {
+  easy: "轻量",
+  normal: "标准",
+  hard: "挑战",
+};
+function scheduleHistory(value: string) {
+  try {
+    const config = JSON.parse(value) as Config;
+    const timing = config.dates?.length
+      ? config.dates.join("、")
+      : config.weekdays
+          ?.map((day) => week[day - 1])
+          .filter(Boolean)
+          .join("、");
+    return [
+      config.title,
+      timing,
+      difficultyLabels[config.difficulty],
+      config.paused ? "暂停" : "启用",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  } catch {
+    return "旧设置详情不可读";
+  }
+}
 const fresh = (): Config => ({
   title: "",
   type: "daily",
@@ -66,7 +92,11 @@ export function PersonalSchedulePanel({
   useEffect(() => {
     if (!lock.current) void load().catch((e) => setError((e as Error).message));
   }, [data.today, data.stats.totalCompleted, data.stats.exp]);
-  async function execute(operation: unknown, message: string) {
+  async function execute(
+    operation: unknown,
+    message: string,
+    syncToday = false,
+  ) {
     if (lock.current || !state) return false;
     lock.current = true;
     setBusy(true);
@@ -84,10 +114,22 @@ export function PersonalSchedulePanel({
       };
     try {
       await api("/personal-schedules", pending.current.body);
+      let syncFailed = false;
+      if (syncToday) {
+        try {
+          await api("/personal-schedules/sync", {});
+        } catch {
+          syncFailed = true;
+        }
+      }
       await load();
       await onChanged();
       pending.current = null;
-      setNotice(message);
+      setNotice(
+        syncFailed
+          ? "安排已保存。点「核对今日安排」可重试生成今天的任务。"
+          : message,
+      );
       return true;
     } catch (e) {
       setError((e as Error).message);
@@ -147,7 +189,8 @@ export function PersonalSchedulePanel({
         { kind: "save", id: editing ?? newId.current, config },
         editing
           ? "修改从明天生效；今天和历史保持原样。"
-          : "安排已保存，点击核对今日安排生成今天的任务。",
+          : "安排已保存，今天到期的任务可在委托台查看。",
+        !editing,
       )
     ) {
       setEditing(null);
@@ -187,12 +230,10 @@ export function PersonalSchedulePanel({
           </button>
         </div>
         <p>
-          {state?.today ?? data.today} · {data.user.timezone} ·{" "}
+          {state?.today ?? data.today} ·{" "}
           {state?.allowed ? "今日接受新安排" : "今日休息或已暂停"}
         </p>
-        <p>
-          每周安排、指定日期及独立支线保存在账号中。新安排今天起；修改、暂停、恢复与休息日从明天生效，今天已发任务与历史保持原样。停机不补发旧日任务。
-        </p>
+        <p>新安排从今天开始，修改或暂停从明天生效。</p>
         {error && (
           <p className="personal-error" role="alert">
             {error}
@@ -267,106 +308,114 @@ export function PersonalSchedulePanel({
             </fieldset>
           ) : (
             <label>
-              指定日期（YYYY-MM-DD，逗号分隔；支线只填一天）
+              指定日期
               <input
                 aria-label="指定日期"
+                type={draft.type === "side" ? "date" : "text"}
                 value={dateText}
                 required
                 onChange={(e) => setDateText(e.target.value)}
-                placeholder="2026-11-05, 2026-11-08"
+                placeholder={
+                  draft.type === "side" ? "例如 2026-12-05" : "多天用逗号隔开"
+                }
               />
             </label>
           )}
-          <label>
-            难度与基础奖励
-            <select
-              aria-label="任务难度"
-              value={draft.difficulty}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  difficulty: e.target.value as Config["difficulty"],
-                })
-              }
-            >
-              {Object.entries(REWARDS).map(([k, r]) => (
-                <option key={k} value={k}>
-                  {k} · {r.exp} EXP / {r.coins} 币
-                </option>
-              ))}
-            </select>
-          </label>
-          {data.features["multi-growth"] ? (
-            <GrowthAllocation
-              value={draft.growth}
-              primary={draft.attribute}
-              total={REWARDS[draft.difficulty].exp}
-              title={draft.title}
-              minutes={draft.minutes}
-              prefix="成长方向"
-              disabled={busy}
-              onChange={(growth) =>
-                setDraft({
-                  ...draft,
-                  growth,
-                  attribute: Object.keys(growth.points)[0] ?? draft.attribute,
-                })
-              }
-            />
-          ) : (
+          <details className="action-extra">
+            <summary>
+              更多安排设置{" "}
+              <small>
+                · {difficultyLabels[draft.difficulty]} · {draft.minutes} 分钟
+              </small>
+            </summary>
             <label>
-              成长方向
+              难度与基础奖励
               <select
-                aria-label="成长方向"
-                value={draft.attribute}
+                aria-label="任务难度"
+                value={draft.difficulty}
                 onChange={(e) =>
-                  setDraft({ ...draft, attribute: e.target.value })
+                  setDraft({
+                    ...draft,
+                    difficulty: e.target.value as Config["difficulty"],
+                  })
                 }
               >
-                {ATTRIBUTES.map((a) => (
-                  <option key={a.key} value={a.key}>
-                    {a.name}
+                {Object.entries(REWARDS).map(([k, r]) => (
+                  <option key={k} value={k}>
+                    {difficultyLabels[k]} · {r.exp} EXP / {r.coins} 币
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          <label>
-            计划分钟
-            <input
-              aria-label="计划分钟"
-              type="number"
-              min={5}
-              max={120}
-              required
-              value={draft.minutes}
-              onChange={(e) =>
-                setDraft({ ...draft, minutes: Number(e.target.value) })
-              }
-            />
-          </label>
-          <label>
-            关联主线（可选）
-            <select
-              aria-label="关联主线"
-              value={draft.goalId ?? ""}
-              onChange={(e) =>
-                setDraft({ ...draft, goalId: e.target.value || null })
-              }
-            >
-              <option value="">独立行动，不关联主线</option>
-              {data.goals
-                .filter((g) => g.status === "active")
-                .map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.title}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <p>
-            本人安排按基础奖励冻结，不叠加天赋；请自行控制总分钟。支线一旦发出不再因修改日期重复发出，可归档原任务后另建行动。
-          </p>
+            {data.features["multi-growth"] ? (
+              <GrowthAllocation
+                value={draft.growth}
+                primary={draft.attribute}
+                total={REWARDS[draft.difficulty].exp}
+                title={draft.title}
+                minutes={draft.minutes}
+                prefix="成长方向"
+                disabled={busy}
+                onChange={(growth) =>
+                  setDraft({
+                    ...draft,
+                    growth,
+                    attribute: Object.keys(growth.points)[0] ?? draft.attribute,
+                  })
+                }
+              />
+            ) : (
+              <label>
+                成长方向
+                <select
+                  aria-label="成长方向"
+                  value={draft.attribute}
+                  onChange={(e) =>
+                    setDraft({ ...draft, attribute: e.target.value })
+                  }
+                >
+                  {ATTRIBUTES.map((a) => (
+                    <option key={a.key} value={a.key}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              计划分钟
+              <input
+                aria-label="计划分钟"
+                type="number"
+                min={5}
+                max={120}
+                required
+                value={draft.minutes}
+                onChange={(e) =>
+                  setDraft({ ...draft, minutes: Number(e.target.value) })
+                }
+              />
+            </label>
+            <label>
+              关联主线（可选）
+              <select
+                aria-label="关联主线"
+                value={draft.goalId ?? ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, goalId: e.target.value || null })
+                }
+              >
+                <option value="">独立行动，不关联主线</option>
+                {data.goals
+                  .filter((g) => g.status === "active")
+                  .map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </details>
           <div className="personal-actions">
             <button className="primary" disabled={busy || !state} type="submit">
               {editing ? "保存明日起的修改" : "保存新安排"}
@@ -388,138 +437,137 @@ export function PersonalSchedulePanel({
           </div>
         </form>
         <div className="personal-stack">
-          <form
-            className="panel personal-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void execute(
-                {
-                  kind: "settings",
-                  config: { ...settings, restDates: splitDates(restText) },
-                },
-                "全局设置已保存，从明天生效。",
-              );
-            }}
-          >
-            <h2>休息日与整体暂停</h2>
-            <p>
-              同时控制个人日程与新的 AI
-              日任务。已发任务、主动接受的事件仍保留，不追补暂停期间的任务。
-            </p>
-            <label className="personal-checkbox">
-              <input
-                aria-label="整体暂停"
-                type="checkbox"
-                checked={settings.paused}
-                onChange={(e) =>
-                  setSettings({ ...settings, paused: e.target.checked })
-                }
-              />
-              整体暂停（取消勾选后保存即恢复）
-            </label>
-            <fieldset>
-              <legend>每周可安排日（未选为休息日）</legend>
-              <div className="personal-days">
-                {week.map((w, i) => (
-                  <label key={w}>
-                    <input
-                      type="checkbox"
-                      checked={settings.weekdays.includes(i + 1)}
-                      onChange={() =>
-                        setSettings({
-                          ...settings,
-                          weekdays: toggle(settings.weekdays, i + 1),
-                        })
-                      }
-                    />
-                    {w}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <label>
-              额外休息日期
-              <input
-                aria-label="额外休息日期"
-                placeholder="YYYY-MM-DD，逗号分隔"
-                value={restText}
-                onChange={(e) => setRestText(e.target.value)}
-              />
-            </label>
-            <button className="primary" disabled={busy || !state}>
-              保存明日起的休息设置
-            </button>
-            {state?.pendingSettings && (
-              <p>
-                待生效：{state.pendingSettings.effective_day}；当前
-                {state.settings.paused
-                  ? "已暂停"
-                  : "未整体暂停"}，当前可安排日{" "}
-                {state.settings.weekdays.map((d) => week[d - 1]).join("、") ||
-                  "无"}
-                。
-              </p>
-            )}
-          </form>
-          <section className="panel personal-form">
-            <h2>补录行动</h2>
-            <p>
-              限今天及过去 7 天；有排期须选原日期，不能早于创建日。半额
-              EXP/币向下取整，无练习分；撤销扣回，余额不足则保留原记录；重补只恢复同额，不能改领全奖。
-            </p>
-            <label>
-              原任务
-              <select
-                aria-label="补录原任务"
-                value={taskId}
-                onChange={(e) => {
-                  setTaskId(e.target.value);
-                  const t = state?.tasks.find((t) => t.id === e.target.value);
-                  setActionDay(t?.scheduled_date ?? data.today);
-                }}
-              >
-                <option value="">请选择</option>
-                {state?.tasks
-                  .filter((t) => !t.archived)
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} · {t.scheduled_date ?? "旧重复任务"}
-                      {t.completed ? " · 已完成" : ""}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              行动日期
-              <input
-                aria-label="行动日期"
-                type="date"
-                value={actionDay}
-                max={state?.today}
-                onChange={(e) => setActionDay(e.target.value)}
-              />
-            </label>
-            {selected && (
-              <p>
-                本次补录：{Math.floor(selected.exp / 2)} EXP /{" "}
-                {Math.floor(selected.coins / 2)}{" "}
-                币。实际录入时间由服务器自动记录。
-              </p>
-            )}
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || !taskId}
-              onClick={() =>
+          <details className="panel action-extra">
+            <summary>休息与补录</summary>
+            <form
+              className="panel personal-form"
+              onSubmit={(e) => {
+                e.preventDefault();
                 void execute(
-                  { kind: "backfill", taskId, day: actionDay },
-                  "补录已保存，半奖已按原快照结算。",
-                )
-              }
+                  {
+                    kind: "settings",
+                    config: { ...settings, restDates: splitDates(restText) },
+                  },
+                  "全局设置已保存，从明天生效。",
+                );
+              }}
             >
-              确认行动并补录半奖
-            </button>
-          </section>
+              <h2>休息日与整体暂停</h2>
+              <p>
+                同时控制个人日程与新的 AI
+                日任务。已发任务、主动接受的事件仍保留，不追补暂停期间的任务。
+              </p>
+              <label className="personal-checkbox">
+                <input
+                  aria-label="整体暂停"
+                  type="checkbox"
+                  checked={settings.paused}
+                  onChange={(e) =>
+                    setSettings({ ...settings, paused: e.target.checked })
+                  }
+                />
+                整体暂停（取消勾选后保存即恢复）
+              </label>
+              <fieldset>
+                <legend>每周可安排日（未选为休息日）</legend>
+                <div className="personal-days">
+                  {week.map((w, i) => (
+                    <label key={w}>
+                      <input
+                        type="checkbox"
+                        checked={settings.weekdays.includes(i + 1)}
+                        onChange={() =>
+                          setSettings({
+                            ...settings,
+                            weekdays: toggle(settings.weekdays, i + 1),
+                          })
+                        }
+                      />
+                      {w}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label>
+                额外休息日期
+                <input
+                  aria-label="额外休息日期"
+                  placeholder="YYYY-MM-DD，逗号分隔"
+                  value={restText}
+                  onChange={(e) => setRestText(e.target.value)}
+                />
+              </label>
+              <button className="primary" disabled={busy || !state}>
+                保存明日起的休息设置
+              </button>
+              {state?.pendingSettings && (
+                <p>
+                  待生效：{state.pendingSettings.effective_day}；当前
+                  {state.settings.paused ? "已暂停" : "未整体暂停"}
+                  ，当前可安排日{" "}
+                  {state.settings.weekdays.map((d) => week[d - 1]).join("、") ||
+                    "无"}
+                  。
+                </p>
+              )}
+            </form>
+            <section className="panel personal-form">
+              <h2>补录行动</h2>
+              <p>可补录近 7 天及今天；有排期的任务请选择原定日期。</p>
+              <label>
+                原任务
+                <select
+                  aria-label="补录原任务"
+                  value={taskId}
+                  onChange={(e) => {
+                    setTaskId(e.target.value);
+                    const t = state?.tasks.find((t) => t.id === e.target.value);
+                    setActionDay(t?.scheduled_date ?? data.today);
+                  }}
+                >
+                  <option value="">请选择</option>
+                  {state?.tasks
+                    .filter((t) => !t.archived)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title} · {t.scheduled_date ?? "旧重复任务"}
+                        {t.completed ? " · 已完成" : ""}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                行动日期
+                <input
+                  aria-label="行动日期"
+                  type="date"
+                  value={actionDay}
+                  max={state?.today}
+                  onChange={(e) => setActionDay(e.target.value)}
+                />
+              </label>
+              {selected && (
+                <p>
+                  本次补录：{Math.floor(selected.exp / 2)} EXP /{" "}
+                  {Math.floor(selected.coins / 2)}{" "}
+                  币。实际录入时间由服务器自动记录。
+                </p>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || !taskId}
+                onClick={() =>
+                  void execute(
+                    { kind: "backfill", taskId, day: actionDay },
+                    "补录已保存，半奖已按原快照结算。",
+                  )
+                }
+              >
+                确认行动并补录半奖
+              </button>
+            </section>
+          </details>
         </div>
       </div>
       <section className="panel">
@@ -563,11 +611,10 @@ export function PersonalSchedulePanel({
               </button>
             </div>
             <details>
-              <summary>版本与生效范围</summary>
+              <summary>查看安排变更</summary>
               {s.versions.map((v) => (
                 <p key={v.version}>
-                  v{v.version} · {v.effective_day} 起 · 保存于 {v.created_at} ·{" "}
-                  {v.config_json}
+                  {v.effective_day} 起 · {scheduleHistory(v.config_json)}
                 </p>
               ))}
             </details>

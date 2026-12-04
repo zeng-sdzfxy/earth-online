@@ -7,10 +7,15 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { api } from "../api.ts";
+import rainCity from "../awakening-preview/assets/rain-city.webp";
+import "./auth-motion.css";
 
 import { Brand, Progress } from "../ui/components.tsx";
+const HomeCinematic = lazy(
+  () => import("../awakening-preview/HomeCinematic.tsx"),
+);
 export function Auth({
   initialized,
   requiresSetupToken,
@@ -58,7 +63,12 @@ export function Auth({
     }
   }
   return (
-    <div className="auth-page auth-gateway is-still">
+    <div className="auth-page auth-gateway auth-motion">
+      <div className="auth-motion-surface" aria-hidden="true">
+        <Suspense fallback={null}>
+          <HomeCinematic art={rainCity} variant="city" />
+        </Suspense>
+      </div>
       <div className="auth-brand">
         <Brand />
       </div>
@@ -180,7 +190,7 @@ export function Auth({
                       type="password"
                       required
                       autoComplete="off"
-                      placeholder="部署时配置的 SETUP_TOKEN"
+                      placeholder="输入管理员提供的初始化口令"
                     />
                   </label>
                 )}
