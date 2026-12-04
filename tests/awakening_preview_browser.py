@@ -74,9 +74,10 @@ def verify(browser, width, height, reduced_motion):
     assert download.suggested_filename.endswith(".png")
     assert Path(download.path()).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     page.get_by_role("button", name="进入下一章").click()
-    expect(page.get_by_role("button", name="完成当前章")).to_be_visible()
+    expect(page.get_by_role("heading", name="任务委托台")).to_be_visible()
     page.reload()
     expect(page.get_by_role("navigation", name="主要导航")).to_be_visible()
+    page.get_by_role("button", name="主线", exact=True).click()
     page.get_by_role("button", name="查看原报告").first.click()
     expect(page.get_by_role("dialog")).to_contain_text("章节通关")
     expect(page.locator(".chapter-title-award")).to_have_count(0)
@@ -242,6 +243,8 @@ def verify_distinct_storylines(browser):
                 page.get_by_role("button", name="下载通关海报").click()
             saved.append((title, artwork, sha256(Path(result.value.path()).read_bytes()).digest()))
             page.get_by_role("button", name="进入下一章" if index == 0 else "稍后继续", exact=True).click()
+            if index == 0:
+                page.get_by_role("button", name="主线", exact=True).click()
         page.get_by_role("button", name="系统", exact=True).click()
     assert all(len({row[index] for row in saved}) == 4 for index in range(3)), saved
     page.get_by_label("演示主线").select_option("default")
@@ -250,37 +253,69 @@ def verify_distinct_storylines(browser):
     page.close()
 
 
-def verify_custom_hosts(browser):
-    page = browser.new_page(reduced_motion="reduce", accept_downloads=True)
+def verify_custom_hosts(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce", accept_downloads=True)
     page.goto(URL)
     page.get_by_role("button", name="接入演示系统").click()
     art = []
     for index, (name, goal, tasks, first, following) in enumerate([
-        ("宿主甲", "完成毕业论文", "梳理文献\n绘制数据图", "文献梳理", "数据成图"),
-        ("宿主乙", "训练十公里", "完成耐力跑\n复盘配速", "耐力跑", "配速复盘"),
+        ("宿主甲", "完成毕业论文", ("梳理文献", "绘制数据图"), "文献梳理", "数据成图"),
+        ("宿主乙", "训练十公里", ("完成耐力跑", "复盘配速"), "耐力跑", "配速复盘"),
+        ("宿主丙", "整理家里的旧相册", ("归拢旧照片", "辨认合照里的人"), "归拢旧照片", "辨认合照里的人"),
     ]):
         page.get_by_role("button", name="创建宿主主线").click()
         page.get_by_label("宿主名称").fill(name)
         page.get_by_label("主线目标").fill(goal)
-        page.get_by_label("章节任务").fill(tasks)
+        page.get_by_label("第 1 项任务", exact=True).fill(tasks[0])
+        page.get_by_label("第 2 项任务", exact=True).fill(tasks[1])
+        route = page.get_by_role("list", name="章节预览")
+        expect(route.get_by_role("listitem").first).to_contain_text(first)
+        page.get_by_role("button", name="上移第 2 项任务").click()
+        expect(route.get_by_role("listitem").first).to_contain_text(following)
+        page.get_by_role("button", name="下移第 1 项任务").click()
+        expect(route.get_by_role("listitem").first).to_contain_text(first)
+        page.get_by_role("button", name="添加任务").click()
+        page.get_by_label("第 3 项任务", exact=True).fill("整理最终版本")
+        expect(route.get_by_role("listitem")).to_have_count(3)
+        page.get_by_role("button", name="移除第 3 项任务").click()
+        expect(route.get_by_role("listitem")).to_have_count(2)
+        page.get_by_label("第 2 项任务", exact=True).fill(tasks[0])
+        page.get_by_role("button", name="生成主线", exact=True).click()
+        expect(page.get_by_role("alert")).to_contain_text("重复")
+        page.get_by_label("第 2 项任务", exact=True).fill(tasks[1])
+        assert page.get_by_role("dialog").evaluate("(dialog) => dialog.scrollWidth <= dialog.clientWidth")
+        page.screenshot(path=CAPTURES / f"host-editor-{width}.png", animations="disabled")
         page.get_by_role("button", name="生成主线", exact=True).click()
         expect(page.get_by_role("heading", name=first, exact=True)).to_be_visible()
-        page.get_by_role("button", name="切换任务状态").first.click()
-        page.get_by_role("button", name="查看章节", exact=True).click()
-        expect(page.get_by_role("main")).to_contain_text(following)
-        page.get_by_role("button", name="完成当前章").click()
-        expect(page.get_by_role("dialog")).to_contain_text(following)
+        page.get_by_role("button", name="查看当前任务", exact=True).click()
+        expect(page.locator(".commission-priority")).to_contain_text(tasks[0])
+        page.locator(".commission-priority").get_by_role("button", name="切换任务状态").click()
+        page.get_by_role("button", name="系统", exact=True).click()
+        page.get_by_role("button", name="领取章节结算", exact=True).click()
+        dialog = page.get_by_role("dialog", name="通关报告")
+        expect(dialog).to_contain_text(following)
+        expect(dialog.get_by_role("list", name="本次完成的行动")).to_contain_text(tasks[0])
         image = page.locator(".report-image")
         expect(image).to_be_visible()
         art.append(image.get_attribute("src"))
         page.wait_for_function("document.querySelector('.report-image')?.naturalWidth > 0")
-        page.screenshot(path=CAPTURES / f"custom-host-report-{index + 1}.png", animations="disabled")
+        page.screenshot(path=CAPTURES / f"custom-host-report-{width}-{index + 1}.png", animations="disabled")
         with page.expect_download() as result:
             page.get_by_role("button", name="下载通关海报").click()
-        assert Path(result.value.path()).read_bytes().startswith(b"\x89PNG")
+        png = Path(result.value.path()).read_bytes()
+        assert png.startswith(b"\x89PNG")
         page.get_by_role("button", name="进入下一章", exact=True).click()
+        expect(page.locator(".commission-priority")).to_contain_text(tasks[1])
+        page.get_by_role("button", name="主线", exact=True).click()
+        page.get_by_role("button", name="查看原报告", exact=True).click()
+        expect(image).to_have_attribute("src", art[-1])
+        with page.expect_download() as reopened:
+            page.get_by_role("button", name="下载通关海报").click()
+        assert Path(reopened.value.path()).read_bytes() == png
+        page.get_by_role("button", name="关闭通关报告").click()
         page.get_by_role("button", name="系统", exact=True).click()
-    assert len(set(art)) == 2 and all(src.startswith("data:image/") for src in art)
+        expect(page.get_by_role("button", name="继续下一章", exact=True)).to_be_visible()
+    assert len(set(art)) == 3 and all(src.startswith("data:image/") for src in art)
     page.close()
 
 
@@ -302,6 +337,7 @@ with sync_playwright() as playwright:
     verify_tools_pages(chromium, 390, 844)
     verify_tools_pages(chromium, 360, 800)
     verify_distinct_storylines(chromium)
-    verify_custom_hosts(chromium)
+    verify_custom_hosts(chromium, 1440)
+    verify_custom_hosts(chromium, 390)
     chromium.close()
     print("P012 desktop and mobile preview flows passed")

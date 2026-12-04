@@ -135,14 +135,23 @@
 .chapter-clear-score {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(23px, 4.5vh, 48px);
+  gap: clamp(17px, 3vh, 30px);
   min-width: 0;
   padding: clamp(39px, 6.7vh, 68px) clamp(23px, 4vw, 47px)
     clamp(26px, 4.5vh, 49px);
   background:
     radial-gradient(ellipse at 100% 0%, #ab713112, transparent 58%),
     var(--clear-base);
+}
+.chapter-clear-totals {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid var(--clear-rule);
+}
+.chapter-clear-heading h2,
+.chapter-clear-entries span,
+.chapter-clear-next strong {
+  overflow-wrap: anywhere;
 }
 
 .chapter-clear-summary h3 {

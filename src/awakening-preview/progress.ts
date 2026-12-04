@@ -187,25 +187,32 @@ function customChapterHeading(task: string) {
   return `${object}${verb}`;
 }
 
-function previewLine(state: Pick<PreviewState, "lineId" | "custom">) {
-  if (state.lineId !== "custom") return LINES[state.lineId];
-  if (!state.custom) return LINES.default;
-  const { goal, actions } = state.custom;
+export function customChapterTitles(actions: readonly string[]) {
   const usedTitles = new Set<string>();
-  const chapters = actions.map((sourceTask, index) => {
-    const heading = customChapterHeading(sourceTask);
+  return actions.map((action, index) => {
+    const task = action.trim();
+    if (!task) return "";
+    const heading = customChapterHeading(task);
     let title = heading;
     let suffix = index + 1;
     while (usedTitles.has(title)) title = `${heading} · 第 ${suffix++} 章`;
     usedTitles.add(title);
-    return {
-      id: `custom-${index + 1}`,
-      title,
-      description: `主线目标：${goal}`,
-      artKey: customArtKey(goal, sourceTask),
-      sourceTask,
-    };
+    return title;
   });
+}
+
+function previewLine(state: Pick<PreviewState, "lineId" | "custom">) {
+  if (state.lineId !== "custom") return LINES[state.lineId];
+  if (!state.custom) return LINES.default;
+  const { goal, actions } = state.custom;
+  const titles = customChapterTitles(actions);
+  const chapters = actions.map((sourceTask, index) => ({
+    id: `custom-${index + 1}`,
+    title: titles[index],
+    description: `主线目标：${goal}`,
+    artKey: customArtKey(goal, sourceTask),
+    sourceTask,
+  }));
   const tasks: PreviewTask[] = chapters.map((chapter, index) => ({
     id: `custom-task-${index + 1}`,
     chapterId: chapter.id,

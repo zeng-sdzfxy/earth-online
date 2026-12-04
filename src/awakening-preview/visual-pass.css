@@ -333,18 +333,43 @@
 .hero-host-controls .hero-line-selector select {
   max-width: min(220px, 50vw);
 }
+.modal.host-editor {
+  width: min(calc(100% - 26px), 820px);
+}
 .host-form {
   display: grid;
-  gap: 11px;
+  gap: 16px;
+}
+.host-form h2,
+.host-form h3 {
+  margin: 0;
+  padding-inline-end: 25px;
+  overflow-wrap: anywhere;
+}
+.host-fields,
+.host-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 14px;
+}
+.host-route {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.host-form ol {
+  display: grid;
+  gap: 9px;
+  margin: 11px 0;
+  padding: 0;
+  list-style: none;
 }
 .host-form label {
   display: grid;
   gap: 6px;
+  min-width: 0;
   font-size: 14px;
   color: #d6eef4;
 }
-.host-form input,
-.host-form textarea {
+.host-form input {
   width: 100%;
   padding: 10px;
   background: #0c1921;
@@ -352,6 +377,63 @@
   color: #effcfe;
   font: inherit;
 }
+.host-tasks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 5px;
+}
+.host-task-actions {
+  display: flex;
+  gap: 3px;
+}
+.host-task-actions button {
+  display: grid;
+  width: 39px;
+  min-height: 40px;
+  padding: 0;
+  place-items: center;
+}
+.host-form button:disabled {
+  opacity: 0.38;
+}
+.host-route-preview {
+  align-self: start;
+  padding: 14px;
+  border: 1px solid #558c9a66;
+  background: #102630;
+  overflow-wrap: anywhere;
+}
+.host-route-preview li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding-block: 8px;
+  border-top: 1px solid #558c9a66;
+}
+.host-route-preview li span {
+  color: #a5d0dc;
+  font-size: 12px;
+}
 .host-form .primary {
   justify-self: start;
+}
+.chapter-hero .hero-content h1,
+.chapter-hero .host-goal,
+.next-action strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 630px) {
+  .host-form {
+    padding: 20px;
+  }
+  .host-fields,
+  .host-route {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .host-task-actions button {
+    width: 39px;
+    min-height: 44px;
+  }
 }

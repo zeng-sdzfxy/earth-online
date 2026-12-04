@@ -72,35 +72,16 @@ export default function ChapterClearVisual({
         </div>
       </header>
       <section className="chapter-clear-score" aria-label="通关战绩">
-        <div className="chapter-clear-summary">
-          <h3>
-            <span aria-hidden="true" />
-            通关战绩
-          </h3>
-          <dl className="chapter-clear-stats">
-            {stats.map(({ label, value, icon: Icon }) => (
-              <div key={label}>
-                <dt>
-                  <Icon size={15} aria-hidden="true" />
-                  {label}
-                </dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <dl className="chapter-clear-rewards">
-            {rewards.map(({ label, value, icon: Icon }) => (
-              <div key={label}>
-                <dt>
-                  <Icon size={15} aria-hidden="true" />
-                  {label}
-                </dt>
-                <dd>+{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {report.entries.length > 0 && (
-            <ul className="chapter-clear-entries" aria-label="本次完成的行动">
+        {report.entries.length > 0 && (
+          <div className="chapter-clear-summary">
+            <h3 id="clear-entries-title">
+              <span aria-hidden="true" />
+              本次完成的行动
+            </h3>
+            <ul
+              className="chapter-clear-entries"
+              aria-labelledby="clear-entries-title"
+            >
               {report.entries.map((entry) => (
                 <li key={entry.eventId}>
                   <Check size={15} aria-hidden="true" />
@@ -109,14 +90,14 @@ export default function ChapterClearVisual({
                 </li>
               ))}
             </ul>
-          )}
-          {changed && (
-            <p className="chapter-clear-notice">
-              <TriangleAlert size={16} aria-hidden="true" />
-              部分行动后来已撤销，海报保留通关时的战绩。
-            </p>
-          )}
-        </div>
+            {changed && (
+              <p className="chapter-clear-notice">
+                <TriangleAlert size={16} aria-hidden="true" />
+                部分行动后来已撤销，海报保留通关时的战绩。
+              </p>
+            )}
+          </div>
+        )}
         <div className="chapter-clear-footer">
           {report.nextTitle && (
             <p className="chapter-clear-next">
@@ -155,6 +136,34 @@ export default function ChapterClearVisual({
               {error}
             </p>
           )}
+        </div>
+        <div className="chapter-clear-summary chapter-clear-totals">
+          <h3>
+            <span aria-hidden="true" />
+            战绩与奖励
+          </h3>
+          <dl className="chapter-clear-stats">
+            {stats.map(({ label, value, icon: Icon }) => (
+              <div key={label}>
+                <dt>
+                  <Icon size={15} aria-hidden="true" />
+                  {label}
+                </dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <dl className="chapter-clear-rewards">
+            {rewards.map(({ label, value, icon: Icon }) => (
+              <div key={label}>
+                <dt>
+                  <Icon size={15} aria-hidden="true" />
+                  {label}
+                </dt>
+                <dd>+{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     </div>

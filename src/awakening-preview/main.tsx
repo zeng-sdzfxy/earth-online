@@ -76,6 +76,7 @@ import SystemCommand, { type SystemDestination } from "./SystemCommand.tsx";
 import ChapterWall from "./ChapterWall.tsx";
 import CommissionDesk from "./CommissionDesk.tsx";
 import SystemCommunications from "./SystemCommunications.tsx";
+import HostForm from "./HostForm.tsx";
 import {
   ToolNavigation,
   toolRoutes,
@@ -532,7 +533,14 @@ function App({
       : state.reports.find((item) => item.id === reportId);
   const tasks = availablePreviewTasks(state);
   const nextTask = tasks.find(
-    (task) => !state.completions[task.id] && task.chapterId === chapter?.id,
+    (task) =>
+      task.id !== clue.id &&
+      !state.completions[task.id] &&
+      task.chapterId === chapter?.id,
+  );
+  const previousChapter = chapters[state.chapterIndex - 1];
+  const currentChapterStarted = tasks.some(
+    (task) => task.chapterId === chapter?.id && state.completions[task.id],
   );
   const archive = [...state.reports].reverse();
   const revealed = Object.values(state.awakenings)
@@ -724,11 +732,11 @@ function App({
                   </button>
                 </div>
                 {host && <p className="host-goal">主线目标 · {host.goal}</p>}
-                <p>
-                  {chapter
-                    ? chapter.description
-                    : "主线已通关。结算记录已收入档案。"}
-                </p>
+                {(!host || !chapter) && (
+                  <p>
+                    {chapter?.description ?? "主线已通关。结算记录已收入档案。"}
+                  </p>
+                )}
                 {nextTask && (
                   <div className="next-action">
                     <Crosshair size={15} />
@@ -737,11 +745,30 @@ function App({
                   </div>
                 )}
                 <div className="hero-actions">
-                  <button className="primary" onClick={openAwakening}>
-                    <Sparkles size={18} /> 开启异能觉醒 <ArrowRight size={17} />
-                  </button>
+                  {nextTask ? (
+                    <button className="primary" onClick={() => go("tasks")}>
+                      {previousChapter && !currentChapterStarted
+                        ? "继续下一章"
+                        : "查看当前任务"}{" "}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  ) : chapter ? (
+                    <button
+                      className="primary"
+                      onClick={() => completeChapter(chapter.id)}
+                    >
+                      领取章节结算 <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button className="primary" onClick={() => go("archive")}>
+                      查看通关档案 <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  )}
                   <button className="quiet" onClick={() => go("chapters")}>
                     查看章节 <ChevronRight size={17} />
+                  </button>
+                  <button className="quiet" onClick={openAwakening}>
+                    <Sparkles size={17} aria-hidden="true" /> 开启异能觉醒
                   </button>
                 </div>
               </div>
@@ -945,7 +972,7 @@ function App({
       </main>
       {receipt && <RewardReceipt key={receipt.id} receipt={receipt} />}
       {modal === "create-host" && (
-        <Frame label="创建宿主主线" onClose={close}>
+        <Frame label="创建宿主主线" onClose={close} kind="host-editor">
           <HostForm onCreate={onCreateHost} />
         </Frame>
       )}
@@ -1235,7 +1262,11 @@ function App({
               error={posterError}
               onNext={() => {
                 close();
-                go("chapters");
+                if (chapter && report.id === `chapter:${previousChapter?.id}`) {
+                  go(nextTask ? "tasks" : "home");
+                } else {
+                  go("chapters");
+                }
               }}
               onDownload={async () => {
                 setDownloadBusy(true);
@@ -1289,67 +1320,6 @@ function Task({
       </div>
       <RewardDetails reward={reward} />
     </article>
-  );
-}
-
-function HostForm({
-  onCreate,
-}: {
-  onCreate: (name: string, goal: string, actions: string[]) => void;
-}) {
-  const [error, setError] = useState("");
-  return (
-    <form
-      className="modal-pad host-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        try {
-          onCreate(
-            String(data.get("name")).trim(),
-            String(data.get("goal")).trim(),
-            String(data.get("actions"))
-              .split(/\r?\n/)
-              .map((line) => line.trim())
-              .filter(Boolean),
-          );
-        } catch {
-          setError(
-            "请填写宿主名称、主线目标，以及 2 至 5 条不重复的章节任务。每行一条。",
-          );
-        }
-      }}
-    >
-      <h2>创建宿主主线</h2>
-      <p>按顺序填写任务。每项任务会生成一章。完成后，海报按本章内容绘制。</p>
-      <label>
-        宿主名称
-        <input name="name" required maxLength={24} />
-      </label>
-      <label>
-        主线目标
-        <input
-          name="goal"
-          required
-          maxLength={80}
-          placeholder="例如，完成毕业论文"
-        />
-      </label>
-      <label>
-        章节任务
-        <textarea
-          name="actions"
-          required
-          rows={5}
-          maxLength={450}
-          placeholder={"梳理论文文献\n画出实验数据图\n完成论文答辩"}
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" className="primary">
-        生成主线 <ArrowRight size={17} />
-      </button>
-    </form>
   );
 }
 
