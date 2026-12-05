@@ -2,31 +2,99 @@
 
 [中文](README.md) · English
 
-**Turn real-life goals into quests, then keep a poster for each chapter you finish.** Earth Online is a single-user personal growth application with game-inspired chapters. Plan goals, track actions, review your progress, and talk to the system in one workspace.
+> **System online. Welcome, protagonist.**
 
-![The sign-in screen against an animated city at night](docs/images/login.png)
+Earth Online brings the feeling of an AI comic or a fantasy system novel into everyday life. **You are the protagonist.** Write a main quest, complete real actions, earn EXP and system coins, and build a personal record of the abilities you are developing. An awakening, a promotion, or a chapter poster gives each milestone its own scene.
 
-## Features
+**Choose a goal → accept a quest → complete an action → earn rewards → revisit your growth.**
 
-| Area | What you can do |
-| --- | --- |
-| **Life chapters** | Write a goal, order its tasks, and preview the resulting chapters. After settlement, revisit the chapter memory, download its PNG poster, and continue to the next chapter. |
-| **Quest desk** | See priority, weekly, and side quests, manage your own schedule, and record completed actions. Rewards follow the task rules, and task completion can be undone. |
-| **System conversations** | Start a new conversation and revisit previous ones. A configured model enables AI assessments, action reviews, and suggestions. |
-| **Personal profile** | Review nine core ability areas, initial and current assessments, game experience, awakenings, and simulated trials. |
-| **Expenses and rewards** | Record spending, review monthly category totals, and use earned coins to redeem rewards you set for yourself. |
+## Illustrated feature tour
 
-## Screenshots
+Screenshots use isolated test data, the signed-out screen, or the standalone demo. Demo screens and earlier builds are identified below.
 
-| Quest desk | Chapter memory |
-| --- | --- |
-| ![Quest desk with a priority task and filters](docs/images/commission-desk.png) | ![Chapter poster with the completed action, rewards, and next chapter](docs/images/chapter-memory.png) |
+### 01 · Host sign-in
 
-| Mobile conversations | Reward shop |
-| --- | --- |
-| <img src="docs/images/system-dialogue-mobile.png" alt="Conversation history and messages on a phone" width="245"> | ![Reward shop with item cards and the current coin balance](docs/images/reward-shop.png) |
+An animated city opens onto your command center. New players can answer 22 questions to establish an initial ability profile.
 
-Screenshots use isolated test data or show the signed-out screen.
+![Host sign-in](docs/images/login.png)
+
+### 02 · Main quest · Write your own story
+
+Enter a real goal and two to five tasks. Reorder them to preview the resulting chapters. A course, a thesis, or a 10K run can each become your main quest.
+
+![Main quest · Write your own story](docs/images/main-quest.png)
+
+### 03 · Quest desk · Earn rewards through action
+
+Follow priority quests, weekly work, and side quests, or schedule your own tasks. Completions can earn EXP and system coins, and reversals follow the reward rules. AI can propose rewards for logged actions for you to confirm.
+
+![Quest desk · Earn rewards through action](docs/images/commission-desk.png)
+
+### 04 · Talent awakening · Discover a growth direction
+
+Complete your ability assessment to unlock an awakening sequence. Talents have ranks and the sequence can be replayed. Talent bonuses apply to eligible game rewards, while ability assessments are tracked separately.
+
+![Talent awakening · Discover a growth direction](docs/images/awakening.png)
+
+### 05 · Talent promotion · Unlock the next rank through action
+
+Start a promotion challenge, log actions on separate dates, and advance when you meet the stage requirements. Players without an initial awakening can unlock one through action. The screenshot shows a promotion from an earlier isolated test build.
+
+![Talent promotion · Unlock the next rank through action](docs/images/talent-promotion.png)
+
+### 06 · Ability codex and trials
+
+Browse 48 fictional abilities across 12 families, see their targets and constraints, and try them in a simulated chamber.
+
+![Ability codex and trials](docs/images/trial.png)
+
+### 07 · Titles · Collect milestones
+
+The 3197 demo shows a title unlock. The demo lets you unlock and equip titles and inspect their effects. Your profile in the main app collects your earned honors and achievements.
+
+![Titles · Collect milestones](docs/images/titles.png)
+
+### 08 · Achievements · Look back on milestones
+
+From finishing a first task to accumulating completions and keeping a streak, qualifying actions unlock honors. The screenshot shows the achievement page for an isolated test account.
+
+![Achievements · Look back on milestones](docs/images/achievements.png)
+
+### 09 · Profile · Compare your starting point with today
+
+The nine-area profile displays initial estimates, current scores, and practice EXP separately so you can see where you have put in the work.
+
+![Profile · Compare your starting point with today](docs/images/profile.png)
+
+### 10 · System communications · Message your guide
+
+Start a conversation, revisit earlier threads, and discuss actions or next steps. Model-powered features require local configuration and use your own conversation history.
+
+![System communications · Message your guide](docs/images/system-dialogue-mobile.png)
+
+### 11 · Chapter memories · Give your progress a cover
+
+Use a credited action to settle a chapter. The goal, task, and completion record shape its poster. Download the PNG or revisit the original later.
+
+![Chapter memories · Give your progress a cover](docs/images/chapter-memory.png)
+
+### 12 · Reward shop · Give your effort a payoff
+
+Spend earned system coins on rewards you set for yourself, like a movie night. The shop shows your balance, prices, and redemption history.
+
+![Reward shop · Give your effort a payoff](docs/images/reward-shop.png)
+
+### 13 · Expense ledger · See where your money goes
+
+Record expenses, filter by month and category, and review category totals. The screenshot shows the demo layout.
+
+![Expense ledger · See where your money goes](docs/images/expenses.png)
+
+### 14 · Growth reports · See progress over time
+
+Review actions and progress across a period. The screenshot shows the demo report. The main app uses your own account records.
+
+![Growth reports · See progress over time](docs/images/growth-report.png)
 
 ## Run locally
 
@@ -61,3 +129,5 @@ npm run build
 ```
 
 Most engineering documentation is currently in Chinese. [Documentation index](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Roadmap](docs/PLAN.md) · [Test results](docs/TEST_REPORT.md)
+
+If Earth Online is a world you would like to follow, give the repository a **Star**.
