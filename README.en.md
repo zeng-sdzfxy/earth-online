@@ -64,13 +64,13 @@ From finishing a first task to accumulating completions and keeping a streak, qu
 
 The nine-area profile displays initial estimates, current scores, and practice EXP separately so you can see where you have put in the work.
 
-![Profile · Compare your starting point with today](docs/images/profile.png)
+![Desktop profile showing initial scores, current scores, and practice EXP for nine ability areas](docs/images/profile-desktop.png)
 
 ### 10 · System communications · Message your guide
 
 Start a conversation, revisit earlier threads, and discuss actions or next steps. Model-powered features require local configuration and use your own conversation history.
 
-![System communications · Message your guide](docs/images/system-dialogue-mobile.png)
+![Desktop system communications with the session list on the left and the conversation and composer on the right](docs/images/system-dialogue-desktop.png)
 
 ### 11 · Chapter memories · Give your progress a cover
 
